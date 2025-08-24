@@ -1,0 +1,290 @@
+import axios, { AxiosInstance, AxiosResponse } from 'axios';
+
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+// Create axios instance
+const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor to add auth token
+apiClient.interceptors.request.use(
+  (config) => {
+    const tokens = localStorage.getItem('auth_tokens');
+    if (tokens) {
+      try {
+        const parsedTokens = JSON.parse(tokens);
+        config.headers.Authorization = `Bearer ${parsedTokens.access_token}`;
+      } catch (error) {
+        console.error('Error parsing auth tokens:', error);
+      }
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor to handle token refresh
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        const tokens = localStorage.getItem('auth_tokens');
+        if (tokens) {
+          const parsedTokens = JSON.parse(tokens);
+          const refreshResponse = await axios.post(
+            `${API_BASE_URL}/auth/refresh`,
+            {},
+            {
+              headers: {
+                Authorization: `Bearer ${parsedTokens.refresh_token}`,
+              },
+            }
+          );
+
+          const newTokens = refreshResponse.data;
+          localStorage.setItem('auth_tokens', JSON.stringify(newTokens));
+
+          // Retry original request with new token
+          originalRequest.headers.Authorization = `Bearer ${newTokens.access_token}`;
+          return apiClient(originalRequest);
+        }
+      } catch (refreshError) {
+        console.error('Token refresh failed:', refreshError);
+        // Refresh failed, logout user
+        localStorage.removeItem('auth_tokens');
+        localStorage.removeItem('auth_user');
+        window.location.href = '/signin';
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// Game Management API Types
+export interface Game {
+  id: number;
+  name: string;
+  description: string;
+  ticket_price: number;
+  numbers_to_draw: number;
+  number_range: number;
+  payout_structure: {
+    [bet_type: string]: {
+      payout_multiplier: number;
+    };
+  };
+  is_active: boolean;
+  is_template: boolean;
+  start_time: string | null;
+  end_time: string | null;
+  created_at: string;
+}
+
+export interface CreateGamePayload {
+  name: string;
+  description: string;
+  ticket_price: number;
+  numbers_to_draw: number;
+  number_range: number;
+  payout_structure: {
+    [bet_type: string]: {
+      payout_multiplier: number;
+    };
+  };
+  is_active: boolean;
+  is_template: boolean;
+}
+
+export interface UpdateGamePayload {
+  name?: string;
+  description?: string;
+  ticket_price?: number;
+  numbers_to_draw?: number;
+  number_range?: number;
+  payout_structure?: {
+    [bet_type: string]: {
+      payout_multiplier: number;
+    };
+  };
+  is_active?: boolean;
+  is_template?: boolean;
+  end_time?: string | null;
+}
+
+export interface ListGamesParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean;
+  is_template?: boolean;
+}
+
+// User Management API Types
+export interface User {
+  id: number;
+  email: string;
+  phone_number: string;
+  full_name: string | null;
+  business_name: string | null;
+  role: string;
+  is_active: boolean;
+  is_banned: boolean;
+  banned_until: string | null;
+  ban_reason: string | null;
+  created_at: string;
+}
+
+export interface ListUsersParams {
+  skip?: number;
+  limit?: number;
+  role?: string;
+  search?: string;
+  include_deleted?: boolean;
+}
+
+export interface BanUserPayload {
+  reason: string;
+  duration_days?: number | null;
+}
+
+// Financial Management API Types
+export interface WalletTopupPayload {
+  amount: number;
+  description: string;
+}
+
+export interface WalletTransaction {
+  id: number;
+  user_id: number;
+  amount: number;
+  type: string;
+  description: string;
+  balance_after: number;
+  created_at: string;
+}
+
+export interface CommissionPayoutResponse {
+  message: string;
+  paid_to_retailer: boolean;
+  payouts: Array<{
+    user_id: number;
+    amount_paid: number;
+  }>;
+}
+
+// Game Management API Functions
+export const gameAPI = {
+  // Create a new game
+  createGame: async (payload: CreateGamePayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post('/admin/games', payload);
+    return response.data;
+  },
+
+  // List games with optional filters
+  listGames: async (params?: ListGamesParams): Promise<Game[]> => {
+    const response: AxiosResponse<Game[]> = await apiClient.get('/admin/games', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Get a specific game by ID
+  getGame: async (gameId: number): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.get(`/admin/games/${gameId}`);
+    return response.data;
+  },
+
+  // Update a game
+  updateGame: async (gameId: number, payload: UpdateGamePayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.put(`/admin/games/${gameId}`, payload);
+    return response.data;
+  },
+
+  // Clone a game
+  cloneGame: async (gameId: number): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/${gameId}/clone`);
+    return response.data;
+  },
+
+  // Delete a game (if supported by your API)
+  deleteGame: async (gameId: number): Promise<void> => {
+    await apiClient.delete(`/admin/games/${gameId}`);
+  },
+};
+
+// User Management API Functions
+export const userAPI = {
+  // List users with optional filters
+  listUsers: async (params?: ListUsersParams): Promise<User[]> => {
+    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Ban a user
+  banUser: async (userId: number, payload: BanUserPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/ban`, payload);
+    return response.data;
+  },
+
+  // Unban a user (if supported by your API)
+  unbanUser: async (userId: number): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/unban`);
+    return response.data;
+  },
+};
+
+// Financial Management API Functions
+export const financialAPI = {
+  // Top-up user wallet
+  topupWallet: async (userId: number, payload: WalletTopupPayload): Promise<WalletTransaction> => {
+    const response: AxiosResponse<WalletTransaction> = await apiClient.post(`/admin/users/${userId}/wallet/topup`, payload);
+    return response.data;
+  },
+
+  // Trigger commission payout job
+  triggerCommissionPayout: async (): Promise<CommissionPayoutResponse> => {
+    const response: AxiosResponse<CommissionPayoutResponse> = await apiClient.post('/admin/commissions/trigger-payout-job');
+    return response.data;
+  },
+};
+
+// Generic API client export
+export default apiClient;
+
+// Helper function for handling API errors
+export const handleAPIError = (error: unknown): string => {
+  const apiError = error as {
+    response?: {
+      data?: {
+        detail?: string;
+        message?: string;
+      };
+    };
+    message?: string;
+  };
+
+  if (apiError.response?.data?.detail) {
+    return apiError.response.data.detail;
+  }
+  if (apiError.response?.data?.message) {
+    return apiError.response.data.message;
+  }
+  if (apiError.message) {
+    return apiError.message;
+  }
+  return 'An unexpected error occurred';
+};
