@@ -131,6 +131,15 @@ export interface ListGamesParams {
   is_template?: boolean;
 }
 
+export interface ScheduleGamePayload {
+  end_time: string;
+}
+
+export interface ActiveGamesParams {
+  skip?: number;
+  limit?: number;
+}
+
 // User Management API Types
 export interface User {
   id: number;
@@ -200,6 +209,14 @@ export const gameAPI = {
     return response.data;
   },
 
+  // List games with optional filters
+  getTemplates: async (params?: ListGamesParams): Promise<Game[]> => {
+    const response: AxiosResponse<Game[]> = await apiClient.get('/admin/games/templates', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
   // Get a specific game by ID
   getGame: async (gameId: number): Promise<Game> => {
     const response: AxiosResponse<Game> = await apiClient.get(`/admin/games/${gameId}`);
@@ -221,6 +238,20 @@ export const gameAPI = {
   // Delete a game (if supported by your API)
   deleteGame: async (gameId: number): Promise<void> => {
     await apiClient.delete(`/admin/games/${gameId}`);
+  },
+
+  // Schedule game from template
+  scheduleGameFromTemplate: async (templateId: number, payload: ScheduleGamePayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/schedule-from-template/${templateId}`, payload);
+    return response.data;
+  },
+
+  // Get active games
+  getActiveGames: async (params?: ActiveGamesParams): Promise<Game[]> => {
+    const response: AxiosResponse<Game[]> = await apiClient.get('/admin/games/active', {
+      params: params || {},
+    });
+    return response.data;
   },
 };
 

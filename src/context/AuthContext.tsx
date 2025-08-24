@@ -1,13 +1,87 @@
 "use client";
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from "next/navigation";
+import toast from 'react-hot-toast';
 
 // Types
+interface LMCProfile {
+  business_name: string;
+  lmc_contact_number: string;
+  region: string;
+  address: string;
+  ghana_card_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+  id: number;
+  public_id: string;
+  user_id: number;
+  scheme: {
+    name: string;
+    description: string;
+    commission_rate: number;
+    id: number;
+    created_at: string;
+    updated_at: string;
+  };
+}
+
+interface RetailerProfile {
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  commission_rate: number;
+  file_attachments: string;
+  id: number;
+  public_id: string;
+  user_id: number;
+  lmc_id: number;
+}
+
+interface Wallet {
+  id: number;
+  user_id: number;
+  balance: number;
+  updated_at: string;
+}
+
+interface BannedByUser {
+  email: string;
+  phone_number: string;
+  id: number;
+  is_active: boolean;
+  is_banned: boolean;
+  banned_until: string | null;
+  role: string;
+  last_login_at: string | null;
+}
+
 interface User {
-  id?: string;
+  email: string;
+  phone_number: string;
+  id: number;
+  is_active: boolean;
+  is_banned: boolean;
+  banned_until: string | null;
+  role: string;
+  last_login_at: string | null;
+  lmc_profile?: LMCProfile;
+  retailer_profile?: RetailerProfile;
+  wallet?: Wallet;
+  ban_reason?: string;
+  banned_by?: BannedByUser;
+  deleted_at?: string;
+  // Legacy fields for backward compatibility
   username?: string;
-  email?: string;
-  // Add more user fields as needed
 }
 
 interface AuthTokens {
@@ -28,12 +102,13 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   refreshToken: () => Promise<boolean>;
+  fetchUserDetails: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = "https://lottery-system-fqvz.onrender.com";
 
 // Auth Provider Component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -45,6 +120,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const router = useRouter();
 
   const isAuthenticated = !!tokens?.access_token;
+
+  // Check if user has admin role
+  const checkAdminRole = (userRole: string): boolean => {
+    return userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'super_admin';
+  };
+
+  // Fetch user details from /auth/me endpoint - moved after logout function
 
   // Initialize auth state from localStorage
   useEffect(() => {
@@ -116,14 +198,112 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       // Set cookie for middleware
       document.cookie = `auth_tokens=${JSON.stringify(authTokens)}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=strict`;
 
-      // Set user data (you might want to fetch user profile after login)
-      const userData: User = {
-        username: username,
-        email: username, // Assuming username is email
-      };
+      // Temporarily set tokens to make fetchUserDetails work
+      const tempTokens = authTokens;
+      
+      // Fetch user details and validate access
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `${tempTokens.token_type} ${tempTokens.access_token}`,
+          },
+        });
 
-      setUser(userData);
-      localStorage.setItem("auth_user", JSON.stringify(userData));
+        if (!response.ok) {
+          throw new Error("Failed to fetch user details");
+        }
+
+        const userData: User = await response.json();
+        
+        // Check if user has admin role
+        if (!checkAdminRole(userData.role)) {
+          toast.error("Access denied. Admin privileges required.", {
+            duration: 4000,
+            position: 'top-center',
+            style: {
+              background: '#FEE2E2',
+              color: '#DC2626',
+              fontWeight: '500',
+            },
+          });
+          // Clear stored tokens
+          localStorage.removeItem("auth_tokens");
+          localStorage.removeItem("auth_user");
+          document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+          setTokens(null);
+          setUser(null);
+          return { success: false, error: "Access denied. Admin privileges required." };
+        }
+
+        // Check if user is banned
+        if (userData.is_banned) {
+          const banMessage = userData.ban_reason 
+            ? `Account banned: ${userData.ban_reason}` 
+            : "Your account has been banned";
+          toast.error(banMessage, {
+            duration: 5000,
+            position: 'top-center',
+            style: {
+              background: '#FEE2E2',
+              color: '#DC2626',
+              fontWeight: '500',
+            },
+          });
+          // Clear stored tokens
+          localStorage.removeItem("auth_tokens");
+          localStorage.removeItem("auth_user");
+          document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+          setTokens(null);
+          setUser(null);
+          return { success: false, error: banMessage };
+        }
+
+        // Check if account is active
+        if (!userData.is_active) {
+          toast.error("Account is inactive. Please contact support.", {
+            duration: 4000,
+            position: 'top-center',
+            style: {
+              background: '#FEF3C7',
+              color: '#92400E',
+              fontWeight: '500',
+            },
+          });
+          // Clear stored tokens
+          localStorage.removeItem("auth_tokens");
+          localStorage.removeItem("auth_user");
+          document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+          setTokens(null);
+          setUser(null);
+          return { success: false, error: "Account is inactive" };
+        }
+
+        setUser(userData);
+        localStorage.setItem("auth_user", JSON.stringify(userData));
+
+        // Success toast
+        toast.success(`Welcome back, ${userData.email}!`, {
+          duration: 3000,
+          position: 'top-center',
+          style: {
+            background: '#D1FAE5',
+            color: '#065F46',
+            fontWeight: '500',
+          },
+        });
+
+      } catch (userError) {
+        console.error("Error fetching user details:", userError);
+        // Clear stored tokens on error
+        localStorage.removeItem("auth_tokens");
+        localStorage.removeItem("auth_user");
+        document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+        setTokens(null);
+        setUser(null);
+        return { success: false, error: "Failed to validate user access" };
+      }
 
       // Check if password change is required
       if (data.password_change_required) {
@@ -156,6 +336,91 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     
     router.push("/signin");
   }, [router]);
+
+  // Fetch user details from /auth/me endpoint
+  const fetchUserDetails = useCallback(async () => {
+    if (!tokens?.access_token) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/me`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `${tokens.token_type} ${tokens.access_token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch user details");
+      }
+
+      const userData: User = await response.json();
+      
+      // Check if user has admin role
+      if (!checkAdminRole(userData.role)) {
+        toast.error("Access denied. Admin privileges required.", {
+          duration: 4000,
+          position: 'top-center',
+          style: {
+            background: '#FEE2E2',
+            color: '#DC2626',
+            fontWeight: '500',
+          },
+        });
+        logout();
+        return;
+      }
+
+      // Check if user is banned
+      if (userData.is_banned) {
+        const banMessage = userData.ban_reason 
+          ? `Account banned: ${userData.ban_reason}` 
+          : "Your account has been banned";
+        toast.error(banMessage, {
+          duration: 5000,
+          position: 'top-center',
+          style: {
+            background: '#FEE2E2',
+            color: '#DC2626',
+            fontWeight: '500',
+          },
+        });
+        logout();
+        return;
+      }
+
+      // Check if account is active
+      if (!userData.is_active) {
+        toast.error("Account is inactive. Please contact support.", {
+          duration: 4000,
+          position: 'top-center',
+          style: {
+            background: '#FEF3C7',
+            color: '#92400E',
+            fontWeight: '500',
+          },
+        });
+        logout();
+        return;
+      }
+
+      setUser(userData);
+      localStorage.setItem("auth_user", JSON.stringify(userData));
+    } catch (error) {
+      console.error("Error fetching user details:", error);
+      toast.error("Failed to load user details", {
+        duration: 3000,
+        position: 'top-center',
+      });
+    }
+  }, [tokens, logout]);
+
+  // Auto-validate user when tokens are available but user is not set
+  useEffect(() => {
+    if (tokens && !user && !isLoading) {
+      fetchUserDetails();
+    }
+  }, [tokens, user, isLoading, fetchUserDetails]);
 
   // Refresh token function
   const refreshToken = useCallback(async (): Promise<boolean> => {
@@ -211,6 +476,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     login,
     logout,
     refreshToken,
+    fetchUserDetails,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

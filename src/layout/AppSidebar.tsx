@@ -4,6 +4,7 @@ import Link from "next/link";
 // import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { useAuth } from "../context/AuthContext";
 import {
   CalenderIcon,
   ChevronDownIcon,
@@ -23,22 +24,13 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-const navItems: NavItem[] = [
+// Super admin menu items (everything except Set Closing Times and View Games Closing Time)
+const superAdminNavItems: NavItem[] = [
   {
     icon: <GridIcon />,
     name: "Dashboard",
     path: "/",
   },
-  // {
-  //   icon: <UserCircleIcon />,
-  //   name: "Profile",
-  //   path: "/profile",
-  // },
-  // {
-  //   icon: <DollarLineIcon />,
-  //   name: "Wallet",
-  //   path: "/wallet",
-  // },
   {
     name: "Game Management",
     icon: <TaskIcon />,
@@ -73,11 +65,42 @@ const navItems: NavItem[] = [
   },
 ];
 
+// Admin menu items (only Set Closing Times and View Games Closing Time under "Game Setup")
+const adminNavItems: NavItem[] = [
+  {
+    icon: <GridIcon />,
+    name: "Dashboard",
+    path: "/",
+  },
+  {
+    name: "Game Setup",
+    icon: <TaskIcon />,
+    subItems: [
+      { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+    ],
+  },
+];
+
 const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { user, isLoading } = useAuth();
   const pathname = usePathname();
+
+  // Determine which navigation items to show based on user role
+  const getNavItems = (): NavItem[] => {
+    if (user?.role === 'super_admin') {
+      return superAdminNavItems;
+    } else if (user?.role === 'admin') {
+      return adminNavItems;
+    }
+    // Default to admin items if role is unclear
+    return adminNavItems;
+  };
+
+  const navItems = getNavItems();
 
   const renderMenuItems = (
     navItems: NavItem[],
@@ -222,7 +245,7 @@ const AppSidebar: React.FC = () => {
     let submenuMatched = false;
     ["main", "others"].forEach((menuType) => {
       const items = menuType === "main" ? navItems : othersItems;
-      items.forEach((nav, index) => {
+      items.forEach((nav: NavItem, index: number) => {
         if (nav.subItems) {
           nav.subItems.forEach((subItem) => {
             if (isActive(subItem.path)) {
@@ -241,7 +264,7 @@ const AppSidebar: React.FC = () => {
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
-  }, [pathname,isActive]);
+  }, [pathname, isActive, navItems]); // Added navItems as dependency
 
   useEffect(() => {
     // Set the height of the submenu items when the submenu is opened
@@ -268,6 +291,19 @@ const AppSidebar: React.FC = () => {
       return { type: menuType, index };
     });
   };
+
+  // Show loading state if auth is still loading
+  if (isLoading) {
+    return (
+      <aside
+        className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200 w-[90px] lg:translate-x-0 -translate-x-full`}
+      >
+        <div className="flex items-center justify-center h-full">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside

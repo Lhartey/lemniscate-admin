@@ -168,7 +168,7 @@ export default function UsersPage() {
 
   const canBanUser = (user: User) => {
     // Can't ban yourself or other admins
-    const currentUserId = currentUser?.id ? parseInt(currentUser.id) : null;
+    const currentUserId = currentUser?.id || null;
     return user.id !== currentUserId && !['admin', 'super_admin'].includes(user.role);
   };
 
