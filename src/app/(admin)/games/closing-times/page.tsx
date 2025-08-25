@@ -283,16 +283,11 @@ Serial No.
                           </div>
                         </div>
                       </td>
-                      {/* <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {getTimeRemaining(game.end_time)}
-                        </div>
-                      </td> */}
-                      {/* <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${timeStatus.color}`}>
                           {timeStatus.label}
                         </span>
-                      </td> */}
+                      </td>
                       {/* <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">
                           <Link

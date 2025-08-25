@@ -61,6 +61,7 @@ const DetailedDrawInfo: React.FC = () => {
       await handleSearch();
     };
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
