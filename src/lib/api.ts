@@ -215,7 +215,7 @@ export interface DrawsByClosingDateParams {
 export const gameAPI = {
   // Create a new game
   createGame: async (payload: CreateGamePayload): Promise<Game> => {
-    const response: AxiosResponse<Game> = await apiClient.post('/admin/games', payload);
+    const response: AxiosResponse<Game> = await apiClient.post('/super-admin/games', payload);
     return response.data;
   },
 

@@ -77,7 +77,7 @@ const SetClosingTimes: React.FC = () => {
       setSelectedGameId(null);
       setEndTime('');
       setError('');
-      router.push('/admin/games/closing-times');
+      router.push('/games/closing-times');
 
     } catch (err) {
       const errorMessage = handleAPIError(err);
