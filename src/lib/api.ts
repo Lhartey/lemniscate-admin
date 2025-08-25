@@ -193,6 +193,24 @@ export interface CommissionPayoutResponse {
   }>;
 }
 
+// Reports API Types
+export interface Draw {
+  id: number;
+  game_id: number;
+  draw_identifier: string;
+  draw_time: string;
+  winning_numbers: string;
+  is_completed: boolean;
+  created_by_admin_id: number;
+  admin_entry1_id: number;
+  admin_entry2_id: number;
+}
+
+export interface DrawsByClosingDateParams {
+  game_template_id: number;
+  closing_date: string; // YYYY-MM-DD format
+}
+
 // Game Management API Functions
 export const gameAPI = {
   // Create a new game
@@ -289,6 +307,17 @@ export const financialAPI = {
   // Trigger commission payout job
   triggerCommissionPayout: async (): Promise<CommissionPayoutResponse> => {
     const response: AxiosResponse<CommissionPayoutResponse> = await apiClient.post('/admin/commissions/trigger-payout-job');
+    return response.data;
+  },
+};
+
+// Reports API Functions
+export const reportsAPI = {
+  // Find draws by game template and closing date
+  getDrawsByClosingDate: async (params: DrawsByClosingDateParams): Promise<Draw[]> => {
+    const response: AxiosResponse<Draw[]> = await apiClient.get('/admin/reports/draws-by-closing-date', {
+      params,
+    });
     return response.data;
   },
 };

@@ -80,6 +80,13 @@ const adminNavItems: NavItem[] = [
       { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
     ],
   },
+  {
+    name: "Reports",
+    icon: <PieChartIcon />,
+    subItems: [
+      { name: "Detailed Draw Info", path: "/reports/detailed-draw-info", pro: false },
+    ],
+  },
 ];
 
 const othersItems: NavItem[] = [];
