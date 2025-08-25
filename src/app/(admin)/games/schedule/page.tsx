@@ -179,7 +179,8 @@ const SetClosingTimes: React.FC = () => {
                     <option value="">Choose a game...</option>
                     {games.map((game) => (
                       <option key={game.id} value={game.id}>
-                        {game.name} - ${game.ticket_price} ({game.numbers_to_draw} from {game.number_range})
+                        {/* {game.name} - ${game.ticket_price} ({game.numbers_to_draw} from {game.number_range}) */}
+                        {game.name}
                       </option>
                     ))}
                   </select>
