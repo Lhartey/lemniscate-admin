@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { gameAPI, Game, handleAPIError, ActiveGamesParams } from '../../../../lib/api';
+import { gameAPI, Game, handleAPIError, ListGamesParams } from '../../../../lib/api';
 import { CalenderIcon, TimeIcon } from '../../../../icons';
 import { toast } from 'react-hot-toast';
 
@@ -19,12 +19,13 @@ const ViewGamesClosingTime: React.FC = () => {
         setLoading(true);
       }
       
-      const params: ActiveGamesParams = {
+      const params: ListGamesParams = {
         skip: loadMore ? skip : 0,
         limit: limit,
+        // Fetch all games (both active and inactive, both templates and instances)
       };
       
-      const gamesData = await gameAPI.getActiveGames(params);
+      const gamesData = await gameAPI.listGames(params);
       
       if (loadMore) {
         setGames(prev => [...prev, ...gamesData]);
@@ -36,7 +37,7 @@ const ViewGamesClosingTime: React.FC = () => {
       setError('');
     } catch (err) {
       setError(handleAPIError(err));
-      toast.error('Failed to fetch active games');
+      toast.error('Failed to fetch games');
     } finally {
       setLoading(false);
     }

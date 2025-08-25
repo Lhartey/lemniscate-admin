@@ -1,25 +1,30 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { gameAPI, Game, handleAPIError } from '../../../../lib/api';
+import { gameAPI, Game, handleAPIError, ListGamesParams } from '../../../../lib/api';
 import { CalenderIcon, ChevronDownIcon } from '../../../../icons';
 import { toast } from 'react-hot-toast';
+import { useRouter } from 'next/navigation';
 
 const SetClosingTimes: React.FC = () => {
-  const [templates, setTemplates] = useState<Game[]>([]);
+  const router = useRouter();
+  const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [scheduling, setScheduling] = useState(false);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
+  const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
   const [endTime, setEndTime] = useState('');
 
-  const selectedTemplate = templates.find(t => t.id === selectedTemplateId) || null;
+  const selectedGame = games.find(g => g.id === selectedGameId) || null;
 
-  const fetchTemplates = React.useCallback(async () => {
+  const fetchGames = React.useCallback(async () => {
     try {
       setLoading(true);
-      const gamesData = await gameAPI.getTemplates();
-      setTemplates(gamesData);
+      const params: ListGamesParams = {
+        // Fetch all games (both templates and instances)
+      };
+      const gamesData = await gameAPI.listGames(params);
+      setGames(gamesData);
       setError('');
     } catch (err) {
       setError(handleAPIError(err));
@@ -29,23 +34,23 @@ const SetClosingTimes: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchTemplates();
-  }, [fetchTemplates]);
+    fetchGames();
+  }, [fetchGames]);
 
   useEffect(() => {
-    if (selectedTemplateId) {
+    if (selectedGameId) {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       const defaultEndTime = tomorrow.toISOString().slice(0, 16);
       setEndTime(defaultEndTime);
     }
-  }, [selectedTemplateId]);
+  }, [selectedGameId]);
 
   const handleScheduleGame = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedTemplate || !endTime) {
-      toast.error('Please select a template and set an end time');
+    if (!selectedGame || !endTime) {
+      toast.error('Please select a game and set an end time');
       return;
     }
 
@@ -54,7 +59,7 @@ const SetClosingTimes: React.FC = () => {
       
       const scheduledEndTime = new Date(endTime).toISOString();
       
-      const scheduledGame = await gameAPI.scheduleGameFromTemplate(selectedTemplate.id, {
+      const scheduledGame = await gameAPI.scheduleGameFromTemplate(selectedGame.id, {
         end_time: scheduledEndTime
       });
       
@@ -69,10 +74,11 @@ const SetClosingTimes: React.FC = () => {
       });
       
       // Reset form
-      setSelectedTemplateId(null);
+      setSelectedGameId(null);
       setEndTime('');
       setError('');
-      
+      router.push('/admin/games/closing-times');
+
     } catch (err) {
       const errorMessage = handleAPIError(err);
       toast.error(`Failed to schedule game: ${errorMessage}`, {
@@ -90,7 +96,7 @@ const SetClosingTimes: React.FC = () => {
     }
   };
 
-  if (loading && templates.length === 0) {
+  if (loading && games.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-96">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -139,11 +145,11 @@ const SetClosingTimes: React.FC = () => {
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700">
         <form onSubmit={handleScheduleGame} className="p-8">
-          {templates.length === 0 ? (
+          {games.length === 0 ? (
             <div className="text-center py-12">
               <CalenderIcon className="w-16 h-16 text-gray-300 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                No game templates found
+                No games found
               </h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6">
                 Create a game template first to schedule games from it.
@@ -165,15 +171,15 @@ const SetClosingTimes: React.FC = () => {
                 <div className="relative">
                   <select
                     id="templateSelect"
-                    value={selectedTemplateId || ''}
-                    onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
+                    value={selectedGameId || ''}
+                    onChange={(e) => setSelectedGameId(Number(e.target.value))}
                     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors appearance-none"
                     required
                   >
-                    <option value="">Choose a template...</option>
-                    {templates.map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name} - ${template.ticket_price} ({template.numbers_to_draw} from {template.number_range})
+                    <option value="">Choose a game...</option>
+                    {games.map((game) => (
+                      <option key={game.id} value={game.id}>
+                        {game.name} - ${game.ticket_price} ({game.numbers_to_draw} from {game.number_range})
                       </option>
                     ))}
                   </select>
@@ -181,17 +187,17 @@ const SetClosingTimes: React.FC = () => {
                 </div>
               </div>
 
-              {selectedTemplate && (
+              {/* {selectedGame && (
                 <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
                   <h3 className="font-medium text-gray-900 dark:text-white mb-2">Game Details</h3>
                   <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                    <p><span className="font-medium">Name:</span> {selectedTemplate.name}</p>
-                    <p><span className="font-medium">Description:</span> {selectedTemplate.description}</p>
-                    <p><span className="font-medium">Ticket Price:</span> ${selectedTemplate.ticket_price}</p>
-                    <p><span className="font-medium">Numbers:</span> {selectedTemplate.numbers_to_draw} from {selectedTemplate.number_range}</p>
+                    <p><span className="font-medium">Name:</span> {selectedGame.name}</p>
+                    <p><span className="font-medium">Description:</span> {selectedGame.description}</p>
+                    <p><span className="font-medium">Ticket Price:</span> ${selectedGame.ticket_price}</p>
+                    <p><span className="font-medium">Numbers:</span> {selectedGame.numbers_to_draw} from {selectedGame.number_range}</p>
                   </div>
                 </div>
-              )}
+              )} */}
 
               <div>
                 <label htmlFor="endTime" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -214,9 +220,9 @@ const SetClosingTimes: React.FC = () => {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={!selectedTemplateId || !endTime || scheduling}
+                  disabled={!selectedGameId || !endTime || scheduling}
                   className={`px-8 py-3 rounded-lg font-medium transition-colors ${
-                    !selectedTemplateId || !endTime || scheduling
+                    !selectedGameId || !endTime || scheduling
                       ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 cursor-not-allowed'
                       : 'bg-blue-600 hover:bg-blue-700 text-white'
                   }`}
@@ -227,7 +233,7 @@ const SetClosingTimes: React.FC = () => {
                       Scheduling...
                     </div>
                   ) : (
-                    'Schedule Game'
+                    'Save'
                   )}
                 </button>
               </div>
@@ -238,12 +244,12 @@ const SetClosingTimes: React.FC = () => {
 
       <div className="mt-8 text-center">
         <div className="inline-flex gap-4 text-sm">
-          <Link
+          {/* <Link
             href="/games/create"
             className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
           >
             Create New Template
-          </Link>
+          </Link> */}
           <span className="text-gray-300 dark:text-gray-600">•</span>
           <Link
             href="/games/manage"
