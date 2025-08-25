@@ -24,8 +24,19 @@ const CreateGame: React.FC = () => {
   });
 
   const [payoutStructure, setPayoutStructure] = useState([
-    { bet_type: 'direct_5', payout_multiplier: 1000 }
+    { bet_type: 'direct_5', payout_multiplier: 1000, isCustom: false }
   ]);
+
+  // Predefined bet types
+  const predefinedBetTypes = [
+    'direct_1',
+    'direct_2', 
+    'direct_3',
+    'direct_4',
+    'direct_5',
+    'Permutation_2',
+    'Permutation_3'
+  ];
 
   const handlePayoutChange = (index: number, field: 'bet_type' | 'payout_multiplier', value: string | number) => {
     const updated = [...payoutStructure];
@@ -49,8 +60,41 @@ const CreateGame: React.FC = () => {
     }));
   };
 
+  const handleBetTypeSelection = (index: number, selectedValue: string) => {
+    const updated = [...payoutStructure];
+    
+    if (selectedValue === 'custom') {
+      updated[index] = {
+        ...updated[index],
+        bet_type: '',
+        isCustom: true
+      };
+    } else {
+      updated[index] = {
+        ...updated[index],
+        bet_type: selectedValue,
+        isCustom: false
+      };
+    }
+    
+    setPayoutStructure(updated);
+    
+    // Update formData payout_structure
+    const payoutObj: Record<string, { payout_multiplier: number }> = {};
+    updated.forEach(item => {
+      if (item.bet_type && item.payout_multiplier) {
+        payoutObj[item.bet_type] = { payout_multiplier: item.payout_multiplier };
+      }
+    });
+    
+    setFormData(prev => ({
+      ...prev,
+      payout_structure: payoutObj
+    }));
+  };
+
   const addPayoutStructure = () => {
-    setPayoutStructure(prev => [...prev, { bet_type: '', payout_multiplier: 0 }]);
+    setPayoutStructure(prev => [...prev, { bet_type: '', payout_multiplier: 0, isCustom: false }]);
   };
 
   const removePayoutStructure = (index: number) => {
@@ -150,7 +194,7 @@ const CreateGame: React.FC = () => {
         is_active: false,
         is_template: false,
       });
-      setPayoutStructure([{ bet_type: 'direct_5', payout_multiplier: 1000 }]);
+      setPayoutStructure([{ bet_type: 'direct_5', payout_multiplier: 1000, isCustom: false }]);
 
       // Redirect to manage games after a delay
       setTimeout(() => {
@@ -374,13 +418,30 @@ const CreateGame: React.FC = () => {
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                           Bet Type
                         </label>
-                        <input
-                          type="text"
-                          value={payout.bet_type}
-                          onChange={(e) => handlePayoutChange(index, 'bet_type', e.target.value)}
-                          className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-600 dark:text-white transition-colors"
-                          placeholder="e.g., direct_5, permutation_3"
-                        />
+                        <div className="space-y-2">
+                          <select
+                            value={payout.isCustom ? 'custom' : payout.bet_type}
+                            onChange={(e) => handleBetTypeSelection(index, e.target.value)}
+                            className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-600 dark:text-white transition-colors"
+                          >
+                            <option value="">Select bet type...</option>
+                            {predefinedBetTypes.map((betType) => (
+                              <option key={betType} value={betType}>
+                                {betType}
+                              </option>
+                            ))}
+                            <option value="custom">Custom (Enter manually)</option>
+                          </select>
+                          {payout.isCustom && (
+                            <input
+                              type="text"
+                              value={payout.bet_type}
+                              onChange={(e) => handlePayoutChange(index, 'bet_type', e.target.value)}
+                              className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-600 dark:text-white transition-colors"
+                              placeholder="Enter custom bet type..."
+                            />
+                          )}
+                        </div>
                       </div>
                       <div>
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
