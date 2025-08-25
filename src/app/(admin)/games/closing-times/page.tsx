@@ -235,9 +235,9 @@ Serial No.
                   {/* <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Time Remaining
                   </th> */}
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                  {/* <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Status
-                  </th>
+                  </th> */}
                   {/* <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Actions
                   </th> */}
@@ -288,11 +288,11 @@ Serial No.
                           {getTimeRemaining(game.end_time)}
                         </div>
                       </td> */}
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      {/* <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${timeStatus.color}`}>
                           {timeStatus.label}
                         </span>
-                      </td>
+                      </td> */}
                       {/* <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">
                           <Link
