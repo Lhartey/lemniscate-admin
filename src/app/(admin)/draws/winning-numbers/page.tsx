@@ -133,50 +133,22 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     const index = parseInt(name.replace('winning_number_', ''));
     
-    // Only allow numbers and limit to 2 digits
-    if (value === '' || (/^\d{1,2}$/.test(value) && parseInt(value) >= 0)) {
-      setFormData(prev => ({
+    // Update the winning numbers array
+    setFormData(prev => ({
+      ...prev,
+      winning_numbers: prev.winning_numbers.map((num, i) => i === index ? value : num)
+    }));
+
+    // Clear error when user makes a selection
+    if (errors.winning_numbers) {
+      setErrors(prev => ({
         ...prev,
-        winning_numbers: prev.winning_numbers.map((num, i) => i === index ? value : num)
+        winning_numbers: ""
       }));
-
-      // Auto-focus next input when current is filled (and it's a 2-digit number or single digit followed by space/tab)
-      if (value.length === 2 && index < 4) {
-        const nextInput = document.querySelector(`input[name="winning_number_${index + 1}"]`) as HTMLInputElement;
-        if (nextInput) {
-          nextInput.focus();
-        }
-      }
-
-      // Clear error when user starts typing
-      if (errors.winning_numbers) {
-        setErrors(prev => ({
-          ...prev,
-          winning_numbers: ""
-        }));
-      }
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
-    // Handle backspace to move to previous input when current is empty
-    if (e.key === 'Backspace' && formData.winning_numbers[index] === '' && index > 0) {
-      const prevInput = document.querySelector(`input[name="winning_number_${index - 1}"]`) as HTMLInputElement;
-      if (prevInput) {
-        prevInput.focus();
-      }
-    }
-    
-    // Handle Enter key to move to next input
-    if (e.key === 'Enter' && index < 4) {
-      const nextInput = document.querySelector(`input[name="winning_number_${index + 1}"]`) as HTMLInputElement;
-      if (nextInput) {
-        nextInput.focus();
-      }
     }
   };
 
@@ -518,19 +490,22 @@ const EnterWinningNumbers: React.FC = () => {
                         <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           Number {index + 1}
                         </label>
-                        <input
-                          type="text"
+                        <select
                           name={`winning_number_${index}`}
                           value={formData.winning_numbers[index]}
                           onChange={handleInputChange}
-                          onKeyDown={(e) => handleKeyDown(e, index)}
                           disabled={!selectedDraw}
-                          maxLength={2}
-                          className={`w-16 h-16 text-center text-xl font-bold border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
+                          className={`w-20 h-16 text-center text-xl font-bold border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
                             errors.winning_numbers ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
                           } ${!selectedDraw ? "bg-gray-100 dark:bg-gray-600" : ""}`}
-                          placeholder={!selectedDraw ? "" : `1-${selectedDraw.game.number_range}`}
-                        />
+                        >
+                          <option value="">--</option>
+                          {selectedDraw && Array.from({ length: selectedDraw.game.number_range }, (_, i) => i + 1).map((num) => (
+                            <option key={num} value={num}>
+                              {num}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     ))}
                   </div>
