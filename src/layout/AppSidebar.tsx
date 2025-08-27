@@ -24,8 +24,8 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-// Unified menu items - all functionality available to all users
-const allNavItems: NavItem[] = [
+// Super admin menu items (everything including admin-only items)
+const superAdminNavItems: NavItem[] = [
   {
     icon: <GridIcon />,
     name: "Dashboard",
@@ -42,10 +42,19 @@ const allNavItems: NavItem[] = [
       { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
     ],
   },
+  // {
+  //   name: "Game Setup",
+  //   icon: <TaskIcon />,
+  //   subItems: [
+  //     { name: "Set Closing Times", path: "/games/schedule", pro: false },
+  //     { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+  //   ],
+  // },
   {
     name: "Draw Management",
     icon: <CalenderIcon />,
     subItems: [
+      // { name: "Manage Draws", path: "/draws", pro: false },
       { name: "View All Draws", path: "/draws/list", pro: false },
       { name: "Create Draw", path: "/draws/create", pro: false },
       { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
@@ -75,16 +84,46 @@ const allNavItems: NavItem[] = [
   },
 ];
 
+// Admin menu items (only Set Closing Times and View Games Closing Time under "Game Setup")
+const adminNavItems: NavItem[] = [
+  {
+    icon: <GridIcon />,
+    name: "Dashboard",
+    path: "/",
+  },
+  {
+    name: "Game Setup",
+    icon: <TaskIcon />,
+    subItems: [
+      { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+    ],
+  },
+  {
+    name: "Reports",
+    icon: <PieChartIcon />,
+    subItems: [
+      { name: "Detailed Draw Info", path: "/reports/detailed-draw-info", pro: false },
+    ],
+  },
+];
+
 const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
-  const { user: _user, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const pathname = usePathname();
 
-  // Return unified navigation items for all users
+  // Determine which navigation items to show based on user role
   const getNavItems = (): NavItem[] => {
-    return allNavItems;
+    if (user?.role === 'super_admin') {
+      return superAdminNavItems;
+    } else if (user?.role === 'admin') {
+      return adminNavItems;
+    }
+    // Default to admin items if role is unclear
+    return adminNavItems;
   };
 
   const navItems = getNavItems();
