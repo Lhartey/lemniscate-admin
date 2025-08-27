@@ -233,14 +233,14 @@ const SignIn: React.FC = () => {
                   </label>
                 </div>
 
-                <div className="text-sm">
+                {/* <div className="text-sm">
                   <Link
                     href="/forgot-password"
                     className="font-medium text-orange-600 hover:text-orange-500 dark:text-orange-400 dark:hover:text-orange-300"
                   >
                     Forgot your password?
                   </Link>
-                </div>
+                </div> */}
               </div>
 
               <div>
@@ -262,7 +262,7 @@ const SignIn: React.FC = () => {
                 </button>
               </div>
 
-              <div className="text-center">
+              {/* <div className="text-center">
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   Don&apos;t have an account?{" "}
                   <Link
@@ -272,7 +272,7 @@ const SignIn: React.FC = () => {
                     Sign up here
                   </Link>
                 </p>
-              </div>
+              </div> */}
             </form>
           </div>
         </div>
