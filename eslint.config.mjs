@@ -19,8 +19,8 @@ const eslintConfig = [
         "varsIgnorePattern": "^_"
       }],
       "react-hooks/exhaustive-deps": "warn",
-      // Allow console logs in development
-      "no-console": process.env.NODE_ENV === "production" ? "warn" : "off",
+      // Allow console errors and warns, but warn about console.log
+      "no-console": ["warn", { "allow": ["warn", "error"] }],
     },
   },
 ];

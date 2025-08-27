@@ -1,0 +1,28 @@
+<svg width="180" height="32" viewBox="0 0 180 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Infinity Symbol -->
+  <g transform="translate(0, 8)">
+    <path d="M16 8C16 3.582 12.418 0 8 0S0 3.582 0 8s3.582 8 8 8c1.414 0 2.771-.368 3.937-1.012L16 10.909C16 9.6 16 8.8 16 8z" fill="url(#gradient1)"/>
+    <path d="M24 0c-4.418 0-8 3.582-8 8s3.582 8 8 8 8-3.582 8-8-3.582-8-8-8z" fill="url(#gradient2)"/>
+    <path d="M12 8c0-2.209 1.791-4 4-4s4 1.791 4 4-1.791 4-4 4-4-1.791-4-4z" fill="#1a2231" opacity="0.3"/>
+  </g>
+  
+  <!-- "Infinity Lottery" Text -->
+  <g transform="translate(40, 0)">
+    <!-- "Infinity" -->
+    <text x="0" y="14" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="16" fill="#101828">Infinity</text>
+    <!-- "Lottery" -->
+    <text x="0" y="28" font-family="system-ui, -apple-system, sans-serif" font-weight="500" font-size="14" fill="#475467">Lottery</text>
+  </g>
+  
+  <!-- Gradients -->
+  <defs>
+    <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fb6514;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#fd853a;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="gradient2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fd853a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#feb273;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+</svg>

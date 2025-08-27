@@ -165,7 +165,7 @@ const CloneGame: React.FC = () => {
                 <div className="space-y-2 mb-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Ticket Price:</span>
-                    <span className="font-medium text-gray-900 dark:text-white">${game.ticket_price}</span>
+                    <span className="font-medium text-gray-900 dark:text-white">₵{game.ticket_price}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Draw Format:</span>

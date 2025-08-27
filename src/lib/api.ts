@@ -193,17 +193,33 @@ export interface CommissionPayoutResponse {
   }>;
 }
 
-// Reports API Types
+// Draw Management API Types
 export interface Draw {
   id: number;
   game_id: number;
   draw_identifier: string;
   draw_time: string;
   winning_numbers: string;
+  winning_numbers_entry1: string;
+  winning_numbers_entry2: string;
+  winning_numbers_confirmed_at: string;
   is_completed: boolean;
   created_by_admin_id: number;
   admin_entry1_id: number;
   admin_entry2_id: number;
+  game: Game;
+  created_by: User;
+  admin_entry1: User;
+  admin_entry2: User;
+}
+
+export interface CreateDrawPayload {
+  draw_identifier: string;
+  draw_time: string; // ISO format
+}
+
+export interface EnterWinningNumbersPayload {
+  winning_numbers: string;
 }
 
 export interface DrawsByClosingDateParams {
@@ -307,6 +323,33 @@ export const financialAPI = {
   // Trigger commission payout job
   triggerCommissionPayout: async (): Promise<CommissionPayoutResponse> => {
     const response: AxiosResponse<CommissionPayoutResponse> = await apiClient.post('/admin/commissions/trigger-payout-job');
+    return response.data;
+  },
+};
+
+// Draw Management API Functions
+export const drawAPI = {
+  // Create a new draw for a specific game
+  createDraw: async (gameId: number, payload: CreateDrawPayload): Promise<Draw> => {
+    const response: AxiosResponse<Draw> = await apiClient.post(`/admin/games/${gameId}/draws`, payload);
+    return response.data;
+  },
+
+  // Get details for a single draw
+  getDrawDetails: async (drawId: number): Promise<Draw> => {
+    const response: AxiosResponse<Draw> = await apiClient.get(`/admin/games/draws/${drawId}`);
+    return response.data;
+  },
+
+  // List all draws for a specific game
+  listDrawsForGame: async (gameId: number): Promise<Draw[]> => {
+    const response: AxiosResponse<Draw[]> = await apiClient.get(`/admin/games/${gameId}/draws`);
+    return response.data;
+  },
+
+  // Enter winning numbers for a draw
+  enterWinningNumbers: async (drawId: number, payload: EnterWinningNumbersPayload): Promise<Draw> => {
+    const response: AxiosResponse<Draw> = await apiClient.post(`/admin/games/draws/${drawId}/enter-winning-numbers`, payload);
     return response.data;
   },
 };

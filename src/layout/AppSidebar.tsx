@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState,useCallback } from "react";
 import Link from "next/link";
-// import Image from "next/image";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
@@ -24,8 +24,8 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-// Super admin menu items (everything except Set Closing Times and View Games Closing Time)
-const superAdminNavItems: NavItem[] = [
+// Unified menu items - all functionality available to all users
+const allNavItems: NavItem[] = [
   {
     icon: <GridIcon />,
     name: "Dashboard",
@@ -38,12 +38,15 @@ const superAdminNavItems: NavItem[] = [
       { name: "Create Game", path: "/games/create", pro: false },
       { name: "Manage Games", path: "/games/manage", pro: false },
       { name: "Clone Game", path: "/games/clone", pro: false },
+      { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
     ],
   },
   {
     name: "Draw Management",
     icon: <CalenderIcon />,
     subItems: [
+      { name: "View All Draws", path: "/draws/list", pro: false },
       { name: "Create Draw", path: "/draws/create", pro: false },
       { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
     ],
@@ -63,23 +66,6 @@ const superAdminNavItems: NavItem[] = [
       { name: "Commission Payouts", path: "/financial/payouts", pro: false },
     ],
   },
-];
-
-// Admin menu items (only Set Closing Times and View Games Closing Time under "Game Setup")
-const adminNavItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/",
-  },
-  {
-    name: "Game Setup",
-    icon: <TaskIcon />,
-    subItems: [
-      { name: "Set Closing Times", path: "/games/schedule", pro: false },
-      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
-    ],
-  },
   {
     name: "Reports",
     icon: <PieChartIcon />,
@@ -93,18 +79,12 @@ const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
-  const { user, isLoading } = useAuth();
+  const { user: _user, isLoading } = useAuth();
   const pathname = usePathname();
 
-  // Determine which navigation items to show based on user role
+  // Return unified navigation items for all users
   const getNavItems = (): NavItem[] => {
-    if (user?.role === 'super_admin') {
-      return superAdminNavItems;
-    } else if (user?.role === 'admin') {
-      return adminNavItems;
-    }
-    // Default to admin items if role is unclear
-    return adminNavItems;
+    return allNavItems;
   };
 
   const navItems = getNavItems();
@@ -146,7 +126,7 @@ const AppSidebar: React.FC = () => {
                   className={`ml-auto w-5 h-5 transition-transform duration-200  ${
                     openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
-                      ? "rotate-180 text-brand-500"
+                      ? "rotate-180 text-white"
                       : ""
                   }`}
                 />
@@ -303,10 +283,10 @@ const AppSidebar: React.FC = () => {
   if (isLoading) {
     return (
       <aside
-        className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200 w-[90px] lg:translate-x-0 -translate-x-full`}
+        className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-orange-700 dark:bg-orange-800 dark:border-orange-600 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-orange-600 w-[90px] lg:translate-x-0 -translate-x-full`}
       >
         <div className="flex items-center justify-center h-full">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
         </div>
       </aside>
     );
@@ -314,7 +294,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200 
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-orange-700 dark:bg-orange-800 dark:border-orange-600 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-orange-600 
         ${
           isExpanded || isMobileOpen
             ? "w-[290px]"
@@ -335,29 +315,28 @@ const AppSidebar: React.FC = () => {
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
             <>
-              {/* <Image
+              <Image
                 className="dark:hidden"
-                src="/images/logo/logo.svg"
-                alt="Logo"
-                width={150}
-                height={40}
+                src="/images/logo/infinity-logo.svg"
+                alt="Infinity Lottery"
+                width={180}
+                height={32}
               />
               <Image
                 className="hidden dark:block"
-                src="/images/logo/logo-dark.svg"
-                alt="Logo"
-                width={150}
-                height={40}
-              /> */}
+                src="/images/logo/infinity-logo-dark.svg"
+                alt="Infinity Lottery"
+                width={180}
+                height={32}
+              />
             </>
           ) : (
-            <></>
-            // <Image
-            //   src="/images/logo/logo-icon.svg"
-            //   alt="Logo"
-            //   width={32}
-            //   height={32}
-            // />
+            <Image
+              src="/images/logo/infinity-icon.svg"
+              alt="Infinity Lottery"
+              width={32}
+              height={32}
+            />
           )}
         </Link>
       </div>
@@ -366,7 +345,7 @@ const AppSidebar: React.FC = () => {
           <div className="flex flex-col gap-4">
             <div>
               <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                className={`mb-4 text-xs uppercase flex leading-[20px] text-white/60 ${
                   !isExpanded && !isHovered
                     ? "lg:justify-center"
                     : "justify-start"
@@ -384,7 +363,7 @@ const AppSidebar: React.FC = () => {
             {othersItems.length > 0 && (
               <div className="">
                 <h2
-                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                  className={`mb-4 text-xs uppercase flex leading-[20px] text-white/60 ${
                     !isExpanded && !isHovered
                       ? "lg:justify-center"
                       : "justify-start"

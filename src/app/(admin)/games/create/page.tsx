@@ -288,7 +288,7 @@ const CreateGame: React.FC = () => {
                     Ticket Price <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-gray-400">$</span>
+                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-gray-400">₵</span>
                     <input
                       type="number"
                       id="ticket_price"

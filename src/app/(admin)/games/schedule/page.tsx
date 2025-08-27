@@ -179,7 +179,7 @@ const SetClosingTimes: React.FC = () => {
                     <option value="">Choose a game...</option>
                     {games.map((game) => (
                       <option key={game.id} value={game.id}>
-                        {/* {game.name} - ${game.ticket_price} ({game.numbers_to_draw} from {game.number_range}) */}
+                        {/* {game.name} - ₵{game.ticket_price} ({game.numbers_to_draw} from {game.number_range}) */}
                         {game.name}
                       </option>
                     ))}
@@ -194,7 +194,7 @@ const SetClosingTimes: React.FC = () => {
                   <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
                     <p><span className="font-medium">Name:</span> {selectedGame.name}</p>
                     <p><span className="font-medium">Description:</span> {selectedGame.description}</p>
-                    <p><span className="font-medium">Ticket Price:</span> ${selectedGame.ticket_price}</p>
+                    <p><span className="font-medium">Ticket Price:</span> ₵{selectedGame.ticket_price}</p>
                     <p><span className="font-medium">Numbers:</span> {selectedGame.numbers_to_draw} from {selectedGame.number_range}</p>
                   </div>
                 </div>

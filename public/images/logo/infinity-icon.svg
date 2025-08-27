@@ -1,0 +1,20 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Infinity Symbol Centered -->
+  <g transform="translate(4, 12)">
+    <path d="M12 4C12 1.791 9.791 0 6 0S0 1.791 0 4s2.791 4 6 4c1.061 0 2.082-.276 2.962-.759L12 5.455C12 4.8 12 4.4 12 4z" fill="url(#gradient1)"/>
+    <path d="M18 0c-3.313 0-6 1.791-6 4s2.687 4 6 4 6-1.791 6-4-2.687-4-6-4z" fill="url(#gradient2)"/>
+    <path d="M9 4c0-1.105 1.343-2 3-2s3 0.895 3 2-1.343 2-3 2-3-0.895-3-2z" fill="#ffffff" opacity="0.4"/>
+  </g>
+  
+  <!-- Gradients -->
+  <defs>
+    <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fb6514;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#fd853a;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="gradient2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fd853a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#feb273;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+</svg>

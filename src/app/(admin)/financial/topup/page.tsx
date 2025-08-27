@@ -83,7 +83,7 @@ export default function TopUpWalletPage() {
 
       const transaction = await financialAPI.topupWallet(selectedUser.id, payload);
       
-      setSuccessMessage(`Successfully topped up ${selectedUser.email}'s wallet with $${amount.toFixed(2)}`);
+      setSuccessMessage(`Successfully topped up ${selectedUser.email}'s wallet with ₵${amount.toFixed(2)}`);
       
       // Add to recent topups (ensure transaction is valid)
       if (transaction && typeof transaction === 'object') {
@@ -303,7 +303,7 @@ export default function TopUpWalletPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        ${(topup.amount || 0).toFixed(2)}
+                        ₵{(topup.amount || 0).toFixed(2)}
                       </p>
                       <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
                         {topup.description || 'No description'}
@@ -314,7 +314,7 @@ export default function TopUpWalletPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-green-600">
-                        Balance: ${(topup.balance_after || 0).toFixed(2)}
+                        Balance: ₵{(topup.balance_after || 0).toFixed(2)}
                       </p>
                     </div>
                   </div>
@@ -382,7 +382,7 @@ export default function TopUpWalletPage() {
                     <div className="space-y-4">
                       <div>
                         <label htmlFor="topup-amount" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Amount ($) <span className="text-red-500">*</span>
+                          Amount (₵) <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
                           <input

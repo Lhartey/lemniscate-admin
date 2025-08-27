@@ -3,10 +3,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PieChartIcon } from '../../../../icons';
 import { toast } from 'react-hot-toast';
-import { gameAPI, reportsAPI, Game, Draw } from '../../../../lib/api';
+import { gameAPI, reportsAPI, Game } from '../../../../lib/api';
+
+// Local Draw interface for this component to match the API response
+interface LocalDraw {
+  id: number;
+  game_id: number;
+  draw_identifier: string;
+  draw_time: string;
+  winning_numbers: string;
+  is_completed: boolean;
+  created_by_admin_id: number;
+  admin_entry1_id: number;
+  admin_entry2_id: number;
+}
 
 const DetailedDrawInfo: React.FC = () => {
-  const [draws, setDraws] = useState<Draw[]>([]);
+  const [draws, setDraws] = useState<LocalDraw[]>([]);
   const [gameTemplates, setGameTemplates] = useState<Game[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [closingDate, setClosingDate] = useState<string>('');
@@ -239,11 +252,11 @@ const DetailedDrawInfo: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {draws.filter((draw: Draw) => 
+                {draws.filter((draw: LocalDraw) => 
                   draw.draw_identifier.toLowerCase().includes(searchTerm.toLowerCase()) ||
                   draw.draw_time.toLowerCase().includes(searchTerm.toLowerCase()) ||
                   draw.winning_numbers?.toLowerCase().includes(searchTerm.toLowerCase())
-                ).map((draw: Draw) => (
+                ).map((draw: LocalDraw) => (
                   <tr key={draw.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                       {gameTemplates.find(t => t.id === selectedTemplate)?.name || 'N/A'}
@@ -292,7 +305,7 @@ const DetailedDrawInfo: React.FC = () => {
 
           {/* Table Footer */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600 text-sm text-gray-600 dark:text-gray-400">
-            Showing {draws.filter((draw: Draw) =>
+            Showing {draws.filter((draw: LocalDraw) =>
               draw.draw_identifier.toLowerCase().includes(searchTerm.toLowerCase()) ||
               draw.draw_time.toLowerCase().includes(searchTerm.toLowerCase()) ||
               draw.winning_numbers?.toLowerCase().includes(searchTerm.toLowerCase())
