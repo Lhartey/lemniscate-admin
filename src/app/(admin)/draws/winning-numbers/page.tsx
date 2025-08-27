@@ -21,7 +21,7 @@ const EnterWinningNumbers: React.FC = () => {
   
   const [formData, setFormData] = useState({
     draw_id: drawId ? parseInt(drawId) : undefined,
-    winning_numbers: "",
+    winning_numbers: ["", "", "", "", ""], // Changed to array of 5 empty strings
   });
 
   // Fetch available games on component mount
@@ -133,20 +133,50 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    const index = parseInt(name.replace('winning_number_', ''));
     
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-
-    // Clear error when user starts typing
-    if (errors[name]) {
-      setErrors(prev => ({
+    // Only allow numbers and limit to 2 digits
+    if (value === '' || (/^\d{1,2}$/.test(value) && parseInt(value) >= 0)) {
+      setFormData(prev => ({
         ...prev,
-        [name]: ""
+        winning_numbers: prev.winning_numbers.map((num, i) => i === index ? value : num)
       }));
+
+      // Auto-focus next input when current is filled (and it's a 2-digit number or single digit followed by space/tab)
+      if (value.length === 2 && index < 4) {
+        const nextInput = document.querySelector(`input[name="winning_number_${index + 1}"]`) as HTMLInputElement;
+        if (nextInput) {
+          nextInput.focus();
+        }
+      }
+
+      // Clear error when user starts typing
+      if (errors.winning_numbers) {
+        setErrors(prev => ({
+          ...prev,
+          winning_numbers: ""
+        }));
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+    // Handle backspace to move to previous input when current is empty
+    if (e.key === 'Backspace' && formData.winning_numbers[index] === '' && index > 0) {
+      const prevInput = document.querySelector(`input[name="winning_number_${index - 1}"]`) as HTMLInputElement;
+      if (prevInput) {
+        prevInput.focus();
+      }
+    }
+    
+    // Handle Enter key to move to next input
+    if (e.key === 'Enter' && index < 4) {
+      const nextInput = document.querySelector(`input[name="winning_number_${index + 1}"]`) as HTMLInputElement;
+      if (nextInput) {
+        nextInput.focus();
+      }
     }
   };
 
@@ -182,17 +212,20 @@ const EnterWinningNumbers: React.FC = () => {
       newErrors.draw_id = "Please select a draw";
     }
 
-    if (!formData.winning_numbers.trim()) {
+    // Check if all boxes are filled
+    const numbersArray = formData.winning_numbers.filter(num => num.trim() !== '');
+    if (numbersArray.length === 0) {
       newErrors.winning_numbers = "Winning numbers are required";
     } else if (selectedDraw) {
+      const numbersAsString = formData.winning_numbers.join(',');
       const isValid = validateWinningNumbers(
-        formData.winning_numbers,
+        numbersAsString,
         selectedDraw.game.numbers_to_draw,
         selectedDraw.game.number_range
       );
       
       if (!isValid) {
-        newErrors.winning_numbers = `Please enter ${selectedDraw.game.numbers_to_draw} unique numbers between 1 and ${selectedDraw.game.number_range}, separated by commas`;
+        newErrors.winning_numbers = `Please enter ${selectedDraw.game.numbers_to_draw} unique numbers between 1 and ${selectedDraw.game.number_range}`;
       }
     }
 
@@ -212,8 +245,11 @@ const EnterWinningNumbers: React.FC = () => {
     setSuccessMessage('');
 
     try {
-      // Clean the winning numbers by removing spaces around commas
-      const cleanedNumbers = formData.winning_numbers.replace(/\s*,\s*/g, ',').trim();
+      // Convert array to comma-separated string and clean it
+      const cleanedNumbers = formData.winning_numbers
+        .filter(num => num.trim() !== '') // Remove empty values
+        .map(num => num.trim()) // Trim whitespace
+        .join(',');
       
       const updatedDraw = await drawAPI.enterWinningNumbers(formData.draw_id, {
         winning_numbers: cleanedNumbers,
@@ -228,7 +264,7 @@ const EnterWinningNumbers: React.FC = () => {
       // Reset form
       setFormData({
         draw_id: undefined,
-        winning_numbers: "",
+        winning_numbers: ["", "", "", "", ""],
       });
       setSelectedDraw(null);
       setSelectedGameId(null);
@@ -256,9 +292,17 @@ const EnterWinningNumbers: React.FC = () => {
       }
     }
     
+    const sortedNumbers = numbers.sort((a, b) => a - b);
+    const numbersArray = ["", "", "", "", ""];
+    
+    // Fill the first 'numbers_to_draw' positions with the generated numbers
+    for (let i = 0; i < Math.min(numbers_to_draw, 5); i++) {
+      numbersArray[i] = sortedNumbers[i]?.toString() || "";
+    }
+    
     setFormData(prev => ({
       ...prev,
-      winning_numbers: numbers.sort((a, b) => a - b).join(',')
+      winning_numbers: numbersArray
     }));
   };
 
@@ -349,7 +393,8 @@ const EnterWinningNumbers: React.FC = () => {
                       <option value="">Choose a game...</option>
                       {availableGames.map((game) => (
                         <option key={game.id} value={game.id}>
-                          {game.name} - {game.numbers_to_draw} from {game.number_range}
+                          {/* {game.name} - Ends: {game.end_time ? new Date(game.end_time).toLocaleDateString() : 'No end date'} */}
+                          {game.name} 
                         </option>
                       ))}
                     </select>
@@ -443,7 +488,7 @@ const EnterWinningNumbers: React.FC = () => {
                 <div>
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Winning Numbers</h2>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Enter the winning numbers separated by commas
+                    Enter the winning numbers in the boxes below
                   </p>
                 </div>
               </div>
@@ -465,23 +510,48 @@ const EnterWinningNumbers: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  <textarea
-                    id="winning_numbers"
-                    name="winning_numbers"
-                    rows={3}
-                    value={formData.winning_numbers}
-                    onChange={handleInputChange}
-                    disabled={!selectedDraw}
-                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white resize-none ${
-                      errors.winning_numbers ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                    } ${!selectedDraw ? "bg-gray-100 dark:bg-gray-600" : ""}`}
-                    placeholder={selectedDraw ? `Enter ${selectedDraw.game.numbers_to_draw} numbers between 1 and ${selectedDraw.game.number_range}, separated by commas (e.g., 1, 15, 23, 45, 67)` : "Select a draw first..."}
-                  />
-                  {errors.winning_numbers && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.winning_numbers}</p>}
+                  
+                  {/* Individual number input boxes */}
+                  <div className="flex flex-wrap gap-4 justify-center">
+                    {[0, 1, 2, 3, 4].map((index) => (
+                      <div key={index} className="flex flex-col items-center">
+                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Number {index + 1}
+                        </label>
+                        <input
+                          type="text"
+                          name={`winning_number_${index}`}
+                          value={formData.winning_numbers[index]}
+                          onChange={handleInputChange}
+                          onKeyDown={(e) => handleKeyDown(e, index)}
+                          disabled={!selectedDraw}
+                          maxLength={2}
+                          className={`w-16 h-16 text-center text-xl font-bold border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
+                            errors.winning_numbers ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
+                          } ${!selectedDraw ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                          placeholder={!selectedDraw ? "" : `1-${selectedDraw.game.number_range}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {errors.winning_numbers && (
+                    <div className="mt-4 flex justify-center">
+                      <p className="text-sm text-red-600 flex items-center">
+                        <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        {errors.winning_numbers}
+                      </p>
+                    </div>
+                  )}
+                  
                   {selectedDraw && (
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      Required: {selectedDraw.game.numbers_to_draw} unique numbers between 1 and {selectedDraw.game.number_range}
-                    </p>
+                    <div className="mt-4 text-center">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Required: {selectedDraw.game.numbers_to_draw} unique numbers between 1 and {selectedDraw.game.number_range}
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>
