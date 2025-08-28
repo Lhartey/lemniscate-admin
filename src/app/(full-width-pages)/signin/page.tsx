@@ -93,7 +93,7 @@ const SignIn: React.FC = () => {
         <div className="hidden lg:block relative flex-1 bg-gradient-to-br from-orange-600 to-orange-800">
           <div className="absolute inset-0 flex items-center justify-center">
             <Image
-              src="/images/logo/infinity-logo.svg"
+              src="/images/logo/nla-logo.png"
               alt="Infinity Lottery"
               width={240}
               height={48}
@@ -114,14 +114,14 @@ const SignIn: React.FC = () => {
             <div className="flex justify-start mb-8">
               <Image
                 className="dark:hidden"
-                src="/images/logo/infinity-logo-dark.svg"
+                src="/images/logo/nla-logo.png"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
               />
               <Image
                 className="hidden dark:block"
-                src="/images/logo/infinity-logo.svg"
+                src="/images/logo/nla-logo.png"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
@@ -290,7 +290,7 @@ const SignIn: React.FC = () => {
           <div className="relative h-full flex items-end justify-center p-12">
             <div className="text-center text-white">
               <Image
-                src="/images/logo/infinity-logo.svg"
+                src="/images/logo/nla-logo.png"
                 alt="Infinity Lottery"
                 width={240}
                 height={48}
