@@ -93,7 +93,7 @@ const SignIn: React.FC = () => {
         <div className="hidden lg:block relative flex-1 bg-gradient-to-br from-orange-600 to-orange-800">
           <div className="absolute inset-0 flex items-center justify-center">
             <Image
-              src="/images/logo/nla-logo.png"
+              src="/images/logo/infinity-logo.svg"
               alt="Infinity Lottery"
               width={240}
               height={48}
@@ -114,14 +114,14 @@ const SignIn: React.FC = () => {
             <div className="flex justify-start mb-8">
               <Image
                 className="dark:hidden"
-                src="/images/logo/nla-logo.png"
+                src="/images/logo/infinity-logo-dark.svg"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
               />
               <Image
                 className="hidden dark:block"
-                src="/images/logo/nla-logo.png"
+                src="/images/logo/infinity-logo.svg"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
@@ -279,18 +279,19 @@ const SignIn: React.FC = () => {
       </div>
 
       {/* Right side - Image */}
-      <div className="hidden lg:block relative flex-1">
+      <div className="hidden lg:block relative flex-1 bg-orange-600">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: 'url("/images/auth/login.jpg")'
+            // backgroundImage: 'url("/images/auth/login.jpg")'
+            backgroundImage: 'url("/images/logo/nla-logo.png")'
           }}
         >
-          <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0, 0, 0, 0.6)' }}></div>
+          {/* <div className="absolute inset-0" style={{ backgroundColor: 'rgba(212, 106, 0, 0.9)' }}></div> */}
           <div className="relative h-full flex items-end justify-center p-12">
             <div className="text-center text-white">
               <Image
-                src="/images/logo/nla-logo.png"
+                src="/images/logo/infinity-logo.svg"
                 alt="Infinity Lottery"
                 width={240}
                 height={48}

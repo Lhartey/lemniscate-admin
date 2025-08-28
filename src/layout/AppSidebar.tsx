@@ -356,14 +356,14 @@ const AppSidebar: React.FC = () => {
             <>
               <Image
                 className="dark:hidden"
-                src="/images/logo/nla-logo.png"
+                src="/images/logo/infinity-logo.svg"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
               />
               <Image
                 className="hidden dark:block"
-                src="/images/logo/nla-logo.png"
+                src="/images/logo/infinity-logo-dark.svg"
                 alt="Infinity Lottery"
                 width={180}
                 height={32}
@@ -371,7 +371,7 @@ const AppSidebar: React.FC = () => {
             </>
           ) : (
             <Image
-              src="/images/logo/nla-logo.png"
+              src="/images/logo/infinity-icon.svg"
               alt="Infinity Lottery"
               width={32}
               height={32}
