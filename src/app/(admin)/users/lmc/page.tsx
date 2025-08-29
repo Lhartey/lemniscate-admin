@@ -1,18 +1,21 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, userAPI, handleAPIError, CreateLMCPayload } from '@/lib/api';
+import { User, userAPI, handleAPIError, CreateLMCPayload, CreateRetailerPayload } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { GHANA_REGIONS } from '@/constants/regions';
 import { GHANA_BANKS } from '@/constants/banks';
 import { Modal } from '@/components/ui/modal';
 
 export default function LMCManagementPage() {
-  const { user: currentUser } = useAuth();
+  const { user: _currentUser } = useAuth();
   const [lmcs, setLMCs] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateRetailerModal, setShowCreateRetailerModal] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [creatingRetailer, setCreatingRetailer] = useState(false);
+  const [selectedLMC, setSelectedLMC] = useState<User | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -32,8 +35,29 @@ export default function LMCManagementPage() {
     file_attachments: '',
   });
 
+  // Create Retailer form state
+  const [retailerForm, setRetailerForm] = useState<CreateRetailerPayload>({
+    email: '',
+    phone_number: '',
+    password: '',
+    full_name: '',
+    retailer_contact_number: '',
+    region: '',
+    address: '',
+    latitude: 0,
+    longitude: 0,
+    ghana_card_number: '',
+    assigned_machine_number: '',
+    bank_name: '',
+    bank_account_number: '',
+    momo_number: '',
+    commission_rate: 0,
+    file_attachments: '',
+  });
+
   // Form validation errors
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [retailerFormErrors, setRetailerFormErrors] = useState<Record<string, string>>({});
 
   // Statistics
   const totalLMCs = lmcs.length;
@@ -94,10 +118,49 @@ export default function LMCManagementPage() {
     return Object.keys(errors).length === 0;
   };
 
+  const validateRetailerForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    // Required field validation
+    if (!retailerForm.email.trim()) errors.email = 'Email is required';
+    if (!retailerForm.phone_number.trim()) errors.phone_number = 'Phone number is required';
+    if (!retailerForm.password.trim()) errors.password = 'Password is required';
+    if (!retailerForm.full_name.trim()) errors.full_name = 'Full name is required';
+    if (!retailerForm.retailer_contact_number.trim()) errors.retailer_contact_number = 'Retailer contact number is required';
+    if (!retailerForm.region.trim()) errors.region = 'Region is required';
+    if (!retailerForm.address.trim()) errors.address = 'Address is required';
+    if (!retailerForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
+    if (!retailerForm.assigned_machine_number.trim()) errors.assigned_machine_number = 'Machine number is required';
+    if (!retailerForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
+    if (!retailerForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
+    if (!retailerForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
+
+    // Email validation
+    if (retailerForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(retailerForm.email)) {
+      errors.email = 'Please enter a valid email address';
+    }
+
+    // Phone number validation (basic)
+    if (retailerForm.phone_number && retailerForm.phone_number.length < 10) {
+      errors.phone_number = 'Phone number must be at least 10 digits';
+    }
+
+    // Password validation
+    if (retailerForm.password && retailerForm.password.length < 8) {
+      errors.password = 'Password must be at least 8 characters';
+    }
+
+    // Commission rate validation
+    if (retailerForm.commission_rate < 0 || retailerForm.commission_rate > 100) {
+      errors.commission_rate = 'Commission rate must be between 0 and 100';
+    }
+
+    setRetailerFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleCreateLMC = async () => {
-    console.log('creating lmc')
     if (!validateForm()) return;
-    console.log('creating lmc2')
 
     try {
       setCreating(true);
@@ -134,11 +197,102 @@ export default function LMCManagementPage() {
     }
   };
 
-  const handleInputChange = (field: keyof CreateLMCPayload, value: string) => {
-    setCreateForm(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (formErrors[field]) {
-      setFormErrors(prev => ({ ...prev, [field]: '' }));
+    const handleInputChange = (field: string, value: string) => {
+    setCreateForm(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleRetailerInputChange = (field: string, value: string | number) => {
+    setRetailerForm(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) return;
+    
+    setCreating(true);
+    setErrorMessage('');
+    setSuccessMessage('');
+    
+    try {
+      await userAPI.createLMC(createForm);
+      setSuccessMessage('LMC created successfully!');
+      setShowCreateModal(false);
+      
+      // Reset form
+      setCreateForm({
+        email: '',
+        phone_number: '',
+        password: '',
+        business_name: '',
+        lmc_contact_number: '',
+        region: '',
+        address: '',
+        ghana_card_number: '',
+        bank_name: '',
+        bank_account_number: '',
+        momo_number: '',
+        file_attachments: '',
+      });
+      setFormErrors({});
+      
+      // Refresh LMC list
+      await fetchLMCs();
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the LMC');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCreateRetailer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateRetailerForm() || !selectedLMC?.lmc_profile?.id) return;
+    
+    setCreatingRetailer(true);
+    setErrorMessage('');
+    setSuccessMessage('');
+    
+    try {
+      await userAPI.createRetailer(selectedLMC.lmc_profile.id, retailerForm);
+      setSuccessMessage('Retailer created successfully!');
+      setShowCreateRetailerModal(false);
+      
+      // Reset form
+      setRetailerForm({
+        email: '',
+        phone_number: '',
+        password: '',
+        full_name: '',
+        retailer_contact_number: '',
+        region: '',
+        address: '',
+        latitude: 0,
+        longitude: 0,
+        ghana_card_number: '',
+        assigned_machine_number: '',
+        bank_name: '',
+        bank_account_number: '',
+        momo_number: '',
+        commission_rate: 0,
+        file_attachments: '',
+      });
+      setRetailerFormErrors({});
+      setSelectedLMC(null);
+      
+      // Refresh LMC list to get updated retailer counts
+      await fetchLMCs();
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the retailer');
+    } finally {
+      setCreatingRetailer(false);
     }
   };
 
@@ -405,6 +559,9 @@ export default function LMCManagementPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Created
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -465,6 +622,20 @@ export default function LMCManagementPage() {
                       {formatDate(lmc.created_at)}
                     </span>
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button
+                      onClick={() => {
+                        setSelectedLMC(lmc);
+                        setShowCreateRetailerModal(true);
+                      }}
+                      className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200"
+                    >
+                      <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                      Create Retailer
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -488,22 +659,20 @@ export default function LMCManagementPage() {
       <Modal
         isOpen={showCreateModal}
         onClose={closeCreateModal}
-        className="max-w-4xl mx-auto my-4 max-h-[95vh] overflow-y-auto"
+        className="max-w-3xl"
       >
         <div className="p-6">
-          <div className="sm:flex sm:items-start w-full">
-            <div className="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
-              <svg className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
+          <h3 className="text-lg font-semibold leading-6 text-gray-900 dark:text-white mb-6 flex items-center">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 mr-3">
+              <svg className="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0h3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
               </svg>
             </div>
-            <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-              <h3 className="text-base font-semibold leading-6 text-gray-900 dark:text-white mb-6">
-                Create New LMC
-              </h3>
+            Create New LMC
+          </h3>
               
-              <div className="max-h-[65vh] overflow-y-auto pr-2">
-                <form className="space-y-6">
+          <div className="max-h-[70vh] overflow-y-auto pr-2">
+            <form onSubmit={handleSubmit} className="space-y-5">
                   {/* Account Information */}
                   <div className="space-y-4">
                     <h4 className="text-lg font-medium text-gray-900 dark:text-white">Account Information</h4>
@@ -783,24 +952,351 @@ export default function LMCManagementPage() {
                   </div>
                 </form>
               </div>
-            </div>
-          </div>
 
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 sm:flex sm:flex-row-reverse">
+          <div className="mt-5 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-3">
+            <button
+              type="button"
+              onClick={closeCreateModal}
+              className="mt-3 sm:mt-0 inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:w-auto dark:bg-gray-700 dark:text-gray-300 dark:ring-gray-600 dark:hover:bg-gray-600"
+            >
+              Cancel
+            </button>
             <button
               type="button"
               onClick={handleCreateLMC}
               disabled={creating}
-              className="inline-flex w-full justify-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed sm:ml-3 sm:w-auto"
+              className="inline-flex justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {creating ? 'Creating...' : 'Create LMC'}
             </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Create Retailer Modal */}
+      <Modal
+        isOpen={showCreateRetailerModal}
+        onClose={() => {
+          setShowCreateRetailerModal(false);
+          setSelectedLMC(null);
+          setRetailerFormErrors({});
+        }}
+        className="max-w-4xl"
+      >
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-6 text-gray-900 dark:text-white mb-6">
+            Create Retailer for {selectedLMC?.lmc_profile?.business_name || selectedLMC?.business_name || 'LMC'}
+          </h3>
+          <form onSubmit={handleCreateRetailer} className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Email */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  Email <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  value={retailerForm.email}
+                  onChange={(e) => handleRetailerInputChange('email', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.email ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter retailer email"
+                />
+                {retailerFormErrors.email && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.email}</p>
+                )}
+              </div>
+
+              {/* Phone Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  Phone Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={retailerForm.phone_number}
+                  onChange={(e) => handleRetailerInputChange('phone_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.phone_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter phone number"
+                />
+                {retailerFormErrors.phone_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.phone_number}</p>
+                )}
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  Password <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  value={retailerForm.password}
+                  onChange={(e) => handleRetailerInputChange('password', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.password ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter password"
+                />
+                {retailerFormErrors.password && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.password}</p>
+                )}
+              </div>
+
+              {/* Full Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                  Full Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.full_name}
+                  onChange={(e) => handleRetailerInputChange('full_name', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.full_name ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter full name"
+                />
+                {retailerFormErrors.full_name && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.full_name}</p>
+                )}
+              </div>
+
+              {/* Retailer Contact Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Retailer Contact Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={retailerForm.retailer_contact_number}
+                  onChange={(e) => handleRetailerInputChange('retailer_contact_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.retailer_contact_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter contact number"
+                />
+                {retailerFormErrors.retailer_contact_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.retailer_contact_number}</p>
+                )}
+              </div>
+
+              {/* Region */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Region <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={retailerForm.region}
+                  onChange={(e) => handleRetailerInputChange('region', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.region ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                >
+                  <option value="">Select region</option>
+                  {GHANA_REGIONS.map(region => (
+                    <option key={region} value={region}>{region}</option>
+                  ))}
+                </select>
+                {retailerFormErrors.region && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.region}</p>
+                )}
+              </div>
+
+              {/* Ghana Card Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Ghana Card Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.ghana_card_number}
+                  onChange={(e) => handleRetailerInputChange('ghana_card_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.ghana_card_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter Ghana Card number"
+                />
+                {retailerFormErrors.ghana_card_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.ghana_card_number}</p>
+                )}
+              </div>
+
+              {/* Assigned Machine Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Assigned Machine Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.assigned_machine_number}
+                  onChange={(e) => handleRetailerInputChange('assigned_machine_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.assigned_machine_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter machine number"
+                />
+                {retailerFormErrors.assigned_machine_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.assigned_machine_number}</p>
+                )}
+              </div>
+
+              {/* Bank Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Bank Name <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={retailerForm.bank_name}
+                  onChange={(e) => handleRetailerInputChange('bank_name', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.bank_name ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                >
+                  <option value="">Select bank</option>
+                  {GHANA_BANKS.map(bank => (
+                    <option key={bank} value={bank}>{bank}</option>
+                  ))}
+                </select>
+                {retailerFormErrors.bank_name && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.bank_name}</p>
+                )}
+              </div>
+
+              {/* Bank Account Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Bank Account Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.bank_account_number}
+                  onChange={(e) => handleRetailerInputChange('bank_account_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.bank_account_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter bank account number"
+                />
+                {retailerFormErrors.bank_account_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.bank_account_number}</p>
+                )}
+              </div>
+
+              {/* Mobile Money Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Mobile Money Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  value={retailerForm.momo_number}
+                  onChange={(e) => handleRetailerInputChange('momo_number', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.momo_number ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter mobile money number"
+                />
+                {retailerFormErrors.momo_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.momo_number}</p>
+                )}
+              </div>
+
+              {/* Commission Rate */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Commission Rate (%)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={retailerForm.commission_rate}
+                  onChange={(e) => handleRetailerInputChange('commission_rate', parseFloat(e.target.value) || 0)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.commission_rate ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter commission rate"
+                />
+                {retailerFormErrors.commission_rate && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.commission_rate}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Address (full width) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Address <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={retailerForm.address}
+                onChange={(e) => handleRetailerInputChange('address', e.target.value)}
+                rows={3}
+                className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                  retailerFormErrors.address ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Enter full address"
+              />
+              {retailerFormErrors.address && (
+                <p className="mt-1 text-xs text-red-600">{retailerFormErrors.address}</p>
+              )}
+            </div>
+
+            {/* Location coordinates (optional) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Latitude (Optional)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={retailerForm.latitude || ''}
+                  onChange={(e) => handleRetailerInputChange('latitude', parseFloat(e.target.value) || 0)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  placeholder="Enter latitude"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Longitude (Optional)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={retailerForm.longitude || ''}
+                  onChange={(e) => handleRetailerInputChange('longitude', parseFloat(e.target.value) || 0)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  placeholder="Enter longitude"
+                />
+              </div>
+            </div>
+          </form>
+
+          <div className="mt-5 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-3">
             <button
               type="button"
-              onClick={closeCreateModal}
-              className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto dark:bg-gray-700 dark:text-gray-300 dark:ring-gray-600 dark:hover:bg-gray-600"
+              onClick={() => {
+                setShowCreateRetailerModal(false);
+                setSelectedLMC(null);
+                setRetailerFormErrors({});
+              }}
+              className="mt-3 sm:mt-0 inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:w-auto dark:bg-gray-700 dark:text-gray-300 dark:ring-gray-600 dark:hover:bg-gray-600"
             >
               Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateRetailer}
+              disabled={creatingRetailer}
+              className="inline-flex justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {creatingRetailer ? 'Creating...' : 'Create Retailer'}
             </button>
           </div>
         </div>

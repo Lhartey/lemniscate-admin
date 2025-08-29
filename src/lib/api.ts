@@ -239,6 +239,25 @@ export interface CreateLMCPayload {
   file_attachments: string;
 }
 
+export interface CreateRetailerPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  commission_rate: number;
+  file_attachments: string;
+}
+
 // Financial Management API Types
 export interface WalletTopupPayload {
   amount: number;
@@ -393,6 +412,12 @@ export const userAPI = {
     const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
       params: { ...params, role: 'lmc' },
     });
+    return response.data;
+  },
+
+  // Create a new retailer under an LMC
+  createRetailer: async (lmcProfileId: number, payload: CreateRetailerPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/admin/lmc/${lmcProfileId}/retailers`, payload);
     return response.data;
   },
 };
