@@ -1,0 +1,25 @@
+export const GHANA_BANKS = [
+  'Access Bank Ghana',
+  'Absa Bank Ghana',
+  'Agricultural Development Bank (ADB)',
+  'Bank of Africa Ghana',
+  'CalBank',
+  'Consolidated Bank Ghana (CBG)',
+  'Ecobank Ghana',
+  'Fidelity Bank Ghana',
+  'First Atlantic Bank',
+  'First National Bank Ghana',
+  'GCB Bank',
+  'Guaranty Trust Bank Ghana',
+  'National Investment Bank (NIB)',
+  'Prudential Bank',
+  'Republic Bank Ghana',
+  'Societe Generale Ghana',
+  'Standard Chartered Bank Ghana',
+  'Stanbic Bank Ghana',
+  'United Bank for Africa Ghana (UBA)',
+  'Universal Merchant Bank (UMB)',
+  'Zenith Bank Ghana',
+] as const;
+
+export type GhanaBank = typeof GHANA_BANKS[number];

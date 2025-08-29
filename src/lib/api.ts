@@ -153,6 +153,62 @@ export interface User {
   banned_until: string | null;
   ban_reason: string | null;
   created_at: string;
+  last_login_at?: string;
+  lmc_profile?: LMCProfile;
+  retailer_profile?: RetailerProfile;
+  wallet?: Wallet;
+  banned_by?: User;
+  deleted_at?: string;
+}
+
+export interface LMCProfile {
+  id: number;
+  public_id: string;
+  user_id: number;
+  business_name: string;
+  lmc_contact_number: string;
+  region: string;
+  address: string;
+  ghana_card_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+  scheme?: {
+    id: number;
+    name: string;
+    description: string;
+    commission_rate: number;
+    created_at: string;
+    updated_at: string;
+  };
+}
+
+export interface RetailerProfile {
+  id: number;
+  public_id: string;
+  user_id: number;
+  lmc_id: number;
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  commission_rate: number;
+  file_attachments: string;
+}
+
+export interface Wallet {
+  id: number;
+  user_id: number;
+  balance: number;
+  updated_at: string;
 }
 
 export interface ListUsersParams {
@@ -166,6 +222,21 @@ export interface ListUsersParams {
 export interface BanUserPayload {
   reason: string;
   duration_days?: number | null;
+}
+
+export interface CreateLMCPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+  business_name: string;
+  lmc_contact_number: string;
+  region: string;
+  address: string;
+  ghana_card_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
 }
 
 // Financial Management API Types
@@ -308,6 +379,20 @@ export const userAPI = {
   // Unban a user (if supported by your API)
   unbanUser: async (userId: number): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/unban`);
+    return response.data;
+  },
+
+  // Create a new LMC
+  createLMC: async (payload: CreateLMCPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post('/auth/signup/lmc', payload);
+    return response.data;
+  },
+
+  // Get LMCs specifically
+  getLMCs: async (params?: Omit<ListUsersParams, 'role'>): Promise<User[]> => {
+    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+      params: { ...params, role: 'lmc' },
+    });
     return response.data;
   },
 };
