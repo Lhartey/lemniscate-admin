@@ -415,6 +415,25 @@ export const userAPI = {
     return response.data;
   },
 
+  // Get all retailers
+  getAllRetailers: async (params?: Omit<ListUsersParams, 'role'>): Promise<User[]> => {
+    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+      params: { ...params, role: 'retailer' },
+    });
+    return response.data;
+  },
+
+  // Get retailers for a specific LMC
+  getLMCRetailers: async (lmcId: number): Promise<User[]> => {
+    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+      params: { role: 'retailer' },
+    });
+    // Filter retailers that belong to the specific LMC
+    return response.data.filter((user: User) => 
+      user.retailer_profile?.lmc_id === lmcId
+    );
+  },
+
   // Create a new retailer under an LMC
   createRetailer: async (lmcProfileId: number, payload: CreateRetailerPayload): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/lmc/${lmcProfileId}/retailers`, payload);

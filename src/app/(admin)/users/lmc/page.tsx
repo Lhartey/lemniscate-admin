@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, userAPI, handleAPIError, CreateLMCPayload, CreateRetailerPayload } from '@/lib/api';
+import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerPayload, WalletTopupPayload } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { GHANA_REGIONS } from '@/constants/regions';
 import { GHANA_BANKS } from '@/constants/banks';
@@ -10,12 +10,17 @@ import { Modal } from '@/components/ui/modal';
 export default function LMCManagementPage() {
   const { user: _currentUser } = useAuth();
   const [lmcs, setLMCs] = useState<User[]>([]);
+  const [allRetailers, setAllRetailers] = useState<User[]>([]);
+  const [expandedLMCs, setExpandedLMCs] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCreateRetailerModal, setShowCreateRetailerModal] = useState(false);
+  const [showTopupModal, setShowTopupModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [creatingRetailer, setCreatingRetailer] = useState(false);
+  const [toppingUp, setToppingUp] = useState(false);
   const [selectedLMC, setSelectedLMC] = useState<User | null>(null);
+  const [selectedRetailer, setSelectedRetailer] = useState<User | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -55,9 +60,16 @@ export default function LMCManagementPage() {
     file_attachments: '',
   });
 
+  // Top-up form state
+  const [topupForm, setTopupForm] = useState<WalletTopupPayload>({
+    amount: 0,
+    description: '',
+  });
+
   // Form validation errors
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [retailerFormErrors, setRetailerFormErrors] = useState<Record<string, string>>({});
+  const [topupFormErrors, setTopupFormErrors] = useState<Record<string, string>>({});
 
   // Statistics
   const totalLMCs = lmcs.length;
@@ -79,9 +91,45 @@ export default function LMCManagementPage() {
     }
   }, []);
 
+  const fetchAllRetailers = React.useCallback(async () => {
+    try {
+      const retailers = await userAPI.getAllRetailers();
+      setAllRetailers(retailers);
+    } catch (error) {
+      console.error('Error fetching retailers:', error);
+    }
+  }, []);
+
+  const toggleLMCExpansion = async (lmcId: number, _lmcProfileId?: number) => {
+    const newExpandedLMCs = new Set(expandedLMCs);
+    
+    if (expandedLMCs.has(lmcId)) {
+      // Collapse - remove from expanded set
+      newExpandedLMCs.delete(lmcId);
+      setExpandedLMCs(newExpandedLMCs);
+    } else {
+      // Expand - add to expanded set and potentially fetch retailers if not already loaded
+      newExpandedLMCs.add(lmcId);
+      setExpandedLMCs(newExpandedLMCs);
+      
+      // If retailers haven't been loaded yet, load them
+      if (allRetailers.length === 0) {
+        await fetchAllRetailers();
+      }
+    }
+  };
+
+  const getLMCRetailers = (lmcProfileId?: number): User[] => {
+    if (!lmcProfileId) return [];
+    return allRetailers.filter(retailer => 
+      retailer.retailer_profile?.lmc_id === lmcProfileId
+    );
+  };
+
   useEffect(() => {
     fetchLMCs();
-  }, [fetchLMCs]);
+    fetchAllRetailers();
+  }, [fetchLMCs, fetchAllRetailers]);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -189,6 +237,7 @@ export default function LMCManagementPage() {
       
       // Refresh LMCs list
       await fetchLMCs();
+      await fetchAllRetailers();
     } catch (error) {
       console.error('Error creating LMC:', error);
       setErrorMessage(handleAPIError(error));
@@ -204,8 +253,73 @@ export default function LMCManagementPage() {
     }));
   };
 
+  const validateTopupForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    // Amount validation
+    if (!topupForm.amount || topupForm.amount <= 0) {
+      errors.amount = 'Amount must be greater than 0';
+    }
+
+    // Description validation
+    if (!topupForm.description.trim()) {
+      errors.description = 'Description is required';
+    }
+
+    setTopupFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleTopupRetailer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateTopupForm() || !selectedRetailer) return;
+    
+    setToppingUp(true);
+    setErrorMessage('');
+    setSuccessMessage('');
+    
+    try {
+      await financialAPI.topupWallet(selectedRetailer.id, topupForm);
+      setSuccessMessage(`Successfully topped up ₵${topupForm.amount.toFixed(2)} to ${selectedRetailer.retailer_profile?.full_name || selectedRetailer.email}'s wallet`);
+      setShowTopupModal(false);
+      
+      // Reset form
+      setTopupForm({
+        amount: 0,
+        description: '',
+      });
+      setTopupFormErrors({});
+      setSelectedRetailer(null);
+      
+      // Refresh retailers to get updated balance
+      await fetchAllRetailers();
+    } catch (error: unknown) {
+      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while topping up the wallet');
+    } finally {
+      setToppingUp(false);
+    }
+  };
+
+  const openTopupModal = (retailer: User) => {
+    setSelectedRetailer(retailer);
+    setTopupForm({
+      amount: 0,
+      description: `Top-up for ${retailer.retailer_profile?.full_name || retailer.email}`,
+    });
+    setTopupFormErrors({});
+    setShowTopupModal(true);
+  };
+
   const handleRetailerInputChange = (field: string, value: string | number) => {
     setRetailerForm(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleTopupInputChange = (field: string, value: string | number) => {
+    setTopupForm(prev => ({
       ...prev,
       [field]: value
     }));
@@ -244,6 +358,7 @@ export default function LMCManagementPage() {
       
       // Refresh LMC list
       await fetchLMCs();
+      await fetchAllRetailers();
     } catch (error: unknown) {
       setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the LMC');
     } finally {
@@ -287,8 +402,9 @@ export default function LMCManagementPage() {
       setRetailerFormErrors({});
       setSelectedLMC(null);
       
-      // Refresh LMC list to get updated retailer counts
+      // Refresh LMC list and retailers to get updated retailer counts
       await fetchLMCs();
+      await fetchAllRetailers();
     } catch (error: unknown) {
       setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the retailer');
     } finally {
@@ -542,6 +658,9 @@ export default function LMCManagementPage() {
             <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  {/* Empty header for expand/collapse arrow */}
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Business Information
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -554,10 +673,10 @@ export default function LMCManagementPage() {
                   Status
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Wallet Balance
+                  Retailers
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Created
+                  Wallet Balance
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Actions
@@ -565,79 +684,204 @@ export default function LMCManagementPage() {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {lmcs.map((lmc) => (
-                <tr key={lmc.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div>
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {lmc.lmc_profile?.business_name || lmc.business_name || 'N/A'}
-                      </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        ID: {lmc.lmc_profile?.public_id || lmc.id}
-                      </div>
-                      {lmc.lmc_profile?.scheme && (
-                        <div className="text-sm text-blue-600 dark:text-blue-400">
-                          Scheme: {lmc.lmc_profile.scheme.name}
+              {lmcs.map((lmc) => {
+                const lmcRetailers = getLMCRetailers(lmc.lmc_profile?.id);
+                const isExpanded = expandedLMCs.has(lmc.id);
+                
+                return (
+                  <React.Fragment key={lmc.id}>
+                    {/* Main LMC Row */}
+                    <tr className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      {/* Expand/Collapse Arrow */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <button
+                          onClick={() => toggleLMCExpansion(lmc.id, lmc.lmc_profile?.id)}
+                          className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                        >
+                          <svg
+                            className={`w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${
+                              isExpanded ? 'transform rotate-90' : ''
+                            }`}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                      </td>
+
+                      {/* Business Information */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {lmc.lmc_profile?.business_name || lmc.business_name || 'N/A'}
+                          </div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            ID: {lmc.lmc_profile?.public_id || lmc.id}
+                          </div>
+                          {lmc.lmc_profile?.scheme && (
+                            <div className="text-sm text-blue-600 dark:text-blue-400">
+                              Scheme: {lmc.lmc_profile.scheme.name}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900 dark:text-white">
-                      {lmc.email}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      {lmc.lmc_profile?.lmc_contact_number || lmc.phone_number}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900 dark:text-white">
-                      {lmc.lmc_profile?.region || 'N/A'}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400 max-w-48 truncate" title={lmc.lmc_profile?.address}>
-                      {lmc.lmc_profile?.address || 'N/A'}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex flex-col space-y-1">
-                      <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-medium w-fit ${getStatusColor(lmc)}`}>
-                        {getStatusText(lmc)}
-                      </span>
-                      {lmc.is_banned && lmc.banned_until && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-24" title={`Until: ${formatDate(lmc.banned_until)}`}>
-                          Until: {formatDate(lmc.banned_until)}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                    {lmc.wallet ? `₵${lmc.wallet.balance.toFixed(2)}` : 'N/A'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    <span title={new Date(lmc.created_at).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}>
-                      {formatDate(lmc.created_at)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button
-                      onClick={() => {
-                        setSelectedLMC(lmc);
-                        setShowCreateRetailerModal(true);
-                      }}
-                      className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200"
-                    >
-                      <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                      </svg>
-                      Create Retailer
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                      </td>
+
+                      {/* Contact Information */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {lmc.email}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          {lmc.lmc_profile?.lmc_contact_number || lmc.phone_number}
+                        </div>
+                      </td>
+
+                      {/* Location */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {lmc.lmc_profile?.region || 'N/A'}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400 max-w-48 truncate" title={lmc.lmc_profile?.address}>
+                          {lmc.lmc_profile?.address || 'N/A'}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex flex-col space-y-1">
+                          <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-medium w-fit ${getStatusColor(lmc)}`}>
+                            {getStatusText(lmc)}
+                          </span>
+                          {lmc.is_banned && lmc.banned_until && (
+                            <span className="text-xs text-gray-500 dark:text-gray-400 truncate max-w-24" title={`Until: ${formatDate(lmc.banned_until)}`}>
+                              Until: {formatDate(lmc.banned_until)}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Retailers Count */}
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
+                            {lmcRetailers.length} retailers
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Wallet Balance */}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        {lmc.wallet ? `₵${lmc.wallet.balance.toFixed(2)}` : 'N/A'}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button
+                          onClick={() => {
+                            setSelectedLMC(lmc);
+                            setShowCreateRetailerModal(true);
+                          }}
+                          className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200"
+                        >
+                          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                          </svg>
+                          Add Retailer
+                        </button>
+                      </td>
+                    </tr>
+
+                    {/* Retailers Dropdown Row */}
+                    {isExpanded && (
+                      <tr>
+                        <td colSpan={8} className="px-6 py-0 bg-gray-50 dark:bg-gray-900">
+                          <div className="py-4">
+                            {lmcRetailers.length > 0 ? (
+                              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+                                <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                                  <h4 className="text-sm font-medium text-gray-900 dark:text-white">
+                                    Retailers under {lmc.lmc_profile?.business_name || 'this LMC'} ({lmcRetailers.length})
+                                  </h4>
+                                </div>
+                                <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                                  {lmcRetailers.map((retailer) => (
+                                    <div key={retailer.id} className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex-1">
+                                          <div className="flex items-center space-x-3">
+                                            <div className="flex-1">
+                                              <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                                {retailer.retailer_profile?.full_name || 'N/A'}
+                                              </div>
+                                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                {retailer.email} • {retailer.retailer_profile?.retailer_contact_number || retailer.phone_number}
+                                              </div>
+                                              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                ID: {retailer.retailer_profile?.public_id || retailer.id} • 
+                                                Machine: {retailer.retailer_profile?.assigned_machine_number || 'N/A'} • 
+                                                Region: {retailer.retailer_profile?.region || 'N/A'}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center space-x-4">
+                                          <div className="text-right">
+                                            <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                              ₵{retailer.wallet?.balance?.toFixed(2) || '0.00'}
+                                            </div>
+                                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                                              Commission: {retailer.retailer_profile?.commission_rate || 0}%
+                                            </div>
+                                          </div>
+                                          <div className="flex items-center space-x-2">
+                                            <button
+                                              onClick={() => openTopupModal(retailer)}
+                                              className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 transition-colors duration-200"
+                                              title="Top-up wallet"
+                                            >
+                                              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                              </svg>
+                                              Top-up
+                                            </button>
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(retailer)}`}>
+                                              {getStatusText(retailer)}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center py-6">
+                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                  No retailers found for this LMC
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    setSelectedLMC(lmc);
+                                    setShowCreateRetailerModal(true);
+                                  }}
+                                  className="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                >
+                                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                  </svg>
+                                  Add First Retailer
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
 
@@ -1297,6 +1541,103 @@ export default function LMCManagementPage() {
               className="inline-flex justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {creatingRetailer ? 'Creating...' : 'Create Retailer'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Top-up Retailer Wallet Modal */}
+      <Modal
+        isOpen={showTopupModal}
+        onClose={() => {
+          setShowTopupModal(false);
+          setSelectedRetailer(null);
+          setTopupFormErrors({});
+        }}
+        className="max-w-md"
+      >
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-6 text-gray-900 dark:text-white mb-6 flex items-center">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-green-100 mr-3">
+              <svg className="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+            </div>
+            Top-up Retailer Wallet
+          </h3>
+
+          {selectedRetailer && (
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="text-sm font-medium text-gray-900 dark:text-white">
+                {selectedRetailer.retailer_profile?.full_name || selectedRetailer.email}
+              </div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">
+                Current Balance: ₵{selectedRetailer.wallet?.balance?.toFixed(2) || '0.00'}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleTopupRetailer} className="space-y-4">
+            {/* Amount */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Amount (₵) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={topupForm.amount || ''}
+                onChange={(e) => handleTopupInputChange('amount', parseFloat(e.target.value) || 0)}
+                className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                  topupFormErrors.amount ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Enter amount to top-up"
+              />
+              {topupFormErrors.amount && (
+                <p className="mt-1 text-xs text-red-600">{topupFormErrors.amount}</p>
+              )}
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Description <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={topupForm.description}
+                onChange={(e) => handleTopupInputChange('description', e.target.value)}
+                rows={3}
+                className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                  topupFormErrors.description ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Enter a description for this top-up"
+              />
+              {topupFormErrors.description && (
+                <p className="mt-1 text-xs text-red-600">{topupFormErrors.description}</p>
+              )}
+            </div>
+          </form>
+
+          <div className="mt-5 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-3">
+            <button
+              type="button"
+              onClick={() => {
+                setShowTopupModal(false);
+                setSelectedRetailer(null);
+                setTopupFormErrors({});
+              }}
+              className="mt-3 sm:mt-0 inline-flex justify-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:w-auto dark:bg-gray-700 dark:text-gray-300 dark:ring-gray-600 dark:hover:bg-gray-600"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleTopupRetailer}
+              disabled={toppingUp}
+              className="inline-flex justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {toppingUp ? 'Processing...' : `Top-up ₵${topupForm.amount?.toFixed(2) || '0.00'}`}
             </button>
           </div>
         </div>
