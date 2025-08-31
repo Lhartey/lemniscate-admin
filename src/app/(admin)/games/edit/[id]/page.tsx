@@ -39,6 +39,7 @@ const EditGame: React.FC = () => {
           payout_structure: game.payout_structure,
           is_active: game.is_active,
           is_template: game.is_template,
+          end_time: game.end_time,
         });
 
         // Initialize payout structure array
@@ -124,6 +125,15 @@ const EditGame: React.FC = () => {
 
     if (formData.payout_structure && Object.keys(formData.payout_structure).length === 0) {
       newErrors.payout_structure = "At least one payout structure is required";
+    }
+
+    // Validate end time if provided
+    if (formData.end_time) {
+      const endTime = new Date(formData.end_time);
+      const now = new Date();
+      if (endTime <= now) {
+        newErrors.end_time = "End time must be in the future";
+      }
     }
 
     setErrors(newErrors);
@@ -352,6 +362,42 @@ const EditGame: React.FC = () => {
               placeholder="90"
             />
             {errors.number_range && <p className="mt-1 text-sm text-red-600">{errors.number_range}</p>}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* End Time */}
+          <div>
+            <label htmlFor="end_time" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Game End Time
+            </label>
+            <input
+              type="datetime-local"
+              id="end_time"
+              name="end_time"
+              value={formData.end_time ? new Date(formData.end_time).toISOString().slice(0, 16) : ''}
+              onChange={(e) => {
+                const value = e.target.value ? new Date(e.target.value).toISOString() : null;
+                setFormData(prev => ({
+                  ...prev,
+                  end_time: value
+                }));
+                // Clear error when user changes value
+                if (errors.end_time) {
+                  setErrors(prev => ({
+                    ...prev,
+                    end_time: ""
+                  }));
+                }
+              }}
+              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white ${
+                errors.end_time ? "border-red-500" : "border-gray-300 dark:border-gray-600"
+              }`}
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Optional: Set when this game should automatically expire
+            </p>
+            {errors.end_time && <p className="mt-1 text-sm text-red-600">{errors.end_time}</p>}
           </div>
         </div>
 

@@ -21,6 +21,7 @@ const CreateGame: React.FC = () => {
     },
     is_active: false,
     is_template: false,
+    end_time: null,
   });
 
   const [payoutStructure, setPayoutStructure] = useState([
@@ -130,6 +131,15 @@ const CreateGame: React.FC = () => {
 
     if (Object.keys(formData.payout_structure).length === 0) {
       newErrors.payout_structure = "At least one payout structure is required";
+    }
+
+    // Validate end time if provided
+    if (formData.end_time) {
+      const endTime = new Date(formData.end_time);
+      const now = new Date();
+      if (endTime <= now) {
+        newErrors.end_time = "End time must be in the future";
+      }
     }
 
     setErrors(newErrors);
@@ -382,6 +392,42 @@ const CreateGame: React.FC = () => {
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Numbers will be selected from 1 to this value</p>
                   {errors.number_range && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.number_range}</p>}
+                </div>
+              </div>
+
+              {/* Game End Time */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                  <label htmlFor="end_time" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Game End Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    id="end_time"
+                    name="end_time"
+                    value={formData.end_time ? new Date(formData.end_time).toISOString().slice(0, 16) : ''}
+                    onChange={(e) => {
+                      const value = e.target.value ? new Date(e.target.value).toISOString() : null;
+                      setFormData(prev => ({
+                        ...prev,
+                        end_time: value
+                      }));
+                      // Clear error when user changes value
+                      if (errors.end_time) {
+                        setErrors(prev => ({
+                          ...prev,
+                          end_time: ""
+                        }));
+                      }
+                    }}
+                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
+                      errors.end_time ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
+                    }`}
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Optional: Set when this game should automatically expire
+                  </p>
+                  {errors.end_time && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.end_time}</p>}
                 </div>
               </div>
             </div>

@@ -106,6 +106,7 @@ export interface CreateGamePayload {
   };
   is_active: boolean;
   is_template: boolean;
+  end_time?: string | null;
 }
 
 export interface UpdateGamePayload {
