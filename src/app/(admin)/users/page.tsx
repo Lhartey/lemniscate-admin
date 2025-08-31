@@ -17,11 +17,10 @@ export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<ListUsersParams>({
-    skip: 0,
+    offset: 0,
     limit: 20,
-    role: '',
+    role: undefined,
     search: '',
-    include_deleted: false,
   });
   const [banningUserId, setBanningUserId] = useState<number | null>(null);
   const [showBanModal, setShowBanModal] = useState(false);
@@ -65,7 +64,7 @@ export default function UsersPage() {
     setFilters(prev => ({
       ...prev,
       [key]: value,
-      skip: 0, // Reset pagination when filters change
+      offset: 0, // Reset pagination when filters change
     }));
   };
 
@@ -378,20 +377,6 @@ export default function UsersPage() {
                     {role.label}
                   </option>
                 ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Include Deleted
-              </label>
-              <select
-                value={filters.include_deleted ? 'true' : 'false'}
-                onChange={(e) => handleFilterChange('include_deleted', e.target.value === 'true')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              >
-                <option value="false">Active Only</option>
-                <option value="true">Include Deleted</option>
               </select>
             </div>
 
