@@ -195,7 +195,7 @@ const CreateDraw: React.FC = () => {
             </svg>
             Back
           </button>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Create New Draw</h1>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Create New Draw ID</h1>
           <p className="mt-2 text-lg text-gray-600 dark:text-gray-400">
             Schedule a new lottery draw for a specific game.
           </p>
