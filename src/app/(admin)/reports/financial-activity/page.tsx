@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { reportsAPI, handleAPIError } from '@/lib/api';
-import type { FinancialActivityReport, FinancialActivityItem } from '@/lib/api';
+import type { FinancialActivityReport } from '@/lib/api';
 
 export default function FinancialActivityPage() {
   const [report, setReport] = useState<FinancialActivityReport | null>(null);
@@ -52,10 +52,15 @@ export default function FinancialActivityPage() {
 
   const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
 
-  // Calculate totals from report items
-  const totalDeposits = report?.items.reduce((sum, item) => sum + item.total_deposits, 0) || 0;
-  const totalOutbound = report?.items.reduce((sum, item) => sum + item.total_outbound, 0) || 0;
-  const netFlow = report?.items.reduce((sum, item) => sum + item.net_flow, 0) || 0;
+  // Calculate totals from report items with new structure
+  const totalIntake = report?.items.reduce((sum, item) => {
+    const itemIntake = Object.values(item.total_intake).reduce((intakeSum, val) => intakeSum + val, 0);
+    return sum + itemIntake;
+  }, 0) || 0;
+  
+  const totalWinnings = report?.items.reduce((sum, item) => sum + item.total_winnings, 0) || 0;
+  const totalCommissions = report?.items.reduce((sum, item) => sum + item.total_commissions_paid, 0) || 0;
+  const netFlow = totalIntake - totalWinnings - totalCommissions;
 
   return (
     <div className="space-y-6">
@@ -73,7 +78,7 @@ export default function FinancialActivityPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Track financial activities including deposits, outbound transactions, and net flow by role
+            Track financial activities including intake sources, winnings, and commissions by user role
           </p>
         </div>
       </div>
@@ -117,17 +122,23 @@ export default function FinancialActivityPage() {
       </div>
 
       {/* Financial Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Deposits</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {formatCurrency(totalDeposits)}
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Intake</div>
+          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+            {formatCurrency(totalIntake)}
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Outbound</div>
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-            {formatCurrency(totalOutbound)}
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Winnings</div>
+          <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
+            {formatCurrency(totalWinnings)}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Commissions</div>
+          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+            {formatCurrency(totalCommissions)}
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
@@ -180,39 +191,65 @@ export default function FinancialActivityPage() {
                     Role
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Total Deposits
+                    Admin Top-ups
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Total Outbound
+                    MoMo Deposits
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Net Flow
+                    LMC Top-ups
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    P2P Transfers
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Winnings Reloaded
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Total Winnings
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Commissions Paid
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {report?.items.map((activity, index) => (
-                  <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white capitalize">
-                        {activity.role}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600 dark:text-green-400 font-medium">
-                      {formatCurrency(activity.total_deposits)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600 dark:text-red-400 font-medium">
-                      {formatCurrency(activity.total_outbound)}
-                    </td>
-                    <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${
-                      activity.net_flow >= 0 
-                        ? 'text-green-600 dark:text-green-400' 
-                        : 'text-red-600 dark:text-red-400'
-                    }`}>
-                      {formatCurrency(activity.net_flow)}
-                    </td>
-                  </tr>
-                ))}
+                {report?.items.map((activity, index) => {
+                  const totalIntakeForRole = Object.values(activity.total_intake).reduce((sum, val) => sum + val, 0);
+                  return (
+                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white capitalize">
+                          {activity.role.replace('_', ' ')}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          Total Intake: {formatCurrency(totalIntakeForRole)}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600 dark:text-green-400 font-medium">
+                        {formatCurrency(activity.total_intake.admin_topups)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-blue-600 dark:text-blue-400 font-medium">
+                        {formatCurrency(activity.total_intake.momo_deposits)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-purple-600 dark:text-purple-400 font-medium">
+                        {formatCurrency(activity.total_intake.lmc_topups)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-indigo-600 dark:text-indigo-400 font-medium">
+                        {formatCurrency(activity.total_intake.p2p_transfers)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-cyan-600 dark:text-cyan-400 font-medium">
+                        {formatCurrency(activity.total_intake.winnings_reloaded)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-orange-600 dark:text-orange-400 font-medium">
+                        {formatCurrency(activity.total_winnings)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 font-medium">
+                        {formatCurrency(activity.total_commissions_paid)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
 

@@ -363,9 +363,15 @@ export interface CashTopupsReport {
 
 export interface FinancialActivityItem {
   role: string;
-  total_deposits: number;
-  total_outbound: number;
-  net_flow: number;
+  total_intake: {
+    admin_topups: number;
+    momo_deposits: number;
+    lmc_topups: number;
+    p2p_transfers: number;
+    winnings_reloaded: number;
+  };
+  total_winnings: number;
+  total_commissions_paid: number;
 }
 
 export interface FinancialActivityReport {

@@ -336,35 +336,45 @@ export default function ReportsPage() {
             Financial Activity Summary
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {financialActivity.items.map((item, index) => (
-              <div key={index} className="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
-                <div className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase">
-                  {item.role}
+            {financialActivity.items.map((item, index) => {
+              const totalIntake = Object.values(item.total_intake).reduce((sum, val) => sum + val, 0);
+              const netFlow = totalIntake - item.total_winnings - item.total_commissions_paid;
+              return (
+                <div key={index} className="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
+                  <div className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase">
+                    {item.role.replace('_', ' ')}
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-600 dark:text-gray-300">Total Intake:</span>
+                      <span className="text-sm font-medium text-blue-600">
+                        {formatCurrency(totalIntake)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-600 dark:text-gray-300">Winnings:</span>
+                      <span className="text-sm font-medium text-orange-600">
+                        {formatCurrency(item.total_winnings)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-600 dark:text-gray-300">Commissions:</span>
+                      <span className="text-sm font-medium text-purple-600">
+                        {formatCurrency(item.total_commissions_paid)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t pt-1">
+                      <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Net Flow:</span>
+                      <span className={`text-sm font-medium ${
+                        netFlow >= 0 ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {formatCurrency(netFlow)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-2 space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Deposits:</span>
-                    <span className="text-sm font-medium text-green-600">
-                      {formatCurrency(item.total_deposits)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-300">Outbound:</span>
-                    <span className="text-sm font-medium text-red-600">
-                      {formatCurrency(item.total_outbound)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Net Flow:</span>
-                    <span className={`text-sm font-medium ${
-                      item.net_flow >= 0 ? 'text-green-600' : 'text-red-600'
-                    }`}>
-                      {formatCurrency(item.net_flow)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
