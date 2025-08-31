@@ -342,7 +342,7 @@ const EnterWinningNumbers: React.FC = () => {
                 {/* Game Selection */}
                 <div>
                   <label htmlFor="game_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Select Game <span className="text-red-500">*</span>
+                    Game Name <span className="text-red-500">*</span>
                   </label>
                   {isLoadingGames ? (
                     <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
@@ -377,7 +377,7 @@ const EnterWinningNumbers: React.FC = () => {
                 {/* Draw Selection */}
                 <div>
                   <label htmlFor="draw_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Select Draw <span className="text-red-500">*</span>
+                    Closing Date <span className="text-red-500">*</span>
                   </label>
                   {isLoadingDraws ? (
                     <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
@@ -402,7 +402,8 @@ const EnterWinningNumbers: React.FC = () => {
                       </option>
                       {availableDraws.map((draw) => (
                         <option key={draw.id} value={draw.id}>
-                          {draw.draw_identifier} - {new Date(draw.draw_time).toLocaleDateString()}
+                          {/* {draw.draw_identifier} - {new Date(draw.draw_time).toLocaleDateString()} */}
+{new Date(draw.draw_time).toLocaleDateString()}
                         </option>
                       ))}
                     </select>
