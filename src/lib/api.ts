@@ -513,7 +513,6 @@ export interface Draw {
 
 export interface CreateDrawPayload {
   draw_identifier: string;
-  draw_time: string; // ISO format
 }
 
 export interface EnterWinningNumbersPayload {

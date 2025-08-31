@@ -18,7 +18,6 @@ const CreateDraw: React.FC = () => {
   
   const [formData, setFormData] = useState<CreateDrawPayload & { game_id?: number }>({
     draw_identifier: "",
-    draw_time: "",
     game_id: gameId ? parseInt(gameId) : undefined,
   });
 
@@ -114,17 +113,6 @@ const CreateDraw: React.FC = () => {
       newErrors.draw_identifier = "Draw identifier is required";
     }
 
-    if (!formData.draw_time) {
-      newErrors.draw_time = "Draw time is required";
-    } else {
-      const drawTime = new Date(formData.draw_time);
-      const now = new Date();
-      
-      if (drawTime <= now) {
-        newErrors.draw_time = "Draw time must be in the future";
-      }
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -143,7 +131,6 @@ const CreateDraw: React.FC = () => {
     try {
       const newDraw = await drawAPI.createDraw(formData.game_id, {
         draw_identifier: formData.draw_identifier,
-        draw_time: formData.draw_time,
       });
       
       setSuccessMessage(`Draw "${newDraw.draw_identifier}" created successfully!`);
@@ -151,7 +138,6 @@ const CreateDraw: React.FC = () => {
       // Reset form
       setFormData({
         draw_identifier: "",
-        draw_time: "",
         game_id: undefined,
       });
       setSelectedGame(null);
@@ -168,17 +154,6 @@ const CreateDraw: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  // Generate current datetime in local timezone for datetime-local input
-  const getCurrentDateTimeLocal = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
   return (
@@ -288,7 +263,9 @@ const CreateDraw: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-sm text-gray-500 dark:text-gray-400">End Time:</span>
-                        <p className="font-medium text-gray-900 dark:text-white">{selectedGame.end_time}</p>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {selectedGame.end_time ? new Date(selectedGame.end_time).toLocaleString() : 'No end time set'}
+                        </p>
                       </div>
                       {/* <div>
                         <span className="text-sm text-gray-500 dark:text-gray-400">Ticket Price:</span>
