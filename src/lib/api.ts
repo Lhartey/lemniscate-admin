@@ -211,12 +211,213 @@ export interface Wallet {
   updated_at: string;
 }
 
+// Reports API Types
+export interface GameActivityReport {
+  game_id: number;
+  game_name: string;
+  is_active: boolean;
+  total_tickets_sold: number;
+  total_stake_amount: number;
+  total_draws: number;
+  total_winnings_paid: number;
+}
+
+export interface LMCPerformanceItem {
+  lmc_id: number;
+  lmc_user_id: number;
+  lmc_email: string;
+  total_assigned_retailers: number;
+  total_retailer_sales: number;
+  total_commission_paid: number;
+}
+
+export interface LMCPerformanceReport {
+  total: number;
+  items: LMCPerformanceItem[];
+}
+
+export interface DetailedLMCPerformance {
+  lmc_id: number;
+  lmc_user_id: number;
+  lmc_email: string;
+  total_assigned_retailers: number;
+  total_retailer_sales: number;
+  total_commission_paid: number;
+  retailers: RetailerSalesData[];
+}
+
+export interface RetailerSalesData {
+  retailer_user_id: number;
+  full_name: string;
+  public_id: string;
+  total_commission_generated: number;
+  total_tickets_sold?: number;
+  total_stake_amount?: number;
+  total_winnings_paid?: number;
+}
+
+export interface BannedTicketItem {
+  id: number;
+  user_id: number;
+  game_id: number;
+  draw_id: number;
+  total_stake_amount: number;
+  status: string;
+  ban_reason: string;
+  winning_amount: number;
+  expires_at: string;
+  created_at: string;
+  stake_date: string;
+  bet_lines: BetLine[];
+}
+
+export interface BetLine {
+  bet_type: string;
+  numbers_staked: string;
+  stake_per_line: number;
+  id: number;
+  line_cost: number;
+  winning_amount: number;
+  matched_numbers: string;
+}
+
+export interface BannedTicketsReport {
+  total: number;
+  items: BannedTicketItem[];
+}
+
+export interface LiveGameSalesItem {
+  game_id: number;
+  draw_id: number;
+  ticket_id: number;
+  bet_count: number;
+  staked_numbers: string;
+  retailer_number: string;
+  lmc_public_id: string;
+  serial_number: string;
+  sales_channel: string;
+  sales_time: string;
+  ticket_number: number;
+  paid: string;
+  expired: string;
+}
+
+export interface LiveGameSalesReport {
+  total: number;
+  items: LiveGameSalesItem[];
+}
+
+export interface PayoutDetail {
+  ticket_id: number;
+  winning_amount: number;
+  paid_at: string;
+  payout_method: string;
+  game_name: string;
+  draw_identifier: string;
+  retailer_public_id: string;
+}
+
+export interface PayoutReconciliationReport {
+  summary: {
+    total_payouts_count: number;
+    total_payouts_amount: number;
+  };
+  total_details: number;
+  details: PayoutDetail[];
+}
+
+export interface MonetaryTransactionItem {
+  transaction_id: number;
+  timestamp: string;
+  user_id: number;
+  user_email: string;
+  user_public_id: string;
+  transaction_type: string;
+  amount: number;
+  description: string;
+  status: string;
+}
+
+export interface MonetaryTransactionsReport {
+  total: number;
+  items: MonetaryTransactionItem[];
+}
+
+export interface CashTopupItem {
+  transaction_id: number;
+  timestamp: string;
+  amount: number;
+  description: string;
+  recipient_user_id: number;
+  recipient_email: string;
+  recipient_public_id: string;
+  admin_user_id: number;
+  admin_email: string;
+}
+
+export interface CashTopupsReport {
+  total: number;
+  items: CashTopupItem[];
+}
+
+export interface FinancialActivityItem {
+  role: string;
+  total_deposits: number;
+  total_outbound: number;
+  net_flow: number;
+}
+
+export interface FinancialActivityReport {
+  items: FinancialActivityItem[];
+}
+
+export interface LMCSalesSummary {
+  total_tickets_sold: number;
+  total_stake_amount: number;
+  total_winnings_paid: number;
+  total_commission_generated: number;
+}
+
+export interface LMCCommissionItem {
+  retailer_user_id: number;
+  full_name: string;
+  public_id: string;
+  total_commission_generated: number;
+}
+
+export interface LMCCommissionReport {
+  total: number;
+  items: LMCCommissionItem[];
+}
+
+export interface SingleRetailerSalesReport {
+  total_tickets_sold: number;
+  total_stake_amount: number;
+  total_winnings_paid: number;
+  total_commission_generated: number;
+  retailer_user_id: number;
+  full_name: string;
+}
+
+// Common API Params Types
 export interface ListUsersParams {
+  search?: string;
+  role?: 'admin' | 'lmc' | 'retailer' | 'super_admin';
+  is_active?: boolean;
+  is_banned?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+// Common report parameters
+export interface DateRangeParams {
+  start_date?: string;
+  end_date?: string;
+}
+
+export interface PaginationParams {
   skip?: number;
   limit?: number;
-  role?: string;
-  search?: string;
-  include_deleted?: boolean;
 }
 
 export interface BanUserPayload {
@@ -485,7 +686,93 @@ export const drawAPI = {
 
 // Reports API Functions
 export const reportsAPI = {
-  // Find draws by game template and closing date
+  // Admin Reports
+  getGameActivity: async (params?: DateRangeParams): Promise<GameActivityReport[]> => {
+    const response: AxiosResponse<GameActivityReport[]> = await apiClient.get('/admin/reports/game-activity', {
+      params,
+    });
+    return response.data;
+  },
+
+  getLMCPerformance: async (params?: DateRangeParams & PaginationParams): Promise<LMCPerformanceReport> => {
+    const response: AxiosResponse<LMCPerformanceReport> = await apiClient.get('/admin/reports/lmc-performance', {
+      params,
+    });
+    return response.data;
+  },
+
+  getDetailedLMCPerformance: async (lmcId: number, params?: DateRangeParams): Promise<DetailedLMCPerformance> => {
+    const response: AxiosResponse<DetailedLMCPerformance> = await apiClient.get(`/admin/reports/lmc-performance/${lmcId}`, {
+      params,
+    });
+    return response.data;
+  },
+
+  getBannedTickets: async (params?: PaginationParams): Promise<BannedTicketsReport> => {
+    const response: AxiosResponse<BannedTicketsReport> = await apiClient.get('/admin/reports/banned-tickets', {
+      params,
+    });
+    return response.data;
+  },
+
+  getLiveGameSales: async (gameId: number, params?: PaginationParams): Promise<LiveGameSalesReport> => {
+    const response: AxiosResponse<LiveGameSalesReport> = await apiClient.get(`/admin/reports/live-game-sales/${gameId}`, {
+      params,
+    });
+    return response.data;
+  },
+
+  getPayoutReconciliation: async (params?: DateRangeParams & PaginationParams): Promise<PayoutReconciliationReport> => {
+    const response: AxiosResponse<PayoutReconciliationReport> = await apiClient.get('/admin/reports/payout-reconciliation', {
+      params,
+    });
+    return response.data;
+  },
+
+  getMonetaryTransactions: async (params?: DateRangeParams & PaginationParams): Promise<MonetaryTransactionsReport> => {
+    const response: AxiosResponse<MonetaryTransactionsReport> = await apiClient.get('/admin/reports/monetary-transactions', {
+      params,
+    });
+    return response.data;
+  },
+
+  getCashTopups: async (params?: DateRangeParams & PaginationParams): Promise<CashTopupsReport> => {
+    const response: AxiosResponse<CashTopupsReport> = await apiClient.get('/admin/reports/cash-topups', {
+      params,
+    });
+    return response.data;
+  },
+
+  getFinancialActivity: async (params?: DateRangeParams): Promise<FinancialActivityReport> => {
+    const response: AxiosResponse<FinancialActivityReport> = await apiClient.get('/admin/reports/financial-activity', {
+      params,
+    });
+    return response.data;
+  },
+
+  // LMC Reports (for LMC users)
+  getLMCSalesSummary: async (params?: DateRangeParams): Promise<LMCSalesSummary> => {
+    const response: AxiosResponse<LMCSalesSummary> = await apiClient.get('/lmc/reports/sales-summary', {
+      params,
+    });
+    return response.data;
+  },
+
+  getLMCCommissionSummary: async (params?: DateRangeParams & PaginationParams): Promise<LMCCommissionReport> => {
+    const response: AxiosResponse<LMCCommissionReport> = await apiClient.get('/lmc/reports/commission-summary', {
+      params,
+    });
+    return response.data;
+  },
+
+  getSingleRetailerSales: async (retailerUserId: number, params?: DateRangeParams): Promise<SingleRetailerSalesReport> => {
+    const response: AxiosResponse<SingleRetailerSalesReport> = await apiClient.get(`/lmc/reports/retailer/${retailerUserId}/sales`, {
+      params,
+    });
+    return response.data;
+  },
+
+  // Find draws by game template and closing date (existing function)
   getDrawsByClosingDate: async (params: DrawsByClosingDateParams): Promise<Draw[]> => {
     const response: AxiosResponse<Draw[]> = await apiClient.get('/admin/reports/draws-by-closing-date', {
       params,
