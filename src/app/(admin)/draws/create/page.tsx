@@ -287,6 +287,10 @@ const CreateDraw: React.FC = () => {
                         <p className="font-medium text-gray-900 dark:text-white">{selectedGame.name}</p>
                       </div>
                       <div>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">End Time:</span>
+                        <p className="font-medium text-gray-900 dark:text-white">{selectedGame.end_time}</p>
+                      </div>
+                      {/* <div>
                         <span className="text-sm text-gray-500 dark:text-gray-400">Ticket Price:</span>
                         <p className="font-medium text-gray-900 dark:text-white">₵{selectedGame.ticket_price}</p>
                       </div>
@@ -297,12 +301,12 @@ const CreateDraw: React.FC = () => {
                       <div>
                         <span className="text-sm text-gray-500 dark:text-gray-400">Number Range:</span>
                         <p className="font-medium text-gray-900 dark:text-white">1 - {selectedGame.number_range}</p>
-                      </div>
+                      </div> */}
                     </div>
-                    <div className="mt-4">
+                    {/* <div className="mt-4">
                       <span className="text-sm text-gray-500 dark:text-gray-400">Description:</span>
                       <p className="font-medium text-gray-900 dark:text-white">{selectedGame.description}</p>
-                    </div>
+                    </div> */}
                   </div>
                 )}
               </div>
@@ -346,7 +350,7 @@ const CreateDraw: React.FC = () => {
                 </div>
 
                 {/* Draw Time */}
-                <div>
+                {/* <div>
                   <label htmlFor="draw_time" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                     Draw Time <span className="text-red-500">*</span>
                   </label>
@@ -365,7 +369,7 @@ const CreateDraw: React.FC = () => {
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     When the draw will take place (must be in the future)
                   </p>
-                </div>
+                </div> */}
               </div>
             </div>
 

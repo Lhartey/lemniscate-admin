@@ -56,7 +56,7 @@ const superAdminNavItems: NavItem[] = [
     subItems: [
       // { name: "Manage Draws", path: "/draws", pro: false },
       { name: "View All Draws", path: "/draws/list", pro: false },
-      { name: "Create Draw", path: "/draws/create", pro: false },
+      { name: "Create Draw ID", path: "/draws/create", pro: false },
       { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
     ],
   },
