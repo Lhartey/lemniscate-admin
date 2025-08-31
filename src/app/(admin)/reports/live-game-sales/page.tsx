@@ -27,7 +27,6 @@ export default function LiveGameSalesPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
   const formatDateTime = (dateString: string) => {
     return new Date(dateString).toLocaleString();
   };
@@ -80,7 +79,6 @@ export default function LiveGameSalesPage() {
 
   // Calculate summary stats
   const totalSales = report?.total || 0;
-  const uniqueGames = new Set(report?.items.map((item: LiveGameSalesItem) => item.game_id)).size || 0;
   const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
   const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
 

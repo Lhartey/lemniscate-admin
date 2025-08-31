@@ -92,7 +92,6 @@ export default function MonetaryTransactionsPage() {
 
   // Calculate summary stats
   const totalTransactions = report?.total || 0;
-  const totalAmount = report?.items.reduce((sum: number, item: MonetaryTransactionItem) => sum + item.amount, 0) || 0;
   const creditTransactions = report?.items.filter((item: MonetaryTransactionItem) => 
     ['deposit', 'topup', 'credit', 'commission'].includes(item.transaction_type.toLowerCase())).length || 0;
   const completedTransactions = report?.items.filter((item: MonetaryTransactionItem) => 

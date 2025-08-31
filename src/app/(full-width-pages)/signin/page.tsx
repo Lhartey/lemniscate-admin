@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useAuth } from "../../../context/AuthContext";
 import { EyeIcon, EyeCloseIcon, LockIcon, EnvelopeIcon } from "../../../icons";
 

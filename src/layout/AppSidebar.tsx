@@ -38,8 +38,8 @@ const superAdminNavItems: NavItem[] = [
       { name: "Create Game", path: "/games/create", pro: false },
       { name: "Manage Games", path: "/games/manage", pro: false },
       { name: "Clone Game", path: "/games/clone", pro: false },
-      // { name: "Set Closing Times", path: "/games/schedule", pro: false },
-      // { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+      { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
     ],
   },
   // {
@@ -101,14 +101,14 @@ const adminNavItems: NavItem[] = [
     name: "Dashboard",
     path: "/",
   },
-  // {
-  //   name: "Game Setup",
-  //   icon: <TaskIcon />,
-  //   subItems: [
-  //     { name: "Set Closing Times", path: "/games/schedule", pro: false },
-  //     { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
-  //   ],
-  // },
+  {
+    name: "Game Setup",
+    icon: <TaskIcon />,
+    subItems: [
+      { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+    ],
+  },
   {
     name: "Reports",
     icon: <PieChartIcon />,

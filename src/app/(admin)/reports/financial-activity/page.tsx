@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { reportsAPI, FinancialActivityReport, FinancialActivityItem, handleAPIError } from '@/lib/api';
+import { reportsAPI, handleAPIError } from '@/lib/api';
+import type { FinancialActivityReport, FinancialActivityItem } from '@/lib/api';
 
 export default function FinancialActivityPage() {
   const [report, setReport] = useState<FinancialActivityReport | null>(null);
