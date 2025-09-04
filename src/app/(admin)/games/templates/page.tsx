@@ -74,8 +74,8 @@ const ManageTemplates: React.FC = () => {
   const handleStartGameSubmit = async () => {
     if (!selectedTemplate) return;
     
-    if (!startGameData.end_time || !startGameData.draw_id) {
-      setError('Please fill in all required fields');
+    if (!startGameData.end_time) {
+      setError('Please fill in the end time');
       return;
     }
 
@@ -556,7 +556,7 @@ const ManageTemplates: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label htmlFor="draw_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Draw ID
+                Draw ID (Optional)
               </label>
               <input
                 type="text"
@@ -564,8 +564,7 @@ const ManageTemplates: React.FC = () => {
                 value={startGameData.draw_id}
                 onChange={(e) => setStartGameData(prev => ({ ...prev, draw_id: e.target.value }))}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
-                placeholder="Enter draw identifier"
-                // required
+                placeholder="Enter draw identifier (optional)"
               />
             </div>
 
