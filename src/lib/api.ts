@@ -599,6 +599,12 @@ export const gameAPI = {
     return response.data;
   },
 
+  // Get games by template ID
+  getGamesByTemplate: async (templateId: number): Promise<Game[]> => {
+    const response: AxiosResponse<Game[]> = await apiClient.get(`/admin/games/by-template/${templateId}`);
+    return response.data;
+  },
+
   // Delete a game (if supported by your API)
   deleteGame: async (gameId: number): Promise<void> => {
     await apiClient.delete(`/admin/games/${gameId}`);
@@ -621,6 +627,18 @@ export const gameAPI = {
   // Start a new game from template
   startGameFromTemplate: async (payload: StartGameFromTemplatePayload): Promise<Game> => {
     const response: AxiosResponse<Game> = await apiClient.post('/admin/games/start', payload);
+    return response.data;
+  },
+
+  // Enter winning numbers for a game
+  enterWinningNumbers: async (gameId: number, payload: EnterWinningNumbersPayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/${gameId}/winning-numbers/`, payload);
+    return response.data;
+  },
+
+  // Get a specific game by ID (alias for getGame)
+  getGameById: async (gameId: number): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.get(`/admin/games/${gameId}`);
     return response.data;
   },
 };
