@@ -144,7 +144,7 @@ const CreateDraw: React.FC = () => {
       
       // Redirect after a delay
       setTimeout(() => {
-        router.push("/games/manage");
+        // router.push("/games/manage");
       }, 2000);
       
     } catch (error) {

@@ -52,7 +52,7 @@ const CloneGame: React.FC = () => {
 
   const filteredGames = games.filter(game =>
     game.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    game.description.toLowerCase().includes(searchTerm.toLowerCase())
+    (game.template?.description || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const formatDate = (dateString: string | null) => {
@@ -144,7 +144,7 @@ const CloneGame: React.FC = () => {
                       {game.name}
                     </h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      {game.description}
+                      {game.template?.description || 'No description'}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -153,7 +153,7 @@ const CloneGame: React.FC = () => {
                         Active
                       </span>
                     )}
-                    {game.is_template && (
+                    {game.template && (
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
                         Template
                       </span>
@@ -165,24 +165,24 @@ const CloneGame: React.FC = () => {
                 <div className="space-y-2 mb-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Ticket Price:</span>
-                    <span className="font-medium text-gray-900 dark:text-white">₵{game.ticket_price}</span>
+                    <span className="font-medium text-gray-900 dark:text-white">₵{game.template?.ticket_price || 'N/A'}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Draw Format:</span>
                     <span className="font-medium text-gray-900 dark:text-white">
-                      {game.numbers_to_draw} from {game.number_range}
+                      {game.template?.winning_numbers_count || 'N/A'} from {game.template?.number_range || 'N/A'}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Payout Types:</span>
                     <span className="font-medium text-gray-900 dark:text-white">
-                      {Object.keys(game.payout_structure).length}
+                      {game.template?.payout_structure ? Object.keys(game.template.payout_structure).length : 0}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 dark:text-gray-400">Created:</span>
                     <span className="font-medium text-gray-900 dark:text-white">
-                      {formatDate(game.created_at)}
+                      {formatDate(game.template?.created_at || null)}
                     </span>
                   </div>
                 </div>
@@ -193,12 +193,14 @@ const CloneGame: React.FC = () => {
                     Payout Structure:
                   </h4>
                   <div className="max-h-20 overflow-y-auto">
-                    {Object.entries(game.payout_structure).map(([betType, details]) => (
+                    {game.template?.payout_structure ? Object.entries(game.template.payout_structure).map(([betType, details]: [string, { payout_multiplier: number }]) => (
                       <div key={betType} className="flex justify-between text-xs text-gray-600 dark:text-gray-400">
                         <span>{betType}:</span>
                         <span>{details.payout_multiplier}x</span>
                       </div>
-                    ))}
+                    )) : (
+                      <div className="text-xs text-gray-500">No payout structure available</div>
+                    )}
                   </div>
                 </div>
 

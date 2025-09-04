@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState,useCallback } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -35,11 +35,13 @@ const superAdminNavItems: NavItem[] = [
     name: "Game Management",
     icon: <TaskIcon />,
     subItems: [
-      { name: "Create Game", path: "/games/create", pro: false },
+      // { name: "Create Game", path: "/games/create", pro: false }, // Games are now created from templates
+      { name: "Game Templates", path: "/games/templates", pro: false },
       { name: "Manage Games", path: "/games/manage", pro: false },
-      { name: "Clone Game", path: "/games/clone", pro: false },
-      { name: "Set Closing Times", path: "/games/schedule", pro: false },
-      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+      { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
+      // { name: "Clone Game", path: "/games/clone", pro: false }, // Replaced by template system
+      // { name: "Set Closing Times", path: "/games/schedule", pro: false },
+      // { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
     ],
   },
   // {
@@ -50,16 +52,16 @@ const superAdminNavItems: NavItem[] = [
   //     { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
   //   ],
   // },
-  {
-    name: "Draw Management",
-    icon: <CalenderIcon />,
-    subItems: [
-      // { name: "Manage Draws", path: "/draws", pro: false },
-      { name: "View All Draws", path: "/draws/list", pro: false },
-      { name: "Create Draw ID", path: "/draws/create", pro: false },
-      { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
-    ],
-  },
+  // {
+  //   name: "Draw Management",
+  //   icon: <CalenderIcon />,
+  //   subItems: [
+  //     // { name: "Manage Draws", path: "/draws", pro: false },
+  //     { name: "View All Draws", path: "/draws/list", pro: false },
+  //     { name: "Create Draw ID", path: "/draws/create", pro: false },
+  //     { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
+  //   ],
+  // },
   {
     name: "User Management",
     icon: <GroupIcon />,

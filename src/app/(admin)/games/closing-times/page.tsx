@@ -261,16 +261,16 @@ Serial No.
                             {game.name}
                           </div>
                           <div className="text-sm text-gray-500 dark:text-gray-400 truncate max-w-xs">
-                            {game.description}
+                            {game.template?.description || 'No description'}
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          ₵{game.ticket_price}
+                          ₵{game.template?.ticket_price || 'N/A'}
                         </div>
                         <div className="text-sm text-gray-500 dark:text-gray-400">
-                          {game.numbers_to_draw} from {game.number_range}
+                          {game.template?.winning_numbers_count || 'N/A'} from {game.template?.number_range || 'N/A'}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

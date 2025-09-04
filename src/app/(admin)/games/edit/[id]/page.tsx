@@ -32,18 +32,18 @@ const EditGame: React.FC = () => {
         // Initialize form data with game data
         setFormData({
           name: game.name,
-          description: game.description,
-          ticket_price: game.ticket_price,
-          numbers_to_draw: game.numbers_to_draw,
-          number_range: game.number_range,
-          payout_structure: game.payout_structure,
+          description: game.template?.description || '',
+          ticket_price: game.template?.ticket_price || 0,
+          numbers_to_draw: game.template?.winning_numbers_count || 6,
+          number_range: game.template?.number_range || 49,
+          payout_structure: game.template?.payout_structure || {},
           is_active: game.is_active,
-          is_template: game.is_template,
+          is_template: !!game.template,
           end_time: game.end_time,
         });
 
         // Initialize payout structure array
-        const payoutArray = Object.entries(game.payout_structure || {}).map(([bet_type, config]) => ({
+        const payoutArray = Object.entries(game.template?.payout_structure || {}).map(([bet_type, config]: [string, { payout_multiplier: number }]) => ({
           bet_type,
           payout_multiplier: config.payout_multiplier,
         }));
@@ -243,7 +243,7 @@ const EditGame: React.FC = () => {
         </p>
         {originalGame && (
           <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Game ID: {originalGame.id} • Created: {new Date(originalGame.created_at).toLocaleDateString()}
+            Game ID: {originalGame.id} • Created: {originalGame.template?.created_at ? new Date(originalGame.template.created_at).toLocaleDateString() : 'N/A'}
           </div>
         )}
       </div>

@@ -31,7 +31,7 @@ const DetailedDrawInfo: React.FC = () => {
   useEffect(() => {
     const fetchTemplates = async () => {
       try {
-        const templates = await gameAPI.getTemplates({ is_template: true });
+        const templates = await gameAPI.getTemplates();
         setGameTemplates(templates);
       } catch (err) {
         console.error('Failed to fetch game templates:', err);

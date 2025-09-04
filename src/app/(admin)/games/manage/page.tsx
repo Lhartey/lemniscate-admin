@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { gameAPI, Game, handleAPIError, ListGamesParams } from '../../../../lib/api';
-import { PencilIcon, CopyIcon, PlusIcon, EyeIcon } from '../../../../icons';
+import { PencilIcon, PlusIcon, EyeIcon } from '../../../../icons';
+import StartGameModal from '../../../../components/games/StartGameModal';
 
 const ManageGames: React.FC = () => {
   const router = useRouter();
@@ -12,9 +13,10 @@ const ManageGames: React.FC = () => {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterActive, setFilterActive] = useState<boolean | null>(null);
-  const [filterTemplate, setFilterTemplate] = useState<boolean | null>(null);
-  const [cloningId, setCloningId] = useState<number | null>(null);
+  const [filterStatus, setFilterStatus] = useState<string>('all');
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [startGameModalOpen, setStartGameModalOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | undefined>(undefined);
 
   const fetchGames = React.useCallback(async () => {
     try {
@@ -23,9 +25,6 @@ const ManageGames: React.FC = () => {
       
       if (filterActive !== null) {
         params.is_active = filterActive;
-      }
-      if (filterTemplate !== null) {
-        params.is_template = filterTemplate;
       }
       
       const gamesData = await gameAPI.listGames(params);
@@ -36,29 +35,11 @@ const ManageGames: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [filterActive, filterTemplate]);
+  }, [filterActive]);
 
   useEffect(() => {
     fetchGames();
   }, [fetchGames]);
-
-  const handleCloneGame = async (gameId: number, gameName: string) => {
-    try {
-      setCloningId(gameId);
-      const clonedGame = await gameAPI.cloneGame(gameId);
-      setGames(prev => [clonedGame, ...prev]);
-      
-      // Show success message temporarily
-      setError('');
-      const successMsg = `Game "${gameName}" cloned successfully as "${clonedGame.name}"`;
-      // You could use a proper toast notification here
-      alert(successMsg);
-    } catch (err) {
-      setError(`Failed to clone game: ${handleAPIError(err)}`);
-    } finally {
-      setCloningId(null);
-    }
-  };
 
   const handleToggleActive = async (game: Game) => {
     try {
@@ -77,20 +58,56 @@ const ManageGames: React.FC = () => {
     }
   };
 
-  const filteredGames = games.filter(game =>
-    game.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    game.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleStartGame = (templateId?: number) => {
+    setSelectedTemplateId(templateId);
+    setStartGameModalOpen(true);
+  };
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'N/A';
+  const handleGameStarted = () => {
+    // Refresh the games list after a new game is started
+    fetchGames();
+  };
+
+  const filteredGames = games.filter(game => {
+    const matchesSearch = game.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (game.template?.description || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = filterStatus === 'all' || game.status === filterStatus;
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const getBadgeColor = (isActive: boolean) => {
-    return isActive
-      ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
-      : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+  const getStatusBadgeColor = (status: string) => {
+    switch (status) {
+      case 'scheduled':
+        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+      case 'active':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'completed':
+        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      default:
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
+    }
+  };
+
+  const getStatusDotColor = (status: string) => {
+    switch (status) {
+      case 'scheduled':
+        return 'bg-blue-500';
+      case 'active':
+        return 'bg-green-500';
+      case 'completed':
+        return 'bg-purple-500';
+      case 'cancelled':
+        return 'bg-red-500';
+      default:
+        return 'bg-gray-500';
+    }
   };
 
   if (loading && games.length === 0) {
@@ -111,13 +128,22 @@ const ManageGames: React.FC = () => {
             View, edit, and manage all lottery games
           </p>
         </div>
-        <Link
-          href="/games/create"
-          className="mt-4 sm:mt-0 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium"
-        >
-          <PlusIcon className="h-4 w-4" />
-          Create Game
-        </Link>
+        <div className="mt-4 sm:mt-0 flex gap-3">
+          <button
+            onClick={() => handleStartGame()}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Start Game
+          </button>
+          {/* <Link
+            href="/games/create"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium"
+          >
+            <PencilIcon className="h-4 w-4" />
+            Create Game
+          </Link> */}
+        </div>
       </div>
 
       {/* Summary Stats */}
@@ -150,11 +176,11 @@ const ManageGames: React.FC = () => {
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
             <div className="flex items-center">
               <div className="p-3 rounded-full bg-purple-100 dark:bg-purple-900/20">
-                <CopyIcon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                <EyeIcon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
               </div>
               <div className="ml-4">
-                <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{games.filter(g => g.is_template).length}</div>
-                <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Templates</div>
+                <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{games.filter(g => g.status === 'scheduled').length}</div>
+                <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Scheduled</div>
               </div>
             </div>
           </div>
@@ -165,8 +191,8 @@ const ManageGames: React.FC = () => {
                 <PencilIcon className="h-6 w-6 text-orange-600 dark:text-orange-400" />
               </div>
               <div className="ml-4">
-                <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{games.filter(g => !g.is_active).length}</div>
-                <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Inactive Games</div>
+                <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{games.filter(g => g.status === 'completed').length}</div>
+                <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Completed</div>
               </div>
             </div>
           </div>
@@ -240,21 +266,20 @@ const ManageGames: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="filterTemplate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Type Filter
+              <label htmlFor="filterStatus" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Status Filter
               </label>
               <select
-                id="filterTemplate"
-                value={filterTemplate === null ? 'all' : filterTemplate.toString()}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setFilterTemplate(value === 'all' ? null : value === 'true');
-                }}
+                id="filterStatus"
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
               >
-                <option value="all">All Types</option>
-                <option value="false">Games Only</option>
-                <option value="true">Templates Only</option>
+                <option value="all">All Status</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="active">Active</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
               </select>
             </div>
 
@@ -313,8 +338,11 @@ const ManageGames: React.FC = () => {
                     Game Details
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Configuration
+                    Image
                   </th>
+                  {/* <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Configuration
+                  </th> */}
                   <th className="px-6 py-4 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Status
                   </th>
@@ -336,11 +364,14 @@ const ManageGames: React.FC = () => {
                             {game.name}
                           </div>
                           <div className="flex gap-1">
-                            {game.is_template && (
-                              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
-                                Template
-                              </span>
-                            )}
+                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                              game.template?.game_type === 'daily' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300' :
+                              game.template?.game_type === 'weekly' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' :
+                              game.template?.game_type === 'monthly' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300' :
+                              'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300'
+                            }`}>
+                              {game.template?.game_type || 'Unknown'}
+                            </span>
                           </div>
                         </div>
                         <div className="text-sm text-gray-600 dark:text-gray-400 overflow-hidden">
@@ -350,53 +381,79 @@ const ManageGames: React.FC = () => {
                             WebkitBoxOrient: 'vertical',
                             overflow: 'hidden'
                           }}>
-                            {game.description}
+                            {game.template?.description || 'No description available'}
                           </div>
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-500 mt-2 space-x-4">
-                          <span>ID: {game.id}</span>
-                          <span>Price: ₵{game.ticket_price}</span>
+                          <span>Draw ID: {game.draw_id}</span>
+                          <span>Price: ₵{game.template?.ticket_price || 0}</span>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
+                      <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
+                        {game.template?.image_url ? (
+                          <img
+                            src={`${process.env.NEXT_PUBLIC_API_URL}${game.template.image_url}`}
+                            alt={game.template.name || game.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                              target.parentElement!.innerHTML = `
+                                <div class="w-full h-full flex items-center justify-center">
+                                  <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                  </svg>
+                                </div>
+                              `;
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    {/* <td className="px-6 py-4">
                       <div className="text-sm space-y-1">
                         <div className="flex justify-between">
                           <span className="text-gray-500 dark:text-gray-400">Numbers:</span>
                           <span className="font-medium text-gray-900 dark:text-white">
-                            {game.numbers_to_draw} from {game.number_range}
+                            {game.template?.winning_numbers_count || 0} from {game.template?.number_range || 0}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-gray-500 dark:text-gray-400">Payouts:</span>
                           <span className="font-medium text-gray-900 dark:text-white">
-                            {Object.keys(game.payout_structure).length} types
+                            {game.template?.payout_structure ? Object.keys(game.template.payout_structure).length : 0} types
                           </span>
                         </div>
                       </div>
-                    </td>
+                    </td> */}
                     <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${getBadgeColor(game.is_active)}`}>
-                        <div className={`w-2 h-2 rounded-full mr-2 ${game.is_active ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                        {game.is_active ? 'Active' : 'Inactive'}
+                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(game.status)}`}>
+                        <div className={`w-2 h-2 rounded-full mr-2 ${getStatusDotColor(game.status)}`}></div>
+                        {game.status.charAt(0).toUpperCase() + game.status.slice(1)}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm space-y-1">
                         <div className="flex justify-between">
-                          <span className="text-gray-500 dark:text-gray-400">Created:</span>
-                          <span className="text-gray-900 dark:text-white">{formatDate(game.created_at)}</span>
+                          <span className="text-gray-500 dark:text-gray-400">Started:</span>
+                          <span className="text-gray-900 dark:text-white">{formatDate(game.start_time)}</span>
                         </div>
-                        {game.start_time && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-500 dark:text-gray-400">Ends:</span>
+                          <span className="text-gray-900 dark:text-white">{formatDate(game.end_time)}</span>
+                        </div>
+                        {game.winning_numbers && game.winning_numbers.length > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-gray-500 dark:text-gray-400">Started:</span>
-                            <span className="text-gray-900 dark:text-white">{formatDate(game.start_time)}</span>
-                          </div>
-                        )}
-                        {game.end_time && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-500 dark:text-gray-400">Ends:</span>
-                            <span className="text-gray-900 dark:text-white">{formatDate(game.end_time)}</span>
+                            <span className="text-gray-500 dark:text-gray-400">Winning Numbers:</span>
+                            <span className="text-gray-900 dark:text-white">{game.winning_numbers.join(', ')}</span>
                           </div>
                         )}
                       </div>
@@ -413,29 +470,6 @@ const ManageGames: React.FC = () => {
                           </button>
                           <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
                             Edit Game
-                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                          </div>
-                        </div>
-
-                        {/* Clone Button */}
-                        <div className="group relative">
-                          <button
-                            onClick={() => handleCloneGame(game.id, game.name)}
-                            disabled={cloningId === game.id}
-                            className={`p-2 rounded-lg transition-colors ${
-                              cloningId === game.id
-                                ? 'text-gray-400 cursor-not-allowed'
-                                : 'text-green-600 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20'
-                            }`}
-                          >
-                            {cloningId === game.id ? (
-                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-400"></div>
-                            ) : (
-                              <CopyIcon className="h-5 w-5" />
-                            )}
-                          </button>
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                            {cloningId === game.id ? 'Cloning...' : 'Clone Game'}
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                           </div>
                         </div>
@@ -467,22 +501,6 @@ const ManageGames: React.FC = () => {
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                           </div>
                         </div>
-
-                        {/* Create Draw Button - Only for active games */}
-                        {game.is_active && (
-                          <div className="group relative">
-                            <button
-                              onClick={() => router.push(`/draws/create?gameId=${game.id}`)}
-                              className="p-2 text-purple-600 hover:text-purple-800 hover:bg-purple-50 dark:text-purple-400 dark:hover:text-purple-300 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
-                            >
-                              <PlusIcon className="h-5 w-5" />
-                            </button>
-                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                              Create Draw
-                              <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -493,6 +511,13 @@ const ManageGames: React.FC = () => {
         )}
       </div>
 
+      {/* Start Game Modal */}
+      <StartGameModal
+        isOpen={startGameModalOpen}
+        onClose={() => setStartGameModalOpen(false)}
+        onGameStarted={handleGameStarted}
+        selectedTemplateId={selectedTemplateId}
+      />
     </div>
   );
 };

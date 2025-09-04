@@ -226,16 +226,16 @@ const DrawDetails: React.FC = () => {
               </div>
               <div>
                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Description</dt>
-                <dd className="mt-1 text-sm text-gray-900 dark:text-white">{draw.game.description}</dd>
+                <dd className="mt-1 text-sm text-gray-900 dark:text-white">{draw.game.template?.description || 'No description available'}</dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Ticket Price</dt>
-                <dd className="mt-1 text-sm text-gray-900 dark:text-white">₵{draw.game.ticket_price}</dd>
+                <dd className="mt-1 text-sm text-gray-900 dark:text-white">₵{draw.game.template?.ticket_price || 0}</dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Numbers Configuration</dt>
                 <dd className="mt-1 text-sm text-gray-900 dark:text-white">
-                  {draw.game.numbers_to_draw} numbers from 1 to {draw.game.number_range}
+                  {draw.game.template?.winning_numbers_count || 0} numbers from 1 to {draw.game.template?.number_range || 0}
                 </dd>
               </div>
               <div>

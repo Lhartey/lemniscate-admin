@@ -192,12 +192,12 @@ const EnterWinningNumbers: React.FC = () => {
       const numbersAsString = formData.winning_numbers.join(',');
       const isValid = validateWinningNumbers(
         numbersAsString,
-        selectedDraw.game.numbers_to_draw,
-        selectedDraw.game.number_range
+        selectedDraw.game.template?.winning_numbers_count || 6,
+        selectedDraw.game.template?.number_range || 49
       );
       
       if (!isValid) {
-        newErrors.winning_numbers = `Please enter ${selectedDraw.game.numbers_to_draw} unique numbers between 1 and ${selectedDraw.game.number_range}`;
+        newErrors.winning_numbers = `Please enter ${selectedDraw.game.template?.winning_numbers_count || 6} unique numbers between 1 and ${selectedDraw.game.template?.number_range || 49}`;
       }
     }
 
@@ -255,7 +255,8 @@ const EnterWinningNumbers: React.FC = () => {
     if (!selectedDraw) return;
     
     const numbers: number[] = [];
-    const { numbers_to_draw, number_range } = selectedDraw.game;
+    const numbers_to_draw = selectedDraw.game.template?.winning_numbers_count || 6;
+    const number_range = selectedDraw.game.template?.number_range || 49;
     
     while (numbers.length < numbers_to_draw) {
       const num = Math.floor(Math.random() * number_range) + 1;
@@ -431,11 +432,11 @@ const EnterWinningNumbers: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-sm text-gray-500 dark:text-gray-400">Numbers Required:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedDraw.game.numbers_to_draw}</p>
+                      <p className="font-medium text-gray-900 dark:text-white">{selectedDraw.game.template?.winning_numbers_count || 6}</p>
                     </div>
                     <div>
                       <span className="text-sm text-gray-500 dark:text-gray-400">Number Range:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">1 - {selectedDraw.game.number_range}</p>
+                      <p className="font-medium text-gray-900 dark:text-white">1 - {selectedDraw.game.template?.number_range || 49}</p>
                     </div>
                     {/* <div>
                       <span className="text-sm text-gray-500 dark:text-gray-400">Status:</span>
@@ -501,7 +502,7 @@ const EnterWinningNumbers: React.FC = () => {
                           } ${!selectedDraw ? "bg-gray-100 dark:bg-gray-600" : ""}`}
                         >
                           <option value="">--</option>
-                          {selectedDraw && Array.from({ length: selectedDraw.game.number_range }, (_, i) => i + 1).map((num) => (
+                          {selectedDraw && Array.from({ length: selectedDraw.game.template?.number_range || 49 }, (_, i) => i + 1).map((num) => (
                             <option key={num} value={num}>
                               {num}
                             </option>
@@ -525,7 +526,7 @@ const EnterWinningNumbers: React.FC = () => {
                   {selectedDraw && (
                     <div className="mt-4 text-center">
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Required: {selectedDraw.game.numbers_to_draw} unique numbers between 1 and {selectedDraw.game.number_range}
+                        Required: {selectedDraw.game.template?.winning_numbers_count || 6} unique numbers between 1 and {selectedDraw.game.template?.number_range || 49}
                       </p>
                     </div>
                   )}

@@ -77,20 +77,48 @@ apiClient.interceptors.response.use(
 export interface Game {
   id: number;
   name: string;
+  draw_id: string;
+  template_id: number;
+  is_active: boolean;
+  start_time: string;
+  end_time: string;
+  winning_numbers: number[];
+  status: "scheduled" | "active" | "completed" | "cancelled";
+  template: GameTemplate;
+}
+
+// Game Template API Types (New endpoint structure)
+export interface GameTemplate {
+  id: number;
+  name: string;
   description: string;
+  game_type: "daily" | "weekly" | "monthly" | "special";
   ticket_price: number;
-  numbers_to_draw: number;
+  winning_numbers_count: number;
   number_range: number;
   payout_structure: {
     [bet_type: string]: {
       payout_multiplier: number;
     };
   };
-  is_active: boolean;
-  is_template: boolean;
-  start_time: string | null;
-  end_time: string | null;
+  image_url: string;
   created_at: string;
+  updated_at: string;
+}
+
+export interface CreateGameTemplatePayload {
+  name: string;
+  description: string;
+  game_type: "daily" | "weekly" | "monthly" | "special";
+  ticket_price: number;
+  winning_numbers_count: number;
+  number_range: number;
+  payout_structure: {
+    [bet_type: string]: {
+      payout_multiplier: number;
+    };
+  };
+  image_url: string;
 }
 
 export interface CreateGamePayload {
@@ -129,11 +157,16 @@ export interface ListGamesParams {
   skip?: number;
   limit?: number;
   is_active?: boolean;
-  is_template?: boolean;
 }
 
 export interface ScheduleGamePayload {
   end_time: string;
+}
+
+export interface StartGameFromTemplatePayload {
+  template_id: number;
+  end_time: string;
+  draw_id: string;
 }
 
 export interface ActiveGamesParams {
@@ -584,6 +617,61 @@ export const gameAPI = {
     });
     return response.data;
   },
+
+  // Start a new game from template
+  startGameFromTemplate: async (payload: StartGameFromTemplatePayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post('/admin/games/start', payload);
+    return response.data;
+  },
+};
+
+// Game Template API Functions (New endpoint)
+export const templateAPI = {
+  // Create a new game template using the new endpoint
+  createTemplate: async (payload: CreateGameTemplatePayload): Promise<GameTemplate> => {
+    const response: AxiosResponse<GameTemplate> = await apiClient.post('/admin/templates/', payload);
+    return response.data;
+  },
+
+  // List all game templates
+  listTemplates: async (): Promise<GameTemplate[]> => {
+    const response: AxiosResponse<GameTemplate[]> = await apiClient.get('/admin/templates/');
+    return response.data;
+  },
+
+  // Get a specific template by ID
+  getTemplate: async (templateId: number): Promise<GameTemplate> => {
+    const response: AxiosResponse<GameTemplate> = await apiClient.get(`/admin/templates/${templateId}`);
+    return response.data;
+  },
+
+  // Update a template
+  updateTemplate: async (templateId: number, payload: Partial<CreateGameTemplatePayload>): Promise<GameTemplate> => {
+    const response: AxiosResponse<GameTemplate> = await apiClient.put(`/admin/templates/${templateId}`, payload);
+    return response.data;
+  },
+
+  // Delete a template
+  deleteTemplate: async (templateId: number): Promise<void> => {
+    await apiClient.delete(`/admin/templates/${templateId}`);
+  },
+
+  // Upload image for a template
+  uploadTemplateImage: async (templateId: number, file: File): Promise<GameTemplate> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const response: AxiosResponse<GameTemplate> = await apiClient.post(
+      `/admin/templates/${templateId}/upload-image`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
 };
 
 // User Management API Functions
@@ -685,7 +773,7 @@ export const drawAPI = {
 
   // Enter winning numbers for a draw
   enterWinningNumbers: async (drawId: number, payload: EnterWinningNumbersPayload): Promise<Draw> => {
-    const response: AxiosResponse<Draw> = await apiClient.post(`/admin/games/draws/${drawId}/enter-winning-numbers`, payload);
+    const response: AxiosResponse<Draw> = await apiClient.post(`/admin/games/${drawId}/enter-winning-numbers`, payload);
     return response.data;
   },
 };
