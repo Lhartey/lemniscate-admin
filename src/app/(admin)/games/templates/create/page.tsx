@@ -19,14 +19,14 @@ const CreateTemplate: React.FC = () => {
 
   // Available payout types
   const PAYOUT_TYPES = [
-    'direct_1',
-    'direct_2', 
-    'direct_3',
-    'direct_4',
-    'direct_5',
-    'perm_2',
-    'perm_3',
-    'banker'
+    { value: 'direct_1', label: 'Direct 1' },
+    { value: 'direct_2', label: 'Direct 2' }, 
+    { value: 'direct_3', label: 'Direct 3' },
+    { value: 'direct_4', label: 'Direct 4' },
+    { value: 'direct_5', label: 'Direct 5' },
+    { value: 'perm_2', label: 'Perm 2' },
+    { value: 'perm_3', label: 'Perm 3' },
+    { value: 'banker', label: 'Banker' }
   ];
 
   const [formData, setFormData] = useState<CreateGameTemplatePayload>({
@@ -105,10 +105,10 @@ const CreateTemplate: React.FC = () => {
 
   const addPayoutEntry = () => {
     const usedTypes = payoutEntries.map(entry => entry.bet_type);
-    const availableTypes = PAYOUT_TYPES.filter(type => !usedTypes.includes(type));
+    const availableTypes = PAYOUT_TYPES.filter(type => !usedTypes.includes(type.value));
     
     if (availableTypes.length > 0) {
-      setPayoutEntries(prev => [...prev, { bet_type: availableTypes[0], payout_multiplier: 0 }]);
+      setPayoutEntries(prev => [...prev, { bet_type: availableTypes[0].value, payout_multiplier: 0 }]);
     }
   };
 
@@ -334,14 +334,14 @@ const CreateTemplate: React.FC = () => {
                   >
                     <option value="">Select bet type...</option>
                     {PAYOUT_TYPES.map(type => {
-                      const isUsedByOthers = payoutEntries.some((e, i) => i !== index && e.bet_type === type);
+                      const isUsedByOthers = payoutEntries.some((e, i) => i !== index && e.bet_type === type.value);
                       return (
                         <option 
-                          key={type} 
-                          value={type}
+                          key={type.value} 
+                          value={type.value}
                           disabled={isUsedByOthers}
                         >
-                          {type}
+                          {type.label}
                         </option>
                       );
                     })}
