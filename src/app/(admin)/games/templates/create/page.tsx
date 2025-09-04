@@ -16,6 +16,19 @@ const CreateTemplate: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // Available payout types
+  const PAYOUT_TYPES = [
+    'direct_1',
+    'direct_2', 
+    'direct_3',
+    'direct_4',
+    'direct_5',
+    'perm_2',
+    'perm_3',
+    'banker'
+  ];
+
   const [formData, setFormData] = useState<CreateGameTemplatePayload>({
     name: '',
     description: '',
@@ -91,7 +104,12 @@ const CreateTemplate: React.FC = () => {
   };
 
   const addPayoutEntry = () => {
-    setPayoutEntries(prev => [...prev, { bet_type: '', payout_multiplier: 0 }]);
+    const usedTypes = payoutEntries.map(entry => entry.bet_type);
+    const availableTypes = PAYOUT_TYPES.filter(type => !usedTypes.includes(type));
+    
+    if (availableTypes.length > 0) {
+      setPayoutEntries(prev => [...prev, { bet_type: availableTypes[0], payout_multiplier: 0 }]);
+    }
   };
 
   const removePayoutEntry = (index: number) => {
@@ -294,7 +312,8 @@ const CreateTemplate: React.FC = () => {
             <button
               type="button"
               onClick={addPayoutEntry}
-              className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition-colors"
+              disabled={payoutEntries.length >= PAYOUT_TYPES.length}
+              className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-md text-sm font-medium transition-colors"
             >
               <PlusIcon className="h-4 w-4" />
               Add Payout
@@ -308,13 +327,25 @@ const CreateTemplate: React.FC = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Bet Type
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={entry.bet_type}
                     onChange={(e) => handlePayoutChange(index, 'bet_type', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-600 dark:text-white transition-colors"
-                    placeholder="e.g., direct_1, perm_2, etc."
-                  />
+                  >
+                    <option value="">Select bet type...</option>
+                    {PAYOUT_TYPES.map(type => {
+                      const isUsedByOthers = payoutEntries.some((e, i) => i !== index && e.bet_type === type);
+                      return (
+                        <option 
+                          key={type} 
+                          value={type}
+                          disabled={isUsedByOthers}
+                        >
+                          {type}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </div>
                 
                 <div className="flex-1">
