@@ -392,10 +392,10 @@ const ManageGames: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600">
-                        {game.template?.image_url ? (
+                        {(game.image_url || game.template?.image_url) ? (
                           <img
-                            src={`${process.env.NEXT_PUBLIC_API_URL}${game.template.image_url}`}
-                            alt={game.template.name || game.name}
+                            src={`${process.env.NEXT_PUBLIC_API_URL}${game.image_url || game.template.image_url}`}
+                            alt={game.template?.name || game.name}
                             className="w-full h-full object-cover"
                             onError={(e) => {
                               const target = e.target as HTMLImageElement;

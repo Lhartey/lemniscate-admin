@@ -21,8 +21,10 @@ const ManageTemplates: React.FC = () => {
   const [startingGame, setStartingGame] = useState(false);
   const [startGameData, setStartGameData] = useState({
     end_time: '',
+    name: '',
     draw_id: ''
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const fetchTemplates = React.useCallback(async () => {
     try {
@@ -67,15 +69,39 @@ const ManageTemplates: React.FC = () => {
     // Reset form data
     setStartGameData({
       end_time: '',
+      name: '',
       draw_id: ''
     });
+    setSelectedFile(null);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        setError('Please select a valid image file (JPEG, PNG, or WebP)');
+        return;
+      }
+      
+      // Validate file size (e.g., max 5MB)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        setError('File size must be less than 5MB');
+        return;
+      }
+      
+      setSelectedFile(file);
+      setError(''); // Clear any previous errors
+    }
   };
 
   const handleStartGameSubmit = async () => {
     if (!selectedTemplate) return;
     
-    if (!startGameData.end_time) {
-      setError('Please fill in the end time');
+    if (!startGameData.end_time || !startGameData.name) {
+      setError('Please fill in all required fields');
       return;
     }
 
@@ -86,10 +112,16 @@ const ManageTemplates: React.FC = () => {
       const payload: StartGameFromTemplatePayload = {
         template_id: selectedTemplate.id,
         end_time: startGameData.end_time,
+        name: startGameData.name,
         draw_id: startGameData.draw_id
       };
 
       const newGame = await gameAPI.startGameFromTemplate(payload);
+      
+      // If there's a file selected, upload it
+      if (selectedFile && newGame.id) {
+        await gameAPI.uploadGameImage(newGame.id, selectedFile);
+      }
       
       // Close modal and show success
       setShowStartGameModal(false);
@@ -110,8 +142,10 @@ const ManageTemplates: React.FC = () => {
     setSelectedTemplate(null);
     setStartGameData({
       end_time: '',
+      name: '',
       draw_id: ''
     });
+    setSelectedFile(null);
     setError('');
   };
 
@@ -555,6 +589,21 @@ const ManageTemplates: React.FC = () => {
           {/* Form */}
           <div className="space-y-4">
             <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Game Name *
+              </label>
+              <input
+                type="text"
+                id="name"
+                value={startGameData.name}
+                onChange={(e) => setStartGameData(prev => ({ ...prev, name: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
+                placeholder="Enter a name for this game"
+                required
+              />
+            </div>
+
+            <div>
               <label htmlFor="draw_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Draw ID (Optional)
               </label>
@@ -580,6 +629,32 @@ const ManageTemplates: React.FC = () => {
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
                 required
               />
+            </div>
+
+            <div>
+              <label htmlFor="game_image" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Game Image (Optional)
+              </label>
+              <div className="space-y-2">
+                <input
+                  type="file"
+                  id="game_image"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900 dark:file:text-blue-300"
+                />
+                {selectedFile && (
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                    <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </div>
+                )}
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Upload a custom image for this game (JPEG, PNG, WebP). Maximum size: 5MB.
+                </p>
+              </div>
             </div>
           </div>
 

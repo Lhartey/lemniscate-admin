@@ -21,10 +21,12 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
   const [formData, setFormData] = useState({
     template_id: selectedTemplateId || 0,
     end_time: '',
+    name: '',
     draw_id: ''
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Fetch templates when modal opens
   useEffect(() => {
@@ -63,6 +65,28 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
     }));
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        setError('Please select a valid image file (JPEG, PNG, or WebP)');
+        return;
+      }
+      
+      // Validate file size (e.g., max 5MB)
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        setError('File size must be less than 5MB');
+        return;
+      }
+      
+      setSelectedFile(file);
+      setError(''); // Clear any previous errors
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -72,10 +96,17 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
       const payload: StartGameFromTemplatePayload = {
         template_id: formData.template_id,
         end_time: formData.end_time,
+        name: formData.name,
         draw_id: formData.draw_id
       };
 
-      await gameAPI.startGameFromTemplate(payload);
+      const newGame = await gameAPI.startGameFromTemplate(payload);
+      
+      // If there's a file selected, upload it
+      if (selectedFile && newGame.id) {
+        await gameAPI.uploadGameImage(newGame.id, selectedFile);
+      }
+      
       onGameStarted();
       onClose();
       
@@ -83,8 +114,10 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
       setFormData({
         template_id: selectedTemplateId || 0,
         end_time: '',
+        name: '',
         draw_id: ''
       });
+      setSelectedFile(null);
     } catch (err) {
       setError(handleAPIError(err));
     } finally {
@@ -98,8 +131,10 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
       setFormData({
         template_id: selectedTemplateId || 0,
         end_time: '',
+        name: '',
         draw_id: ''
       });
+      setSelectedFile(null);
       onClose();
     }
   };
@@ -163,7 +198,8 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
                 <option value={0}>Select a template</option>
                 {templates.map((template) => (
                   <option key={template.id} value={template.id}>
-                    {template.name} ({template.game_type}) - ₵{template.ticket_price}
+                    {/* {template.name} ({template.game_type}) - ₵{template.ticket_price} */}
+                    {template.name} ({template.game_type})
                   </option>
                 ))}
               </select>
@@ -194,6 +230,25 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
             )}
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               Choose a template to use for the new game
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Game Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleInputChange}
+              required
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
+              placeholder="Enter a name for this game"
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Provide a unique name for this game instance
             </p>
           </div>
 
@@ -235,6 +290,33 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
             </p>
           </div>
 
+          <div>
+            <label htmlFor="game_image" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Game Image (Optional)
+            </label>
+            <div className="space-y-2">
+              <input
+                type="file"
+                id="game_image"
+                name="game_image"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900 dark:file:text-blue-300"
+              />
+              {selectedFile && (
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                </div>
+              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Upload a custom image for this game (JPEG, PNG, WebP). Maximum size: 5MB.
+              </p>
+            </div>
+          </div>
+
           <div className="flex gap-3 pt-4">
             <button
               type="button"
@@ -246,7 +328,7 @@ const StartGameModal: React.FC<StartGameModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={loading || !formData.end_time || !formData.draw_id || formData.template_id === 0}
+              disabled={loading || !formData.end_time || !formData.name || !formData.draw_id || formData.template_id === 0}
               className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg font-medium transition-colors disabled:cursor-not-allowed flex items-center justify-center"
             >
               {loading ? (

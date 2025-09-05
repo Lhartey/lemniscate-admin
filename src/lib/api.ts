@@ -82,6 +82,7 @@ export interface Game {
   is_active: boolean;
   start_time: string;
   end_time: string;
+  image_url: string;
   winning_numbers: number[];
   status: "scheduled" | "active" | "completed" | "cancelled";
   template: GameTemplate;
@@ -166,6 +167,7 @@ export interface ScheduleGamePayload {
 export interface StartGameFromTemplatePayload {
   template_id: number;
   end_time: string;
+  name: string;
   draw_id: string;
 }
 
@@ -613,7 +615,7 @@ export const gameAPI = {
   // Schedule game from template
   scheduleGameFromTemplate: async (templateId: number, payload: ScheduleGamePayload): Promise<Game> => {
     const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/schedule-from-template/${templateId}`, payload);
-    return response.data;
+    return response.data; 
   },
 
   // Get active games
@@ -639,6 +641,23 @@ export const gameAPI = {
   // Get a specific game by ID (alias for getGame)
   getGameById: async (gameId: number): Promise<Game> => {
     const response: AxiosResponse<Game> = await apiClient.get(`/admin/games/${gameId}`);
+    return response.data;
+  },
+
+  // Upload image for a game instance
+  uploadGameImage: async (gameId: number, file: File): Promise<Game> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const response: AxiosResponse<Game> = await apiClient.post(
+      `/admin/games/${gameId}/upload-image`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
     return response.data;
   },
 };
