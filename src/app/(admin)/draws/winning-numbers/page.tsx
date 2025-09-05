@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { gameAPI, templateAPI, handleAPIError, Game, GameTemplate } from "../../../../lib/api";
+import { gameAPI, handleAPIError, Game } from "../../../../lib/api";
 import { CheckCircleIcon } from "../../../../icons";
 
 const EnterWinningNumbers: React.FC = () => {
@@ -10,44 +10,21 @@ const EnterWinningNumbers: React.FC = () => {
   const gameId = searchParams.get("gameId");
   
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
-  const [availableTemplates, setAvailableTemplates] = useState<GameTemplate[]>([]);
   const [availableGames, setAvailableGames] = useState<Game[]>([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState<string>('');
   const [winningNumbers, setWinningNumbers] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Fetch available templates on component mount
+  // Fetch all games on component mount
   useEffect(() => {
-    const fetchTemplates = async () => {
-      try {
-        setIsLoadingTemplates(true);
-        const templates = await templateAPI.listTemplates();
-        setAvailableTemplates(templates);
-      } catch (error) {
-        setErrors({
-          general: handleAPIError(error)
-        });
-      } finally {
-        setIsLoadingTemplates(false);
-      }
-    };
-
-    fetchTemplates();
-  }, []);
-
-  // Fetch games when a template is selected
-  useEffect(() => {
-    const fetchGamesForTemplate = async () => {
-      if (!selectedTemplateId) return;
-      
+    const fetchAllGames = async () => {
       try {
         setIsLoadingGames(true);
-        const games = await gameAPI.getGamesByTemplate(selectedTemplateId);
+        const games = await gameAPI.listGames();
         // Filter to show only active games
         const activeGames = games.filter((game: Game) => game.is_active);
         setAvailableGames(activeGames);
@@ -60,8 +37,8 @@ const EnterWinningNumbers: React.FC = () => {
       }
     };
 
-    fetchGamesForTemplate();
-  }, [selectedTemplateId]);
+    fetchAllGames();
+  }, []);
 
   // If gameId is provided, fetch the specific game details
   useEffect(() => {
@@ -72,7 +49,7 @@ const EnterWinningNumbers: React.FC = () => {
         const game = await gameAPI.getGameById(parseInt(gameId));
         setSelectedGame(game);
         setSelectedGameId(game.id);
-        setSelectedTemplateId(game.template?.id || null);
+        setSelectedEndDate(game.end_time || '');
       } catch (error) {
         setErrors({
           general: handleAPIError(error)
@@ -83,22 +60,6 @@ const EnterWinningNumbers: React.FC = () => {
     fetchGameDetails();
   }, [gameId]);
 
-  const handleTemplateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const templateId = parseInt(e.target.value);
-    setSelectedTemplateId(templateId);
-    setSelectedGameId(null);
-    setSelectedGame(null);
-    setAvailableGames([]);
-
-    // Clear error when user selects a template
-    if (errors.template_id) {
-      setErrors(prev => ({
-        ...prev,
-        template_id: ""
-      }));
-    }
-  };
-
   const handleGameChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const gameId = parseInt(e.target.value);
     setSelectedGameId(gameId);
@@ -106,12 +67,27 @@ const EnterWinningNumbers: React.FC = () => {
     // Find the selected game from available games
     const game = availableGames.find(g => g.id === gameId);
     setSelectedGame(game || null);
+    
+    // Reset end date selection when game changes
+    setSelectedEndDate('');
 
     // Clear error when user selects a game
     if (errors.game_id) {
       setErrors(prev => ({
         ...prev,
         game_id: ""
+      }));
+    }
+  };
+
+  const handleEndDateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedEndDate(e.target.value);
+
+    // Clear error when user selects an end date
+    if (errors.end_date) {
+      setErrors(prev => ({
+        ...prev,
+        end_date: ""
       }));
     }
   };
@@ -155,12 +131,12 @@ const EnterWinningNumbers: React.FC = () => {
   const validateForm = (): boolean => {
     const newErrors: { [key: string]: string } = {};
 
-    if (!selectedTemplateId) {
-      newErrors.template_id = "Please select a template";
-    }
-
     if (!selectedGameId) {
       newErrors.game_id = "Please select a game";
+    }
+
+    if (!selectedEndDate) {
+      newErrors.end_date = "Please select an end date";
     }
 
     if (!selectedGame) {
@@ -212,9 +188,8 @@ const EnterWinningNumbers: React.FC = () => {
       // Reset form
       setWinningNumbers([]);
       setSelectedGame(null);
-      setSelectedTemplateId(null);
       setSelectedGameId(null);
-      setAvailableGames([]);
+      setSelectedEndDate('');
       
     } catch (error) {
       setErrors({ 
@@ -261,7 +236,7 @@ const EnterWinningNumbers: React.FC = () => {
           </button>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Enter Winning Numbers</h1>
           <p className="mt-2 text-lg text-gray-600 dark:text-gray-400">
-            Enter winning numbers for a lottery game. Select a template and game date to get started.
+            Enter winning numbers for a lottery game. Select a game and confirm the end date to get started.
           </p>
         </div>
 
@@ -301,49 +276,15 @@ const EnterWinningNumbers: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Game Selection</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Choose the template and game date for winning numbers entry</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Choose the game and confirm the end date for winning numbers entry</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Template Selection */}
-                <div>
-                  <label htmlFor="template_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Game Template <span className="text-red-500">*</span>
-                  </label>
-                  {isLoadingTemplates ? (
-                    <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
-                      <div className="flex items-center">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                        <span className="text-gray-500 dark:text-gray-400">Loading templates...</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <select
-                      id="template_id"
-                      name="template_id"
-                      value={selectedTemplateId || ''}
-                      onChange={handleTemplateChange}
-                      disabled={!!gameId} // Disable if game is pre-selected
-                      className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
-                        errors.template_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                      } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
-                    >
-                      <option value="">Choose a template...</option>
-                      {availableTemplates.map((template) => (
-                        <option key={template.id} value={template.id}>
-                          {template.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {errors.template_id && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.template_id}</p>}
-                </div>
-
-                {/* Game Selection (Show dates only) */}
+                {/* Game Selection */}
                 <div>
                   <label htmlFor="game_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Game Date <span className="text-red-500">*</span>
+                    Select Game <span className="text-red-500">*</span>
                   </label>
                   {isLoadingGames ? (
                     <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
@@ -358,23 +299,47 @@ const EnterWinningNumbers: React.FC = () => {
                       name="game_id"
                       value={selectedGameId || ''}
                       onChange={handleGameChange}
-                      disabled={!selectedTemplateId || !!gameId} // Disable if no template selected or game is pre-selected
+                      disabled={!!gameId} // Disable if game is pre-selected
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
                         errors.game_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                      } ${!selectedTemplateId || gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                      } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
                     >
-                      <option value="">
-                        {!selectedTemplateId ? "Select a template first..." : availableGames.length === 0 ? "No games available" : "Choose a game date..."}
-                      </option>
+                      <option value="">Choose a game...</option>
                       {availableGames.map((game) => (
                         <option key={game.id} value={game.id}>
-                          {/* {game.end_time ? new Date(game.end_time).toLocaleDateString() : 'No end date'} - {game.name} */}
-                          {game.end_time && new Date(game.end_time).toLocaleDateString() }
+                          {game.name || `Game ${game.id}`}
                         </option>
                       ))}
                     </select>
                   )}
                   {errors.game_id && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.game_id}</p>}
+                </div>
+
+                {/* End Date Selection */}
+                <div>
+                  <label htmlFor="end_date" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    End Date <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="end_date"
+                    name="end_date"
+                    value={selectedEndDate}
+                    onChange={handleEndDateChange}
+                    disabled={!selectedGame}
+                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
+                      errors.end_date ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
+                    } ${!selectedGame ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                  >
+                    <option value="">
+                      {!selectedGame ? "Select a game first..." : "Choose end date..."}
+                    </option>
+                    {selectedGame && selectedGame.end_time && (
+                      <option value={selectedGame.end_time}>
+                        {new Date(selectedGame.end_time).toLocaleDateString()}
+                      </option>
+                    )}
+                  </select>
+                  {errors.end_date && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.end_date}</p>}
                 </div>
               </div>
 
