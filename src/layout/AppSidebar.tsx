@@ -82,7 +82,7 @@ const superAdminNavItems: NavItem[] = [
     name: "Reports",
     icon: <PieChartIcon />,
     subItems: [
-      { name: "Reports Dashboard", path: "/reports", pro: false },
+      // { name: "Reports Dashboard", path: "/reports", pro: false },
       // { name: "Game Activity", path: "/reports/game-activity", pro: false },
       // { name: "LMC Performance", path: "/reports/lmc-performance", pro: false },
       // { name: "Financial Activity", path: "/reports/financial-activity", pro: false },
@@ -90,7 +90,7 @@ const superAdminNavItems: NavItem[] = [
       // { name: "Monetary Transactions", path: "/reports/monetary-transactions", pro: false },
       // { name: "Payout Reconciliation", path: "/reports/payout-reconciliation", pro: false },
       // { name: "Cash Top-ups", path: "/reports/cash-topups", pro: false },
-      // { name: "Live Game Sales", path: "/reports/live-game-sales", pro: false },
+      { name: "Live Game Sales Report", path: "/reports/live-game-sales-report", pro: false },
       { name: "Detailed Draw Accounting", path: "/reports/detailed-draw-accounting", pro: false },
     ],
   },

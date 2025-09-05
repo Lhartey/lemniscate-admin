@@ -21,8 +21,8 @@ export default function DetailedDrawAccountingPage() {
   const [report, setReport] = useState<LiveGameSalesReport | null>(null);
   const [templates, setTemplates] = useState<GameTemplate[]>([]);
   const [games, setGames] = useState<Game[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingTemplates, setLoadingTemplates] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [loadingGames, setLoadingGames] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
