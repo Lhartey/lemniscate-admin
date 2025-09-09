@@ -27,9 +27,6 @@ export default function LiveGameSalesPage() {
     }
   };
 
-  const formatDateTime = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
-  };
 
   const fetchLiveGameSales = async () => {
     if (!selectedGameId) return;
@@ -79,8 +76,8 @@ export default function LiveGameSalesPage() {
 
   // Calculate summary stats
   const totalSales = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
-  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
+  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.no_of_bets, 0) || 0;
+  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer)).size || 0;
 
   return (
     <div className="space-y-6">
@@ -230,42 +227,39 @@ export default function LiveGameSalesPage() {
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((sale: LiveGameSalesItem) => (
-                  <tr key={`${sale.ticket_id}-${sale.draw_id}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <tr key={`${sale.ticket_public_id}-${sale.serial_no}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        Ticket #{sale.ticket_number}
+                        {sale.ticket_public_id}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        ID: {sale.ticket_id}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Serial: {sale.serial_number}
+                        Serial: {sale.serial_no}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        Game ID: {sale.game_id}
+                        Game Type: {sale.game_type}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Draw ID: {sale.draw_id}
+                        Draw ID: N/A
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.bet_count} bet(s)
+                        {sale.no_of_bets} bet(s)
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Numbers: {sale.staked_numbers}
+                        Numbers: {sale.staked_no}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.retailer_number}
+                        {sale.retailer}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.lmc_public_id}
+                        N/A
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -274,7 +268,7 @@ export default function LiveGameSalesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {formatDateTime(sale.sales_time)}
+                      Time not available
                     </td>
                   </tr>
                 ))}

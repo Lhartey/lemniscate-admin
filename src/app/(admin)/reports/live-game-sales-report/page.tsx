@@ -31,20 +31,6 @@ export default function LiveGameSalesReportPage() {
     }
   };
 
-  const formatDateTime = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
-  };
-
-  const formatTimeAgo = (dateString: string) => {
-    const now = new Date().getTime();
-    const salesTime = new Date(dateString).getTime();
-    const diffInMinutes = Math.floor((now - salesTime) / (1000 * 60));
-    
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-    return `${Math.floor(diffInMinutes / 1440)}d ago`;
-  };
 
   const fetchLiveGameSales = async () => {
     if (!selectedGameId) return;
@@ -111,37 +97,13 @@ export default function LiveGameSalesReportPage() {
     }
   };
 
-  const getStatusBadge = (paid: string, expired: string) => {
-    const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
-    
-    if (expired === 'true' || expired === 'yes') {
-      return `${baseClasses} bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400`;
-    } else if (paid === 'true' || paid === 'yes') {
-      return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
-    } else {
-      return `${baseClasses} bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400`;
-    }
-  };
-
-  const getStatusText = (paid: string, expired: string) => {
-    if (expired === 'true' || expired === 'yes') {
-      return 'Expired';
-    } else if (paid === 'true' || paid === 'yes') {
-      return 'Paid';
-    } else {
-      return 'Active';
-    }
-  };
 
   // Calculate real-time metrics
   const totalSales = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
-  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
-  const recentSales = report?.items.filter((item: LiveGameSalesItem) => {
-    const salesTime = new Date(item.sales_time).getTime();
-    const now = new Date().getTime();
-    return (now - salesTime) < (30 * 60 * 1000); // Sales in last 30 minutes
-  }).length || 0;
+  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.no_of_bets, 0) || 0;
+  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer)).size || 0;
+  // Note: sales_time field not available in new API structure
+  const recentSales = 0;
 
   // Pagination
   const totalPages = Math.ceil(totalSales / itemsPerPage);
@@ -333,39 +295,33 @@ export default function LiveGameSalesReportPage() {
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((sale: LiveGameSalesItem) => (
                   <tr 
-                    key={`${sale.ticket_id}-${sale.draw_id}`} 
+                    key={`${sale.ticket_public_id}-${sale.serial_no}`} 
                     className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        #{sale.ticket_number}
+                        {sale.ticket_public_id}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        ID: {sale.ticket_id}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Serial: {sale.serial_number}
+                        Serial: {sale.serial_no}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-mono text-gray-900 dark:text-white">
-                        {sale.draw_id}
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        N/A
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.bet_count} bet(s)
+                        {sale.no_of_bets} bet(s)
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Numbers: {sale.staked_numbers}
+                        Numbers: {sale.staked_no}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.retailer_number}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        LMC: {sale.lmc_public_id}
+                        {sale.retailer}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -374,16 +330,13 @@ export default function LiveGameSalesReportPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {formatDateTime(sale.sales_time)}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {formatTimeAgo(sale.sales_time)}
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        Time not available
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={getStatusBadge(sale.paid, sale.expired)}>
-                        {getStatusText(sale.paid, sale.expired)}
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
+                        {sale.win_lose || 'Pending'}
                       </span>
                     </td>
                   </tr>

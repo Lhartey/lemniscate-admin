@@ -4,17 +4,15 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI, GameTemplate, templateAPI } from '@/lib/api';
 
-interface DrawSummary {
-  draw_id: string;
+interface RetailerSummary {
+  retailer: string;
   tickets: LiveGameSalesItem[];
   total_bets: number;
-  paid_count: number;
-  expired_count: number;
+  total_staked: number;
+  total_winnings: number;
+  win_count: number;
+  lose_count: number;
   pending_count: number;
-}
-
-interface TicketsByDraw {
-  [key: string]: DrawSummary;
 }
 
 export default function DetailedDrawAccountingPage() {
@@ -58,9 +56,6 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
-  const formatDateTime = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
-  };
 
   const fetchDetailedDrawAccounting = async () => {
     if (!selectedGameId) return;
@@ -100,27 +95,6 @@ export default function DetailedDrawAccountingPage() {
     }
   }, [selectedGameId, currentPage]);
 
-  const getStatusBadge = (paid: string, expired: string) => {
-    const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
-    
-    if (expired === 'true' || expired === 'yes') {
-      return `${baseClasses} bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400`;
-    } else if (paid === 'true' || paid === 'yes') {
-      return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
-    } else {
-      return `${baseClasses} bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400`;
-    }
-  };
-
-  const getStatusText = (paid: string, expired: string) => {
-    if (expired === 'true' || expired === 'yes') {
-      return 'Expired';
-    } else if (paid === 'true' || paid === 'yes') {
-      return 'Paid';
-    } else {
-      return 'Pending';
-    }
-  };
 
   const getSalesChannelBadge = (channel: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
@@ -131,49 +105,74 @@ export default function DetailedDrawAccountingPage() {
         return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
       case 'mobile':
         return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
+      case 'pos':
+        return `${baseClasses} bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400`;
       default:
         return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
     }
   };
 
+  const getWinLoseStatusBadge = (status: string | null) => {
+    const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
+    
+    if (!status) {
+      return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
+    }
+    
+    switch (status.toLowerCase()) {
+      case 'win':
+        return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
+      case 'lose':
+        return `${baseClasses} bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400`;
+      case 'pending':
+        return `${baseClasses} bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400`;
+      case 'expired':
+        return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
+      default:
+        return `${baseClasses} bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400`;
+    }
+  };
+
   // Calculate summary stats
   const totalTickets = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
-  const paidTickets = report?.items.filter((item: LiveGameSalesItem) => item.paid === 'true' || item.paid === 'yes').length || 0;
-  const expiredTickets = report?.items.filter((item: LiveGameSalesItem) => item.expired === 'true' || item.expired === 'yes').length || 0;
-  const pendingTickets = report?.items.filter((item: LiveGameSalesItem) => 
-    (item.paid !== 'true' && item.paid !== 'yes') && 
-    (item.expired !== 'true' && item.expired !== 'yes')
-  ).length || 0;
+  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.no_of_bets, 0) || 0;
+  const totalAmountStaked = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + (item.amount_staked || 0), 0) || 0;
+  const totalWinningAmount = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + (item.winning_amount || 0), 0) || 0;
+  const winningTickets = report?.items.filter((item: LiveGameSalesItem) => item.win_lose?.toLowerCase() === 'win').length || 0;
+  const pendingTickets = report?.items.filter((item: LiveGameSalesItem) => item.win_lose?.toLowerCase() === 'pending').length || 0;
 
-  // Group tickets by draw ID for accounting
-  const ticketsByDraw: TicketsByDraw = report?.items.reduce((acc: TicketsByDraw, item: LiveGameSalesItem) => {
-    const drawId = item.draw_id.toString();
-    if (!acc[drawId]) {
-      acc[drawId] = {
-        draw_id: drawId,
+  // Group tickets by retailer for accounting (since we don't have draw_id in new structure)
+  const ticketsByRetailer: { [key: string]: RetailerSummary } = report?.items.reduce((acc: { [key: string]: RetailerSummary }, item: LiveGameSalesItem) => {
+    const retailerId = item.retailer;
+    if (!acc[retailerId]) {
+      acc[retailerId] = {
+        retailer: retailerId,
         tickets: [],
         total_bets: 0,
-        paid_count: 0,
-        expired_count: 0,
+        total_staked: 0,
+        total_winnings: 0,
+        win_count: 0,
+        lose_count: 0,
         pending_count: 0,
       };
     }
-    acc[drawId].tickets.push(item);
-    acc[drawId].total_bets += item.bet_count;
+    acc[retailerId].tickets.push(item);
+    acc[retailerId].total_bets += item.no_of_bets;
+    acc[retailerId].total_staked += (item.amount_staked || 0);
+    acc[retailerId].total_winnings += (item.winning_amount || 0);
     
-    if (item.paid === 'true' || item.paid === 'yes') {
-      acc[drawId].paid_count++;
-    } else if (item.expired === 'true' || item.expired === 'yes') {
-      acc[drawId].expired_count++;
+    if (item.win_lose?.toLowerCase() === 'win') {
+      acc[retailerId].win_count++;
+    } else if (item.win_lose?.toLowerCase() === 'lose') {
+      acc[retailerId].lose_count++;
     } else {
-      acc[drawId].pending_count++;
+      acc[retailerId].pending_count++;
     }
     
     return acc;
   }, {}) || {};
 
-  const drawSummaries: DrawSummary[] = Object.values(ticketsByDraw);
+  const retailerSummaries = Object.values(ticketsByRetailer);
 
   // Pagination
   const totalPages = Math.ceil(totalTickets / itemsPerPage);
@@ -274,7 +273,7 @@ export default function DetailedDrawAccountingPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Selected Template</div>
           <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
@@ -306,49 +305,69 @@ export default function DetailedDrawAccountingPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Paid Tickets</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {paidTickets.toLocaleString()}
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Staked</div>
+          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+            ₵{totalAmountStaked.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending/Expired</div>
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Winnings</div>
+          <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
+            ₵{totalWinningAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Winning Tickets</div>
+          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+            {winningTickets.toLocaleString()}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Tickets</div>
           <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-            {(pendingTickets + expiredTickets).toLocaleString()}
+            {pendingTickets.toLocaleString()}
           </div>
         </div>
       </div>
 
-      {/* Draw Summary Cards */}
-      {drawSummaries.length > 0 && (
+      {/* Retailer Summary Cards */}
+      {retailerSummaries.length > 0 && (
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Draw Summary</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Retailer Summary</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {drawSummaries.map((draw: DrawSummary) => (
-              <div key={draw.draw_id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+            {retailerSummaries.map((retailer: RetailerSummary) => (
+              <div key={retailer.retailer} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                 <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">
-                  Draw ID: {draw.draw_id}
+                  Retailer: {retailer.retailer}
                 </div>
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between">
                     <span className="text-gray-500 dark:text-gray-400">Total Tickets:</span>
-                    <span className="text-gray-900 dark:text-white">{draw.tickets.length}</span>
+                    <span className="text-gray-900 dark:text-white">{retailer.tickets.length}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500 dark:text-gray-400">Total Bets:</span>
-                    <span className="text-gray-900 dark:text-white">{draw.total_bets}</span>
+                    <span className="text-gray-900 dark:text-white">{retailer.total_bets}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-green-600 dark:text-green-400">Paid:</span>
-                    <span className="text-green-600 dark:text-green-400">{draw.paid_count}</span>
+                    <span className="text-purple-600 dark:text-purple-400">Total Staked:</span>
+                    <span className="text-purple-600 dark:text-purple-400">₵{retailer.total_staked.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-red-600 dark:text-red-400">Expired:</span>
-                    <span className="text-red-600 dark:text-red-400">{draw.expired_count}</span>
+                    <span className="text-orange-600 dark:text-orange-400">Total Winnings:</span>
+                    <span className="text-orange-600 dark:text-orange-400">₵{retailer.total_winnings.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-green-600 dark:text-green-400">Winners:</span>
+                    <span className="text-green-600 dark:text-green-400">{retailer.win_count}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-red-600 dark:text-red-400">Losers:</span>
+                    <span className="text-red-600 dark:text-red-400">{retailer.lose_count}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-yellow-600 dark:text-yellow-400">Pending:</span>
-                    <span className="text-yellow-600 dark:text-yellow-400">{draw.pending_count}</span>
+                    <span className="text-yellow-600 dark:text-yellow-400">{retailer.pending_count}</span>
                   </div>
                 </div>
               </div>
@@ -399,22 +418,28 @@ export default function DetailedDrawAccountingPage() {
               <thead className="bg-gray-50 dark:bg-gray-900">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Ticket Info
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Draw ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Bet Details
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Retailer/LMC
+                    Ticket ID
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Sales Channel
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Sales Time
+                    Stakes & Numbers
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Game Type
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Retailer
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Bet Details
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Amount Staked
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Winning Details
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Status
@@ -423,37 +448,10 @@ export default function DetailedDrawAccountingPage() {
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((ticket: LiveGameSalesItem) => (
-                  <tr key={`${ticket.ticket_id}-${ticket.draw_id}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <tr key={`${ticket.ticket_public_id}-${ticket.serial_no}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        #{ticket.ticket_number}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        ID: {ticket.ticket_id}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Serial: {ticket.serial_number}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-mono text-gray-900 dark:text-white">
-                        {ticket.draw_id}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {ticket.bet_count} bet(s)
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Numbers: {ticket.staked_numbers}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {ticket.retailer_number}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        LMC: {ticket.lmc_public_id}
+                      <div className="text-sm font-mono text-blue-600 dark:text-blue-400">
+                        {ticket.ticket_public_id}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -461,12 +459,59 @@ export default function DetailedDrawAccountingPage() {
                         {ticket.sales_channel}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {formatDateTime(ticket.sales_time)}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        Stakes: {ticket.stakes_per_line}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Numbers: {ticket.staked_no}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={getStatusBadge(ticket.paid, ticket.expired)}>
-                        {getStatusText(ticket.paid, ticket.expired)}
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                        {ticket.game_type}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {ticket.retailer}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        Bets: {ticket.no_of_bets}
+                      </div>
+                      {/* <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Cumulative: {ticket.no_of_bets_cumulative}
+                      </div> */}
+                      {ticket.winning_no && (
+                        <div className="text-xs text-green-600 dark:text-green-400">
+                          Winning: {ticket.winning_no}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        ₵{(ticket.amount_staked || 0).toFixed(2)}
+                      </div>
+                      {/* <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Cumulative: ₵{(ticket.amount_staked_cumulative || 0).toFixed(2)}
+                      </div> */}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        Amount: ₵{(ticket.winning_amount || 0).toFixed(2)}
+                      </div>
+                      {/* <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Cumulative: ₵{(ticket.winning_amount_cumulative || 0).toFixed(2)}
+                      </div> */}
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Win Bets: {ticket.win_bets_cumulative}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={getWinLoseStatusBadge(ticket.win_lose)}>
+                        {ticket.win_lose || 'Unknown'}
                       </span>
                     </td>
                   </tr>

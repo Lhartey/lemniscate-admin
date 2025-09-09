@@ -323,19 +323,22 @@ export interface BannedTicketsReport {
 }
 
 export interface LiveGameSalesItem {
-  game_id: number;
-  draw_id: number;
-  ticket_id: number;
-  bet_count: number;
-  staked_numbers: string;
-  retailer_number: string;
-  lmc_public_id: string;
-  serial_number: string;
+  serial_no: number;
+  ticket_public_id: string;
   sales_channel: string;
-  sales_time: string;
-  ticket_number: number;
-  paid: string;
-  expired: string;
+  stakes_per_line: string;
+  game_type: string;
+  staked_no: string;
+  retailer: string;
+  winning_no: string | null;
+  no_of_bets: number;
+  no_of_bets_cumulative: number;
+  amount_staked: number | null;
+  amount_staked_cumulative: number | null;
+  win_lose: string | null;
+  win_bets_cumulative: number;
+  winning_amount: number | null;
+  winning_amount_cumulative: number | null;
 }
 
 export interface LiveGameSalesReport {
@@ -439,6 +442,15 @@ export interface SingleRetailerSalesReport {
   total_commission_generated: number;
   retailer_user_id: number;
   full_name: string;
+}
+
+export interface GameStatistics {
+  game_id: number;
+  game_name: string;
+  total_tickets_sold: number;
+  total_stake_amount: number;
+  total_winning_amount: number;
+  payout_percentage: number;
 }
 
 // Common API Params Types
@@ -908,6 +920,12 @@ export const reportsAPI = {
     const response: AxiosResponse<Draw[]> = await apiClient.get('/admin/reports/draws-by-closing-date', {
       params,
     });
+    return response.data;
+  },
+
+  // Get game statistics
+  getGameStatistics: async (gameId: number): Promise<GameStatistics> => {
+    const response: AxiosResponse<GameStatistics> = await apiClient.get(`/admin/reports/games/${gameId}/statistics`);
     return response.data;
   },
 };
