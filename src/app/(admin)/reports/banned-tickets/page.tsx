@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, BannedTicketsReport, BannedTicketItem, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function BannedTicketsPage() {
   const [report, setReport] = useState<BannedTicketsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -56,6 +59,67 @@ export default function BannedTicketsPage() {
     return new Date(dateString).toLocaleString();
   };
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report?.items.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Banned Tickets Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Ticket ID', key: 'id', width: 15 },
+        { header: 'User ID', key: 'user_id', width: 15 },
+        { header: 'Stake Amount', key: 'total_stake_amount', width: 15 },
+        { header: 'Ban Reason', key: 'ban_reason', width: 40 },
+        { header: 'Status', key: 'status', width: 15 },
+        { header: 'Created Date', key: 'created_at', width: 20 }
+      ];
+
+      const data = report.items.map(ticket => ({
+        ...ticket,
+        total_stake_amount: formatCurrency(ticket.total_stake_amount),
+        created_at: formatDateTime(ticket.created_at)
+      }));
+
+      // Add totals row
+      const totalsRow = {
+        id: 'TOTALS' as const,
+        user_id: '',
+        total_stake_amount: formatCurrency(totalStakeAmount),
+        ban_reason: `Total Banned Tickets: ${totalBannedTickets}`,
+        status: '',
+        created_at: ''
+      };
+      
+      (data as Record<string, unknown>[]).push(totalsRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `banned-tickets-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `banned-tickets-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
     switch (status.toLowerCase()) {
@@ -92,6 +156,12 @@ export default function BannedTicketsPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Monitor banned tickets and associated stake amounts
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

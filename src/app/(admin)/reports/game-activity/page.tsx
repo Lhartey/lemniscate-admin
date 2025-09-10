@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, GameActivityReport, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function GameActivityReportPage() {
   const [gameActivity, setGameActivity] = useState<GameActivityReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -51,6 +54,70 @@ export default function GameActivityReportPage() {
 
   const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!gameActivity.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Game Activity Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Game Name', key: 'game_name', width: 20 },
+        { header: 'Game ID', key: 'game_id', width: 15 },
+        { header: 'Status', key: 'status', width: 15 },
+        { header: 'Tickets Sold', key: 'total_tickets_sold', width: 15 },
+        { header: 'Total Stakes', key: 'total_stake_amount', width: 15 },
+        { header: 'Total Draws', key: 'total_draws', width: 15 },
+        { header: 'Winnings Paid', key: 'total_winnings_paid', width: 15 }
+      ];
+
+      const data = gameActivity.map(game => ({
+        ...game,
+        status: game.is_active ? 'Active' : 'Inactive',
+        total_stake_amount: formatCurrency(game.total_stake_amount),
+        total_winnings_paid: formatCurrency(game.total_winnings_paid)
+      }));
+
+      // Add totals row
+      const totalsRow = {
+        game_name: 'TOTALS',
+        game_id: 'SUMMARY' as const,
+        status: '',
+        total_tickets_sold: totals.tickets,
+        total_stake_amount: formatCurrency(totals.stakes),
+        total_draws: totals.draws,
+        total_winnings_paid: formatCurrency(totals.winnings)
+      };
+      
+      (data as Record<string, unknown>[]).push(totalsRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `game-activity-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `game-activity-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Calculate totals
   const totals = gameActivity.reduce(
     (acc, game) => ({
@@ -91,6 +158,12 @@ export default function GameActivityReportPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Sales performance and activity across all games
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

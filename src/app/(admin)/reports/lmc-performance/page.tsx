@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LMCPerformanceReport, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function LMCPerformanceReportPage() {
   const [lmcPerformance, setLMCPerformance] = useState<LMCPerformanceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
   const [dateRange, setDateRange] = useState({
@@ -56,6 +59,67 @@ export default function LMCPerformanceReportPage() {
 
   const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!lmcPerformance?.items.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'LMC Performance Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'LMC Email', key: 'lmc_email', width: 30 },
+        { header: 'LMC ID', key: 'lmc_id', width: 15 },
+        { header: 'User ID', key: 'lmc_user_id', width: 15 },
+        { header: 'Assigned Retailers', key: 'total_assigned_retailers', width: 15 },
+        { header: 'Total Sales', key: 'total_retailer_sales', width: 20 },
+        { header: 'Commission Paid', key: 'total_commission_paid', width: 20 }
+      ];
+
+      const data = lmcPerformance.items.map(lmc => ({
+        ...lmc,
+        total_retailer_sales: formatCurrency(lmc.total_retailer_sales),
+        total_commission_paid: formatCurrency(lmc.total_commission_paid)
+      }));
+
+      // Add totals row
+      const totalsRow = {
+        lmc_email: 'TOTALS',
+        lmc_id: 'SUMMARY' as const,
+        lmc_user_id: 'SUMMARY' as const,
+        total_assigned_retailers: totals.retailers,
+        total_retailer_sales: formatCurrency(totals.sales),
+        total_commission_paid: formatCurrency(totals.commission)
+      };
+      
+      (data as Record<string, unknown>[]).push(totalsRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `lmc-performance-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `lmc-performance-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const totalPages = lmcPerformance ? Math.ceil(lmcPerformance.total / pageSize) : 0;
 
   // Calculate totals for current page
@@ -97,6 +161,12 @@ export default function LMCPerformanceReportPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Performance metrics for Licensed Management Companies
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

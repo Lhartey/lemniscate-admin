@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, PayoutReconciliationReport, PayoutDetail, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function PayoutReconciliationPage() {
   const [report, setReport] = useState<PayoutReconciliationReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -56,6 +59,69 @@ export default function PayoutReconciliationPage() {
     return new Date(dateString).toLocaleString();
   };
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report?.details.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Payout Reconciliation Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Ticket ID', key: 'ticket_id', width: 15 },
+        { header: 'Game', key: 'game_name', width: 20 },
+        { header: 'Draw', key: 'draw_identifier', width: 15 },
+        { header: 'Retailer', key: 'retailer_public_id', width: 20 },
+        { header: 'Winning Amount', key: 'winning_amount', width: 15 },
+        { header: 'Payout Method', key: 'payout_method', width: 15 },
+        { header: 'Paid At', key: 'paid_at', width: 20 }
+      ];
+
+      const data = report.details.map(payout => ({
+        ...payout,
+        winning_amount: formatCurrency(payout.winning_amount),
+        paid_at: payout.paid_at ? formatDateTime(payout.paid_at) : 'Not paid'
+      }));
+
+      // Add summary row
+      const summaryRow = {
+        ticket_id: 'SUMMARY' as const,
+        game_name: '',
+        draw_identifier: '',
+        retailer_public_id: '',
+        winning_amount: formatCurrency(report.summary.total_payouts_amount),
+        payout_method: `Total Payouts: ${report.summary.total_payouts_count}`,
+        paid_at: `Paid: ${paidPayouts}`
+      };
+      
+      (data as Record<string, unknown>[]).push(summaryRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `payout-reconciliation-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `payout-reconciliation-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Calculate summary stats
   const paidPayouts = report?.details.filter((item: PayoutDetail) => item.paid_at).length || 0;
 
@@ -77,6 +143,12 @@ export default function PayoutReconciliationPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Track and reconcile payout transactions and winning amounts
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

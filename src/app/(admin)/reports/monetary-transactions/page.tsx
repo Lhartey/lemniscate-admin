@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, MonetaryTransactionsReport, MonetaryTransactionItem, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function MonetaryTransactionsPage() {
   const [report, setReport] = useState<MonetaryTransactionsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -54,6 +57,71 @@ export default function MonetaryTransactionsPage() {
   const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
   const formatDateTime = (dateString: string) => {
     return new Date(dateString).toLocaleString();
+  };
+
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report?.items.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Monetary Transactions Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Transaction ID', key: 'transaction_id', width: 20 },
+        { header: 'User ID', key: 'user_public_id', width: 20 },
+        { header: 'User Email', key: 'user_email', width: 30 },
+        { header: 'Type', key: 'transaction_type', width: 15 },
+        { header: 'Amount', key: 'amount', width: 15 },
+        { header: 'Description', key: 'description', width: 40 },
+        { header: 'Status', key: 'status', width: 15 },
+        { header: 'Timestamp', key: 'timestamp', width: 20 }
+      ];
+
+      const data = report.items.map(transaction => ({
+        ...transaction,
+        amount: formatCurrency(transaction.amount),
+        timestamp: formatDateTime(transaction.timestamp)
+      }));
+
+      // Add summary row
+      const summaryRow = {
+        transaction_id: 'SUMMARY' as const,
+        user_public_id: '',
+        user_email: '',
+        transaction_type: '',
+        amount: '',
+        description: `Total Transactions: ${totalTransactions}`,
+        status: `Completed: ${completedTransactions}`,
+        timestamp: `Credit Transactions: ${creditTransactions}`
+      };
+      
+      (data as Record<string, unknown>[]).push(summaryRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `monetary-transactions-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `monetary-transactions-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const getTransactionTypeBadge = (type: string) => {
@@ -115,6 +183,12 @@ export default function MonetaryTransactionsPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Monitor all financial transactions across the platform
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

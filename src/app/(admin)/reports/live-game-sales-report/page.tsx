@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI } from '@/lib/api';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
@@ -19,7 +19,7 @@ export default function LiveGameSalesReportPage() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
-  const fetchActiveGames = async () => {
+  const fetchActiveGames = useCallback(async () => {
     try {
       setLoadingGames(true);
       const activeGames = await gameAPI.listGames({ is_active: true });
@@ -32,7 +32,7 @@ export default function LiveGameSalesReportPage() {
     } finally {
       setLoadingGames(false);
     }
-  };
+  }, [selectedGameId]);
 
 
   const fetchLiveGameSales = useCallback(async () => {
@@ -76,7 +76,7 @@ export default function LiveGameSalesReportPage() {
 
   useEffect(() => {
     fetchActiveGames();
-  }, [fetchActiveGames]);
+  }, []);
 
   useEffect(() => {
     if (selectedGameId) {
@@ -84,7 +84,7 @@ export default function LiveGameSalesReportPage() {
     }
   }, [selectedGameId, currentPage, fetchLiveGameSales]);
 
-  const getSalesChannelBadge = (channel: string) => {
+  const getSalesChannelBadge = useCallback((channel: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
     switch (channel.toLowerCase()) {
       case 'online':
@@ -98,18 +98,37 @@ export default function LiveGameSalesReportPage() {
       default:
         return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
     }
-  };
+  }, []);
 
 
-  // Calculate real-time metrics
-  const totalSales = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
-  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
-  // Calculate recent sales (last 30 minutes)
-  const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-  const recentSales = report?.items.filter((item: LiveGameSalesItem) => 
-    new Date(item.sales_time) > thirtyMinutesAgo
-  ).length || 0;
+  // Calculate real-time metrics (memoized to prevent flickering)
+  const metrics = useMemo(() => {
+    if (!report?.items) {
+      return {
+        totalSales: 0,
+        totalBets: 0,
+        uniqueRetailers: 0,
+        recentSales: 0
+      };
+    }
+
+    const totalSales = report.total || 0;
+    const totalBets = report.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0);
+    const uniqueRetailers = new Set(report.items.map((item: LiveGameSalesItem) => item.retailer_number)).size;
+    
+    // Calculate recent sales (last 30 minutes)
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+    const recentSales = report.items.filter((item: LiveGameSalesItem) => 
+      new Date(item.sales_time) > thirtyMinutesAgo
+    ).length;
+
+    return {
+      totalSales,
+      totalBets,
+      uniqueRetailers,
+      recentSales
+    };
+  }, [report]);
 
   // Handle exports
   const handleExport = async (type: 'excel' | 'pdf') => {
@@ -163,7 +182,7 @@ export default function LiveGameSalesReportPage() {
   };
 
   // Pagination
-  const totalPages = Math.ceil(totalSales / itemsPerPage);
+  const totalPages = Math.ceil(metrics.totalSales / itemsPerPage);
 
   return (
     <div className="space-y-6">
@@ -267,7 +286,7 @@ export default function LiveGameSalesReportPage() {
           <div className="flex items-end">
             <div className="text-sm text-gray-600 dark:text-gray-400">
               <div className="font-medium">Last updated:</div>
-              <div>{new Date().toLocaleTimeString()}</div>
+              <div>{lastUpdateTime ? lastUpdateTime.toLocaleTimeString() : 'Never'}</div>
             </div>
           </div>
         </div>
@@ -278,28 +297,28 @@ export default function LiveGameSalesReportPage() {
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Sales Today</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {totalSales.toLocaleString()}
+            {metrics.totalSales.toLocaleString()}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">tickets sold</div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {totalBets.toLocaleString()}
+            {metrics.totalBets.toLocaleString()}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">individual bets</div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Active Retailers</div>
           <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
-            {uniqueRetailers.toLocaleString()}
+            {metrics.uniqueRetailers.toLocaleString()}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">selling tickets</div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Recent Sales</div>
           <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
-            {recentSales.toLocaleString()}
+            {metrics.recentSales.toLocaleString()}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">last 30 minutes</div>
         </div>
@@ -472,7 +491,7 @@ export default function LiveGameSalesReportPage() {
         {totalPages > 1 && (
           <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
             <div className="text-sm text-gray-700 dark:text-gray-300">
-              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, totalSales)} of {totalSales} results
+              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, metrics.totalSales)} of {metrics.totalSales} results
             </div>
             <div className="flex space-x-2">
               <button

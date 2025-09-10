@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, CashTopupsReport, CashTopupItem, handleAPIError } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function CashTopUpsPage() {
   const [report, setReport] = useState<CashTopupsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -56,6 +59,69 @@ export default function CashTopUpsPage() {
     return new Date(dateString).toLocaleString();
   };
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report?.items.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Cash Top-ups Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Transaction ID', key: 'transaction_id', width: 20 },
+        { header: 'Recipient ID', key: 'recipient_public_id', width: 20 },
+        { header: 'Recipient Email', key: 'recipient_email', width: 30 },
+        { header: 'Amount', key: 'amount', width: 15 },
+        { header: 'Description', key: 'description', width: 30 },
+        { header: 'Admin Email', key: 'admin_email', width: 30 },
+        { header: 'Timestamp', key: 'timestamp', width: 20 }
+      ];
+
+      const data = report.items.map(topup => ({
+        ...topup,
+        amount: formatCurrency(topup.amount),
+        timestamp: formatDateTime(topup.timestamp)
+      }));
+
+      // Add summary row
+      const summaryRow = {
+        transaction_id: 'SUMMARY' as const,
+        recipient_public_id: '',
+        recipient_email: '',
+        amount: formatCurrency(totalAmount),
+        description: `Total Top-ups: ${totalTopUps}`,
+        admin_email: '',
+        timestamp: ''
+      };
+      
+      (data as Record<string, unknown>[]).push(summaryRow);
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `cash-topups-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `cash-topups-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Calculate summary stats
   const totalTopUps = report?.total || 0;
   const totalAmount = report?.items.reduce((sum: number, item: CashTopupItem) => sum + item.amount, 0) || 0;
@@ -78,6 +144,12 @@ export default function CashTopUpsPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Monitor cash top-up transactions and balances
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

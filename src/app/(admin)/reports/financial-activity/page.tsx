@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, handleAPIError } from '@/lib/api';
 import type { FinancialActivityReport } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function FinancialActivityPage() {
   const [report, setReport] = useState<FinancialActivityReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
   const [dateRange, setDateRange] = useState({
     start_date: '',
     end_date: '',
@@ -52,6 +55,93 @@ export default function FinancialActivityPage() {
 
   const formatCurrency = (amount: number) => `₵${amount.toFixed(2)}`;
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report?.items.length) return;
+
+    setIsExporting(true);
+    try {
+      const title = 'Financial Activity Report';
+      const subtitle = `Generated on ${new Date().toLocaleString()}${dateRange.start_date ? `\nPeriod: ${dateRange.start_date} to ${dateRange.end_date}` : ''}`;
+
+      const columns = [
+        { header: 'Role', key: 'role', width: 15 },
+        { header: 'Admin Top-ups', key: 'admin_topups', width: 15 },
+        { header: 'MoMo Deposits', key: 'momo_deposits', width: 15 },
+        { header: 'LMC Top-ups', key: 'lmc_topups', width: 15 },
+        { header: 'P2P Transfers', key: 'p2p_transfers', width: 15 },
+        { header: 'Winnings Reloaded', key: 'winnings_reloaded', width: 15 },
+        { header: 'Total Winnings', key: 'total_winnings', width: 15 },
+        { header: 'Commissions Paid', key: 'total_commissions_paid', width: 15 },
+        { header: 'Total Intake', key: 'total_intake_amount', width: 15 }
+      ];
+
+      const data = report.items.map(activity => {
+        const totalIntakeForRole = Object.values(activity.total_intake).reduce((sum, val) => sum + val, 0);
+        return {
+          role: activity.role.replace('_', ' '),
+          admin_topups: formatCurrency(activity.total_intake.admin_topups),
+          momo_deposits: formatCurrency(activity.total_intake.momo_deposits),
+          lmc_topups: formatCurrency(activity.total_intake.lmc_topups),
+          p2p_transfers: formatCurrency(activity.total_intake.p2p_transfers),
+          winnings_reloaded: formatCurrency(activity.total_intake.winnings_reloaded),
+          total_winnings: formatCurrency(activity.total_winnings),
+          total_commissions_paid: formatCurrency(activity.total_commissions_paid),
+          total_intake_amount: formatCurrency(totalIntakeForRole)
+        };
+      });
+
+      // Add totals row
+      data.push({
+        role: 'TOTALS',
+        admin_topups: formatCurrency(report.items.reduce((sum, item) => sum + item.total_intake.admin_topups, 0)),
+        momo_deposits: formatCurrency(report.items.reduce((sum, item) => sum + item.total_intake.momo_deposits, 0)),
+        lmc_topups: formatCurrency(report.items.reduce((sum, item) => sum + item.total_intake.lmc_topups, 0)),
+        p2p_transfers: formatCurrency(report.items.reduce((sum, item) => sum + item.total_intake.p2p_transfers, 0)),
+        winnings_reloaded: formatCurrency(report.items.reduce((sum, item) => sum + item.total_intake.winnings_reloaded, 0)),
+        total_winnings: formatCurrency(totalWinnings),
+        total_commissions_paid: formatCurrency(totalCommissions),
+        total_intake_amount: formatCurrency(totalIntake)
+      });
+
+      // Add summary row
+      data.push({
+        role: 'NET FLOW',
+        admin_topups: '',
+        momo_deposits: '',
+        lmc_topups: '',
+        p2p_transfers: '',
+        winnings_reloaded: '',
+        total_winnings: '',
+        total_commissions_paid: '',
+        total_intake_amount: formatCurrency(netFlow)
+      });
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `financial-activity-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `financial-activity-report-${Date.now()}`,
+          columns,
+          data: data as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Calculate totals from report items with new structure
   const totalIntake = report?.items.reduce((sum, item) => {
     const itemIntake = Object.values(item.total_intake).reduce((intakeSum, val) => intakeSum + val, 0);
@@ -80,6 +170,12 @@ export default function FinancialActivityPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Track financial activities including intake sources, winnings, and commissions by user role
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 

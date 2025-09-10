@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI, GameTemplate, templateAPI } from '@/lib/api';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 interface RetailerSummary {
   retailer: string;
@@ -26,6 +28,7 @@ export default function DetailedDrawAccountingPage() {
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
+  const [isExporting, setIsExporting] = useState(false);
 
   const fetchTemplates = async () => {
     try {
@@ -174,6 +177,115 @@ export default function DetailedDrawAccountingPage() {
 
   const retailerSummaries = Object.values(ticketsByRetailer);
 
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report || !selectedGameId) return;
+
+    const selectedGame = games.find(g => g.id === selectedGameId);
+    if (!selectedGame) return;
+
+    setIsExporting(true);
+    try {
+      const title = `Detailed Draw Accounting Report - ${selectedGame.name}`;
+      const subtitle = `Generated on ${new Date().toLocaleString()}`;
+
+      // Prepare ticket data
+      const ticketData = report.items.map(ticket => ({
+        ticket_number: ticket.ticket_number,
+        serial_number: ticket.serial_number,
+        draw_id: ticket.draw_id,
+        bet_count: ticket.bet_count,
+        staked_numbers: ticket.staked_numbers,
+        retailer_number: ticket.retailer_number,
+        lmc_public_id: ticket.lmc_public_id || 'N/A',
+        sales_channel: ticket.sales_channel,
+        sales_time: new Date(ticket.sales_time).toLocaleString(),
+        payment_status: ticket.paid,
+        status: ticket.expired === 'No' ? 'Active' : 'Expired'
+      }));
+
+      // Prepare retailer summary data
+      const summaryData = retailerSummaries.map(summary => ({
+        retailer: summary.retailer,
+        total_tickets: summary.tickets.length,
+        total_bets: summary.total_bets,
+        paid_tickets: summary.paid_count,
+        unpaid_tickets: summary.unpaid_count,
+        active_tickets: summary.active_count,
+        expired_tickets: summary.expired_count
+      }));
+
+      const ticketColumns = [
+        { header: 'Ticket #', key: 'ticket_number', width: 15 },
+        { header: 'Serial Number', key: 'serial_number', width: 20 },
+        { header: 'Draw ID', key: 'draw_id', width: 15 },
+        { header: 'Bets', key: 'bet_count', width: 10 },
+        { header: 'Numbers', key: 'staked_numbers', width: 20 },
+        { header: 'Retailer', key: 'retailer_number', width: 20 },
+        { header: 'LMC', key: 'lmc_public_id', width: 20 },
+        { header: 'Channel', key: 'sales_channel', width: 15 },
+        { header: 'Sales Time', key: 'sales_time', width: 20 },
+        { header: 'Payment Status', key: 'payment_status', width: 15 },
+        { header: 'Status', key: 'status', width: 15 }
+      ];
+
+      const summaryColumns = [
+        { header: 'Retailer', key: 'retailer', width: 20 },
+        { header: 'Total Tickets', key: 'total_tickets', width: 15 },
+        { header: 'Total Bets', key: 'total_bets', width: 15 },
+        { header: 'Paid Tickets', key: 'paid_tickets', width: 15 },
+        { header: 'Unpaid Tickets', key: 'unpaid_tickets', width: 15 },
+        { header: 'Active Tickets', key: 'active_tickets', width: 15 },
+        { header: 'Expired Tickets', key: 'expired_tickets', width: 15 }
+      ];
+
+      if (type === 'excel') {
+        // Export tickets sheet
+        exportToExcel({
+          filename: `detailed-draw-accounting-tickets-${selectedGame.name}-${Date.now()}`,
+          sheetName: 'Tickets',
+          columns: ticketColumns,
+          data: ticketData as unknown as Record<string, unknown>[],
+          title,
+          subtitle: `${subtitle}\nTickets Report`
+        });
+
+        // Export summary sheet
+        exportToExcel({
+          filename: `detailed-draw-accounting-summary-${selectedGame.name}-${Date.now()}`,
+          sheetName: 'Retailer Summary',
+          columns: summaryColumns,
+          data: summaryData as unknown as Record<string, unknown>[],
+          title,
+          subtitle: `${subtitle}\nRetailer Summary Report`
+        });
+      } else {
+        // Export tickets PDF
+        exportToPDF({
+          filename: `detailed-draw-accounting-tickets-${selectedGame.name}-${Date.now()}`,
+          columns: ticketColumns,
+          data: ticketData as unknown as Record<string, unknown>[],
+          title,
+          subtitle: `${subtitle}\nTickets Report`
+        });
+
+        // Export summary PDF
+        exportToPDF({
+          filename: `detailed-draw-accounting-summary-${selectedGame.name}-${Date.now()}`,
+          columns: summaryColumns,
+          data: summaryData as unknown as Record<string, unknown>[],
+          title,
+          subtitle: `${subtitle}\nRetailer Summary Report`
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // Pagination
   const totalPages = Math.ceil(totalTickets / itemsPerPage);
 
@@ -195,6 +307,12 @@ export default function DetailedDrawAccountingPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Comprehensive accounting and audit trail for draw-specific ticket sales and payouts
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 flex items-center space-x-3">
+          <ExportButtons
+            onExport={handleExport}
+            isExporting={isExporting}
+          />
         </div>
       </div>
 
