@@ -344,6 +344,37 @@ export interface LiveGameSalesReport {
   items: LiveGameSalesItem[];
 }
 
+// Detailed Draw Accounting Report Types
+export interface DetailedDrawAccountingItem {
+  serial_no: number;
+  ticket_public_id: string;
+  sales_channel: string;
+  stakes_per_line: string;
+  game_type: string;
+  staked_no: string;
+  retailer: string;
+  winning_no: string | null;
+  no_of_bets: number;
+  no_of_bets_cumulative: number;
+  amount_staked: number;
+  amount_staked_cumulative: number;
+  win_lose: string;
+  win_bets_cumulative: number;
+  winning_amount: number;
+  winning_amount_cumulative: number;
+}
+
+export interface DetailedDrawAccountingReport {
+  total: number;
+  items: DetailedDrawAccountingItem[];
+}
+
+export interface DetailedDrawAccountingParams extends PaginationParams {
+  game_id?: number | null;
+  closing_date?: string;
+  export_csv?: boolean;
+}
+
 export interface PayoutDetail {
   ticket_id: number;
   winning_amount: number;
@@ -858,6 +889,13 @@ export const reportsAPI = {
 
   getLiveGameSales: async (gameId: number, params?: PaginationParams): Promise<LiveGameSalesReport> => {
     const response: AxiosResponse<LiveGameSalesReport> = await apiClient.get(`/admin/reports/live-game-sales/${gameId}`, {
+      params,
+    });
+    return response.data;
+  },
+
+  getDetailedDrawAccounting: async (params: DetailedDrawAccountingParams): Promise<DetailedDrawAccountingReport> => {
+    const response: AxiosResponse<DetailedDrawAccountingReport> = await apiClient.get('/admin/reports/detailed-draw-accounting', {
       params,
     });
     return response.data;
