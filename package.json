@@ -24,6 +24,8 @@
     "axios": "^1.11.0",
     "flatpickr": "^4.6.13",
     "js-cookie": "^3.0.5",
+    "jspdf": "^3.0.2",
+    "jspdf-autotable": "^5.0.2",
     "next": "15.2.3",
     "react": "^19.0.0",
     "react-apexcharts": "^1.7.0",
@@ -33,7 +35,8 @@
     "react-dropzone": "^14.3.5",
     "react-hot-toast": "^2.6.0",
     "swiper": "^11.2.0",
-    "tailwind-merge": "^2.6.0"
+    "tailwind-merge": "^2.6.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

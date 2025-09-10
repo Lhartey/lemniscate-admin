@@ -323,22 +323,19 @@ export interface BannedTicketsReport {
 }
 
 export interface LiveGameSalesItem {
-  serial_no: number;
-  ticket_public_id: string;
+  game_id: number;
+  draw_id: string;
+  ticket_id: number;
+  bet_count: number;
+  staked_numbers: string;
+  retailer_number: string;
+  lmc_public_id: string | null;
+  serial_number: string;
   sales_channel: string;
-  stakes_per_line: string;
-  game_type: string;
-  staked_no: string;
-  retailer: string;
-  winning_no: string | null;
-  no_of_bets: number;
-  no_of_bets_cumulative: number;
-  amount_staked: number | null;
-  amount_staked_cumulative: number | null;
-  win_lose: string | null;
-  win_bets_cumulative: number;
-  winning_amount: number | null;
-  winning_amount_cumulative: number | null;
+  sales_time: string;
+  ticket_number: number;
+  paid: string;
+  expired: string;
 }
 
 export interface LiveGameSalesReport {

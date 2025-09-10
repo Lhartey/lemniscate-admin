@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI } from '@/lib/api';
+import { useAutoRefresh } from '@/hooks/useAutoRefresh';
+import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
+import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function LiveGameSalesReportPage() {
   const [report, setReport] = useState<LiveGameSalesReport | null>(null);
@@ -14,7 +17,7 @@ export default function LiveGameSalesReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
   const [autoRefresh, setAutoRefresh] = useState(false);
-  const [refreshInterval, setRefreshInterval] = useState<NodeJS.Timeout | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const fetchActiveGames = async () => {
     try {
@@ -32,7 +35,7 @@ export default function LiveGameSalesReportPage() {
   };
 
 
-  const fetchLiveGameSales = async () => {
+  const fetchLiveGameSales = useCallback(async () => {
     if (!selectedGameId) return;
     
     try {
@@ -49,39 +52,37 @@ export default function LiveGameSalesReportPage() {
     } catch (error) {
       console.error('Error fetching live game sales:', error);
       setErrorMessage(handleAPIError(error));
+      throw error; // Re-throw for useAutoRefresh error handling
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedGameId, currentPage, itemsPerPage]);
+
+  // Setup auto-refresh with advanced features
+  const {
+    lastUpdateTime,
+    currentInterval,
+    errorCount,
+    isVisible,
+    refresh: triggerRefresh
+  } = useAutoRefresh(fetchLiveGameSales, {
+    enabled: autoRefresh && !!selectedGameId,
+    baseInterval: 30000, // 30 seconds
+    minInterval: 5000, // 5 seconds
+    maxInterval: 60000, // 1 minute
+    backoffFactor: 1.5,
+    maxRetries: 3
+  });
 
   useEffect(() => {
     fetchActiveGames();
-  }, []);
+  }, [fetchActiveGames]);
 
   useEffect(() => {
     if (selectedGameId) {
       fetchLiveGameSales();
     }
-  }, [selectedGameId, currentPage]);
-
-  // Auto-refresh functionality
-  useEffect(() => {
-    if (autoRefresh && selectedGameId) {
-      const interval = setInterval(() => {
-        fetchLiveGameSales();
-      }, 30000); // Refresh every 30 seconds
-      setRefreshInterval(interval);
-      
-      return () => {
-        if (interval) clearInterval(interval);
-      };
-    } else {
-      if (refreshInterval) {
-        clearInterval(refreshInterval);
-        setRefreshInterval(null);
-      }
-    }
-  }, [autoRefresh, selectedGameId]);
+  }, [selectedGameId, currentPage, fetchLiveGameSales]);
 
   const getSalesChannelBadge = (channel: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
@@ -89,6 +90,8 @@ export default function LiveGameSalesReportPage() {
       case 'online':
         return `${baseClasses} bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400`;
       case 'retail':
+        return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
+      case 'pos':
         return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
       case 'mobile':
         return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
@@ -100,10 +103,64 @@ export default function LiveGameSalesReportPage() {
 
   // Calculate real-time metrics
   const totalSales = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.no_of_bets, 0) || 0;
-  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer)).size || 0;
-  // Note: sales_time field not available in new API structure
-  const recentSales = 0;
+  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
+  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
+  // Calculate recent sales (last 30 minutes)
+  const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+  const recentSales = report?.items.filter((item: LiveGameSalesItem) => 
+    new Date(item.sales_time) > thirtyMinutesAgo
+  ).length || 0;
+
+  // Handle exports
+  const handleExport = async (type: 'excel' | 'pdf') => {
+    if (!report || !selectedGameId) return;
+
+    const selectedGame = games.find(g => g.id === selectedGameId);
+    if (!selectedGame) return;
+
+    setIsExporting(true);
+    try {
+      const title = `Live Game Sales Report - ${selectedGame.name}`;
+      const subtitle = `Generated on ${new Date().toLocaleString()}`;
+
+      const columns = [
+        { header: 'Ticket #', key: 'ticket_number', width: 15 },
+        { header: 'Serial Number', key: 'serial_number', width: 20 },
+        { header: 'Draw ID', key: 'draw_id', width: 15 },
+        { header: 'Bets', key: 'bet_count', width: 10 },
+        { header: 'Numbers', key: 'staked_numbers', width: 20 },
+        { header: 'Retailer', key: 'retailer_number', width: 20 },
+        { header: 'LMC', key: 'lmc_public_id', width: 20 },
+        { header: 'Channel', key: 'sales_channel', width: 15 },
+        { header: 'Sales Time', key: 'sales_time', width: 20 },
+        { header: 'Payment Status', key: 'paid', width: 15 },
+        { header: 'Status', key: 'expired', width: 15 }
+      ];
+
+      if (type === 'excel') {
+        exportToExcel({
+          filename: `live-game-sales-${selectedGame.name}-${Date.now()}`,
+          columns,
+          data: report.items as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      } else {
+        exportToPDF({
+          filename: `live-game-sales-${selectedGame.name}-${Date.now()}`,
+          columns,
+          data: report.items as unknown as Record<string, unknown>[],
+          title,
+          subtitle
+        });
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      setErrorMessage('Failed to export report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Pagination
   const totalPages = Math.ceil(totalSales / itemsPerPage);
@@ -134,25 +191,45 @@ export default function LiveGameSalesReportPage() {
           </p>
         </div>
         <div className="mt-4 sm:mt-0 flex items-center space-x-3">
-          <label className="flex items-center">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+          <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
+            <label className="flex items-center">
+              <input
+                type="checkbox"
+                checked={autoRefresh}
+                onChange={(e) => setAutoRefresh(e.target.checked)}
+                className="rounded border-gray-300 text-blue-600 shadow-sm focus:border-blue-300 focus:ring focus:ring-blue-200 focus:ring-opacity-50"
+              />
+              <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                Auto-refresh ({Math.round(currentInterval / 1000)}s)
+              </span>
+            </label>
+            {lastUpdateTime && (
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                Last updated: {lastUpdateTime.toLocaleTimeString()}
+              </div>
+            )}
+            {errorCount > 0 && (
+              <div className="text-sm text-red-500 dark:text-red-400">
+                Retrying... ({errorCount}/{3})
+              </div>
+            )}
+          </div>
+          <div className="flex space-x-2">
+            <button
+              onClick={triggerRefresh}
+              disabled={loading || !selectedGameId || !isVisible}
+              className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Refresh
+            </button>
+            <ExportButtons
+              onExport={handleExport}
+              isExporting={isExporting}
             />
-            <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Auto-refresh (30s)</span>
-          </label>
-          <button
-            onClick={fetchLiveGameSales}
-            disabled={loading || !selectedGameId}
-            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-          >
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            Refresh
-          </button>
+          </div>
         </div>
       </div>
 
@@ -295,34 +372,39 @@ export default function LiveGameSalesReportPage() {
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((sale: LiveGameSalesItem) => (
                   <tr 
-                    key={`${sale.ticket_public_id}-${sale.serial_no}`} 
+                    key={`${sale.ticket_id}-${sale.ticket_number}`} 
                     className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {sale.ticket_public_id}
+                        Ticket #{sale.ticket_number}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Serial: {sale.serial_no}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        N/A
+                        Serial: {sale.serial_number}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.no_of_bets} bet(s)
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Numbers: {sale.staked_no}
+                        {sale.draw_id}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.retailer}
+                        {sale.bet_count} bet(s)
                       </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Numbers: {sale.staked_numbers}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {sale.retailer_number}
+                      </div>
+                      {sale.lmc_public_id && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          LMC: {sale.lmc_public_id}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={getSalesChannelBadge(sale.sales_channel)}>
@@ -330,14 +412,30 @@ export default function LiveGameSalesReportPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        Time not available
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {new Date(sale.sales_time).toLocaleDateString()}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(sale.sales_time).toLocaleTimeString()}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
-                        {sale.win_lose || 'Pending'}
-                      </span>
+                      <div className="flex flex-col space-y-1">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          sale.paid === 'Yes' 
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+                            : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                        }`}>
+                          {sale.paid === 'Yes' ? 'Paid' : 'Unpaid'}
+                        </span>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          sale.expired === 'No' 
+                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+                        }`}>
+                          {sale.expired === 'No' ? 'Active' : 'Expired'}
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 ))}

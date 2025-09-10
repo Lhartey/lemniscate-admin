@@ -67,6 +67,8 @@ export default function LiveGameSalesPage() {
         return `${baseClasses} bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400`;
       case 'retail':
         return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
+      case 'pos':
+        return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
       case 'mobile':
         return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
       default:
@@ -76,8 +78,8 @@ export default function LiveGameSalesPage() {
 
   // Calculate summary stats
   const totalSales = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.no_of_bets, 0) || 0;
-  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer)).size || 0;
+  const totalBets = report?.items.reduce((sum: number, item: LiveGameSalesItem) => sum + item.bet_count, 0) || 0;
+  const uniqueRetailers = new Set(report?.items.map((item: LiveGameSalesItem) => item.retailer_number)).size || 0;
 
   return (
     <div className="space-y-6">
@@ -227,39 +229,47 @@ export default function LiveGameSalesPage() {
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((sale: LiveGameSalesItem) => (
-                  <tr key={`${sale.ticket_public_id}-${sale.serial_no}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <tr key={`${sale.ticket_id}-${sale.ticket_number}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {sale.ticket_public_id}
+                        Ticket #{sale.ticket_number}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Serial: {sale.serial_no}
+                        Serial: {sale.serial_number}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        Game Type: {sale.game_type}
+                        Game ID: {sale.game_id}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Draw ID: N/A
+                        Draw ID: {sale.draw_id}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.no_of_bets} bet(s)
+                        {sale.bet_count} bet(s)
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Numbers: {sale.staked_no}
+                        Numbers: {sale.staked_numbers}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        {sale.retailer}
+                        {sale.retailer_number}
                       </div>
+                      {sale.lmc_public_id && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          LMC: {sale.lmc_public_id}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        N/A
+                        Paid: {sale.paid}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Expired: {sale.expired}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -267,8 +277,13 @@ export default function LiveGameSalesPage() {
                         {sale.sales_channel}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      Time not available
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {new Date(sale.sales_time).toLocaleDateString()}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(sale.sales_time).toLocaleTimeString()}
+                      </div>
                     </td>
                   </tr>
                 ))}
