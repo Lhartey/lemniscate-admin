@@ -347,6 +347,7 @@ export interface LiveGameSalesReport {
 // Detailed Draw Accounting Report Types
 export interface DetailedDrawAccountingItem {
   serial_no: number;
+  draw_id: string;
   ticket_public_id: string;
   sales_channel: string;
   stakes_per_line: string;

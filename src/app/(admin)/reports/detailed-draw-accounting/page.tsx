@@ -634,6 +634,11 @@ export default function DetailedDrawAccountingPage() {
                 <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">
                   Retailer: {retailer.retailer}
                 </div>
+                {retailer.tickets.length > 0 && retailer.tickets[0].draw_id && (
+                  <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+                    Draw ID: {retailer.tickets[0].draw_id}
+                  </div>
+                )}
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between">
                     <span className="text-gray-500 dark:text-gray-400">Total Tickets:</span>
