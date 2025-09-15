@@ -440,42 +440,15 @@ const EnterWinningNumbers: React.FC = () => {
                 </div>
               )}
 
-              {/* Selected Game Info */}
-              {/* {selectedGame && (
-                <div className="mt-6 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Selected Game Details</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">Template:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedGame.template?.name || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">Game Date:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedGame.end_time ? new Date(selectedGame.end_time).toLocaleDateString() : 'N/A'}</p>
-                    </div>
-                    <div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">Game Name:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedGame.name || `Game ${selectedGame.id}`}</p>
-                    </div>
-                    <div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">Numbers Required:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">{selectedGame.template?.winning_numbers_count || 6}</p>
-                    </div>
-                    <div>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">Number Range:</span>
-                      <p className="font-medium text-gray-900 dark:text-white">1 - 90</p>
-                    </div>
-                  </div>
-                  <div className="mt-4 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-700">
-                    <p className="text-sm text-green-700 dark:text-green-300 flex items-center">
-                      <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                      This game is ready for winning numbers entry.
-                    </p>
+              {/* Draw ID Display */}
+              {selectedGame && selectedEndDate && (
+                <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <div className="text-center">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">Draw ID: </span>
+                    <span className="text-lg font-semibold text-gray-900 dark:text-white">{selectedGame.draw_id}</span>
                   </div>
                 </div>
-              )} */}
+              )}
             </div>
 
             {/* Winning Numbers Entry Section */}
