@@ -19,15 +19,67 @@ const EnterWinningNumbers: React.FC = () => {
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [successMessage, setSuccessMessage] = useState('');
 
+  // Helper function to check if game has ended
+  const hasGameEnded = (endTime: string): boolean => {
+    const now = new Date();
+    const gameEndTime = new Date(endTime);
+    return gameEndTime <= now;
+  };
+
+  // Helper function to get time status with detailed info
+  const getGameTimeStatus = (endTime: string) => {
+    const now = new Date();
+    const gameEndTime = new Date(endTime);
+    const diffMs = gameEndTime.getTime() - now.getTime();
+    const diffHours = diffMs / (1000 * 60 * 60);
+    const diffMinutes = diffMs / (1000 * 60);
+
+    if (diffMs <= 0) {
+      return { 
+        status: 'ended', 
+        label: 'Game Ended', 
+        description: 'Winning numbers can be entered',
+        color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300',
+        canEnterNumbers: true
+      };
+    } else if (diffHours < 1) {
+      return { 
+        status: 'ending-soon', 
+        label: `Ends in ${Math.ceil(diffMinutes)} min`, 
+        description: 'Game is still active - wait until end time',
+        color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300',
+        canEnterNumbers: false
+      };
+    } else if (diffHours < 24) {
+      return { 
+        status: 'ending-today', 
+        label: `Ends in ${Math.ceil(diffHours)} hours`, 
+        description: 'Game is still active - wait until end time',
+        color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300',
+        canEnterNumbers: false
+      };
+    } else {
+      return { 
+        status: 'active', 
+        label: 'Game Active', 
+        description: 'Game is still running - wait until end time',
+        color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300',
+        canEnterNumbers: false
+      };
+    }
+  };
+
   // Fetch all games on component mount
   useEffect(() => {
     const fetchAllGames = async () => {
       try {
         setIsLoadingGames(true);
         const games = await gameAPI.listGames();
-        // Filter to show only active games
-        const activeGames = games.filter((game: Game) => game.is_active);
-        setAvailableGames(activeGames);
+        // Filter to show only active games that have ended
+        const eligibleGames = games.filter((game: Game) => {
+          return game.is_active && game.end_time && hasGameEnded(game.end_time);
+        });
+        setAvailableGames(eligibleGames);
       } catch (error) {
         setErrors({
           general: handleAPIError(error)
@@ -141,6 +193,12 @@ const EnterWinningNumbers: React.FC = () => {
 
     if (!selectedGame) {
       newErrors.game_id = "No game available for selection";
+    }
+
+    // Check if game has ended (critical validation)
+    if (selectedGame && selectedGame.end_time && !hasGameEnded(selectedGame.end_time)) {
+      const timeStatus = getGameTimeStatus(selectedGame.end_time);
+      newErrors.game_status = `Cannot enter winning numbers: ${timeStatus.description}`;
     }
 
     // Check if all numbers are filled
@@ -304,15 +362,34 @@ const EnterWinningNumbers: React.FC = () => {
                         errors.game_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
                       } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
                     >
-                      <option value="">Choose a game...</option>
+                      <option value="">
+                        {availableGames.length === 0 ? "No games available for winning numbers entry" : "Choose a game..."}
+                      </option>
                       {availableGames.map((game) => (
                         <option key={game.id} value={game.id}>
-                          {game.name || `Game ${game.id}`}
+                          {game.name || `Game ${game.id}`} - Ended {new Date(game.end_time).toLocaleDateString()}
                         </option>
                       ))}
                     </select>
                   )}
                   {errors.game_id && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.game_id}</p>}
+                  
+                  {/* No games available message */}
+                  {!isLoadingGames && availableGames.length === 0 && (
+                    <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
+                      <div className="flex items-center">
+                        <svg className="w-5 h-5 text-yellow-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        <div>
+                          <p className="text-yellow-800 dark:text-yellow-300 text-sm font-medium">No Eligible Games</p>
+                          <p className="text-yellow-700 dark:text-yellow-400 text-xs mt-1">
+                            Only games that have ended can have winning numbers entered. Check back after games have reached their end time.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* End Date Selection */}
@@ -342,6 +419,45 @@ const EnterWinningNumbers: React.FC = () => {
                   {errors.end_date && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.end_date}</p>}
                 </div>
               </div>
+
+              {/* Game Status Error */}
+              {errors.game_status && (
+                <div className="mt-6 p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 rounded-lg shadow-sm">
+                  <div className="flex items-center">
+                    <svg className="w-5 h-5 text-red-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                    </svg>
+                    <p className="text-red-700 dark:text-red-300 font-medium">{errors.game_status}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Game Time Status Indicator */}
+              {selectedGame && selectedGame.end_time && (
+                <div className="mt-6">
+                  {(() => {
+                    const timeStatus = getGameTimeStatus(selectedGame.end_time);
+                    return (
+                      <div className={`p-4 rounded-lg border ${timeStatus.canEnterNumbers ? 'border-green-200 dark:border-green-700' : 'border-yellow-200 dark:border-yellow-700'}`}>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className={`w-3 h-3 rounded-full mr-3 ${timeStatus.canEnterNumbers ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
+                            <div>
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${timeStatus.color}`}>
+                                {timeStatus.label}
+                              </span>
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{timeStatus.description}</p>
+                            </div>
+                          </div>
+                          <div className="text-right text-sm text-gray-500 dark:text-gray-400">
+                            <div>End Time: {new Date(selectedGame.end_time).toLocaleString()}</div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               {/* Selected Game Info */}
               {/* {selectedGame && (
@@ -483,7 +599,7 @@ const EnterWinningNumbers: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting || !selectedGame}
+                    disabled={isSubmitting || !selectedGame || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false)}
                     className={`px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                       isSubmitting ? "cursor-not-allowed" : ""
                     }`}

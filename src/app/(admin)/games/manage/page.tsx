@@ -3,7 +3,9 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { gameAPI, Game, handleAPIError, ListGamesParams } from '../../../../lib/api';
-import { PencilIcon, PlusIcon, EyeIcon } from '../../../../icons';
+import { PencilIcon, PlusIcon, EyeIcon, TrashBinIcon } from '../../../../icons';
+import { Modal } from '../../../../components/ui/modal';
+import { useModal } from '../../../../hooks/useModal';
 import StartGameModal from '../../../../components/games/StartGameModal';
 
 const ManageGames: React.FC = () => {
@@ -17,6 +19,9 @@ const ManageGames: React.FC = () => {
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [startGameModalOpen, setStartGameModalOpen] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | undefined>(undefined);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [gameToDelete, setGameToDelete] = useState<Game | null>(null);
+  const deleteModal = useModal();
 
   const fetchGames = React.useCallback(async () => {
     try {
@@ -66,6 +71,41 @@ const ManageGames: React.FC = () => {
   const handleGameStarted = () => {
     // Refresh the games list after a new game is started
     fetchGames();
+  };
+
+  const handleDeleteGame = (game: Game) => {
+    setGameToDelete(game);
+    deleteModal.openModal();
+  };
+
+  const confirmDeleteGame = async () => {
+    if (!gameToDelete) return;
+    
+    try {
+      setDeletingId(gameToDelete.id);
+      await gameAPI.deleteGame(gameToDelete.id);
+      
+      // Remove the game from the local state
+      setGames(prev => prev.filter(g => g.id !== gameToDelete.id));
+      
+      // Close modal and reset state
+      deleteModal.closeModal();
+      setGameToDelete(null);
+      setError('');
+    } catch (err) {
+      const errorMessage = handleAPIError(err);
+      setError(`Failed to delete game: ${errorMessage}`);
+      // Close modal but keep error visible
+      deleteModal.closeModal();
+      setGameToDelete(null);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const cancelDeleteGame = () => {
+    deleteModal.closeModal();
+    setGameToDelete(null);
   };
 
   const filteredGames = games.filter(game => {
@@ -501,6 +541,27 @@ const ManageGames: React.FC = () => {
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                           </div>
                         </div>
+
+                        {/* Delete Button - API will validate if tickets have been sold */}
+                        {(game.status === 'scheduled' || game.status === 'active') && (
+                          <div className="group relative">
+                            <button
+                              onClick={() => handleDeleteGame(game)}
+                              disabled={deletingId === game.id}
+                              className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {deletingId === game.id ? (
+                                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-400"></div>
+                              ) : (
+                                <TrashBinIcon className="h-5 w-5" />
+                              )}
+                            </button>
+                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                              {deletingId === game.id ? 'Deleting...' : 'Delete Game'}
+                              <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -518,6 +579,52 @@ const ManageGames: React.FC = () => {
         onGameStarted={handleGameStarted}
         selectedTemplateId={selectedTemplateId}
       />
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={deleteModal.isOpen}
+        onClose={cancelDeleteGame}
+        className="max-w-md p-6"
+        showCloseButton={false}
+      >
+        <div className="text-center">
+          <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/20 mb-4">
+            <TrashBinIcon className="h-6 w-6 text-red-600 dark:text-red-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            Delete Game
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+            Are you sure you want to delete <strong>{gameToDelete?.name}</strong>? This action cannot be undone.
+            <span className="block mt-2 text-yellow-600 dark:text-yellow-400 text-xs">
+              Note: Games can only be deleted if no tickets have been sold.
+            </span>
+          </p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={cancelDeleteGame}
+              disabled={deletingId !== null}
+              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={confirmDeleteGame}
+              disabled={deletingId !== null}
+              className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {deletingId !== null ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Deleting...
+                </>
+              ) : (
+                'Delete Game'
+              )}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
