@@ -627,7 +627,7 @@ export default function DetailedDrawAccountingPage() {
       {/* Retailer Summary Cards */}
       {retailerSummaries.length > 0 && (
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Retailer Summary</h3>
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Game Summary</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {retailerSummaries.map((retailer: RetailerSummary) => (
               <div key={retailer.retailer} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
@@ -647,7 +647,7 @@ export default function DetailedDrawAccountingPage() {
                     <span className="text-purple-600 dark:text-purple-400">Amount Staked:</span>
                     <span className="text-purple-600 dark:text-purple-400">GHS {retailer.total_amount_staked.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between">
+                  {/* <div className="flex justify-between">
                     <span className="text-yellow-600 dark:text-yellow-400">Winnings:</span>
                     <span className="text-yellow-600 dark:text-yellow-400">GHS {retailer.total_winning_amount.toLocaleString()}</span>
                   </div>
@@ -662,7 +662,7 @@ export default function DetailedDrawAccountingPage() {
                   <div className="flex justify-between">
                     <span className="text-red-600 dark:text-red-400">Lose:</span>
                     <span className="text-red-600 dark:text-red-400">{retailer.lose_count}</span>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             ))}

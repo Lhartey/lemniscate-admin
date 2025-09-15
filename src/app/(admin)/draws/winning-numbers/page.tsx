@@ -258,25 +258,6 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  const generateSampleNumbers = () => {
-    if (!selectedGame) return;
-    
-    const numbers: number[] = [];
-    const numbers_to_draw = selectedGame.template?.winning_numbers_count || 6;
-    const number_range = 90; // Fixed range 1-90
-    
-    while (numbers.length < numbers_to_draw) {
-      const num = Math.floor(Math.random() * number_range) + 1;
-      if (!numbers.includes(num)) {
-        numbers.push(num);
-      }
-    }
-    
-    const sortedNumbers = numbers.sort((a, b) => a - b);
-    
-    // Update winning numbers array
-    setWinningNumbers(sortedNumbers);
-  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
@@ -516,19 +497,10 @@ const EnterWinningNumbers: React.FC = () => {
               <div className="grid grid-cols-1 gap-6">
                 {/* Winning Numbers Input */}
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="mb-2">
                     <label htmlFor="winning_numbers" className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
                       Winning Numbers <span className="text-red-500">*</span>
                     </label>
-                    {selectedGame && (
-                      <button
-                        type="button"
-                        onClick={generateSampleNumbers}
-                        className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                      >
-                        Generate Random
-                      </button>
-                    )}
                   </div>
                   
                   {/* Individual number input boxes */}
@@ -541,10 +513,10 @@ const EnterWinningNumbers: React.FC = () => {
                         <select
                           value={winningNumbers[index] || ''}
                           onChange={(e) => handleNumberChange(index, parseInt(e.target.value) || 0)}
-                          disabled={!selectedGameId}
+                          disabled={!selectedGameId || !selectedEndDate}
                           className={`w-20 h-16 text-center text-xl font-bold border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
                             errors.winning_numbers ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                          } ${!selectedGameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                          } ${!selectedGameId || !selectedEndDate ? "bg-gray-100 dark:bg-gray-600" : ""}`}
                         >
                           <option value="">--</option>
                           {Array.from({ length: 90 }, (_, i) => i + 1).map((num) => (
@@ -599,7 +571,7 @@ const EnterWinningNumbers: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting || !selectedGame || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false)}
+                    disabled={isSubmitting || !selectedGame || !selectedEndDate || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false)}
                     className={`px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                       isSubmitting ? "cursor-not-allowed" : ""
                     }`}
