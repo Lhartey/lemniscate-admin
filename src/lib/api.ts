@@ -349,11 +349,13 @@ export interface DetailedDrawAccountingItem {
   serial_no: number;
   draw_id: string;
   ticket_public_id: string;
+  game_name: string;
   sales_channel: string;
   stakes_per_line: string;
   game_type: string;
   staked_no: string;
   retailer: string;
+  retailer_public_id: string;
   winning_no: string | null;
   no_of_bets: number;
   no_of_bets_cumulative: number;
@@ -363,6 +365,10 @@ export interface DetailedDrawAccountingItem {
   win_bets_cumulative: number;
   winning_amount: number;
   winning_amount_cumulative: number;
+  claim_status: string;
+  stake_date: string;
+  expires_at: string;
+  paid_at: string | null;
 }
 
 export interface DetailedDrawAccountingReport {
@@ -481,6 +487,54 @@ export interface GameStatistics {
   total_stake_amount: number;
   total_winning_amount: number;
   payout_percentage: number;
+}
+
+// Dashboard API Types
+export interface DashboardStats {
+  activeGames: { value: string };
+  totalUsers: { value: string };
+  pendingDraws: { value: string };
+  revenueThisMonth: { value: string };
+}
+
+export interface DashboardAnalytics {
+  userRegistrations: Array<{ date: string; value: number }>;
+  revenue: Array<{ date: string; value: number }>;
+  gamePerformance: Array<{ game_name: string; total_revenue: number }>;
+}
+
+export interface RecentActivity {
+  timestamp: string;
+  admin_email: string;
+  action: string;
+  details: string;
+}
+
+export interface UserRegistrationAnalytics {
+  date: string;
+  value: number;
+}
+
+export interface RevenueAnalytics {
+  date: string;
+  value: number;
+}
+
+export interface GamePerformanceAnalytics {
+  game_name: string;
+  total_revenue: number;
+}
+
+export interface DashboardAnalyticsParams {
+  days?: number;
+}
+
+export interface GamePerformanceParams {
+  limit?: number;
+}
+
+export interface RecentActivitiesParams {
+  limit?: number;
 }
 
 // Common API Params Types
@@ -963,6 +1017,60 @@ export const reportsAPI = {
   // Get game statistics
   getGameStatistics: async (gameId: number): Promise<GameStatistics> => {
     const response: AxiosResponse<GameStatistics> = await apiClient.get(`/admin/reports/games/${gameId}/statistics`);
+    return response.data;
+  },
+};
+
+// Dashboard API Functions
+export const dashboardAPI = {
+  // Get dashboard stats
+  getActiveGamesCount: async (): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/active-games');
+    return response.data;
+  },
+
+  getTotalUsersCount: async (): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/total-users');
+    return response.data;
+  },
+
+  getPendingDrawsCount: async (): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/pending-draws');
+    return response.data;
+  },
+
+  getRevenueThisMonth: async (): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/revenue-this-month');
+    return response.data;
+  },
+
+  // Get analytics data
+  getUserRegistrationAnalytics: async (params?: DashboardAnalyticsParams): Promise<UserRegistrationAnalytics[]> => {
+    const response: AxiosResponse<UserRegistrationAnalytics[]> = await apiClient.get('/admin/dashboard/analytics/user-registrations', {
+      params: params || { days: 30 },
+    });
+    return response.data;
+  },
+
+  getRevenueAnalytics: async (params?: DashboardAnalyticsParams): Promise<RevenueAnalytics[]> => {
+    const response: AxiosResponse<RevenueAnalytics[]> = await apiClient.get('/admin/dashboard/analytics/revenue', {
+      params: params || { days: 30 },
+    });
+    return response.data;
+  },
+
+  getGamePerformanceAnalytics: async (params?: GamePerformanceParams): Promise<GamePerformanceAnalytics[]> => {
+    const response: AxiosResponse<GamePerformanceAnalytics[]> = await apiClient.get('/admin/dashboard/analytics/game-performance', {
+      params: params || { limit: 5 },
+    });
+    return response.data;
+  },
+
+  // Get recent activities
+  getRecentActivities: async (params?: RecentActivitiesParams): Promise<RecentActivity[]> => {
+    const response: AxiosResponse<RecentActivity[]> = await apiClient.get('/admin/dashboard/recent-activities', {
+      params: params || { limit: 10 },
+    });
     return response.data;
   },
 };

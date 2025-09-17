@@ -142,14 +142,34 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
+  const getClaimStatusBadge = (status: string) => {
+    const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
+    
+    switch (status.toLowerCase()) {
+      case 'claimed':
+        return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
+      case 'unclaimed':
+        return `${baseClasses} bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400`;
+      case 'n/a':
+        return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
+      default:
+        return `${baseClasses} bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400`;
+    }
+  };
+
   // Calculate summary stats
   const totalTickets = report?.total || 0;
   const totalBets = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.no_of_bets, 0) || 0;
   const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.amount_staked, 0) || 0;
   const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
+  const totalClaimedAmount = report?.items
+    .filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed')
+    .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
   const pendingTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Pending').length || 0;
   const winTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Win').length || 0;
   const loseTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Lose').length || 0;
+  const claimedTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed').length || 0;
+  const unclaimedTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'unclaimed').length || 0;
   
   // Get cumulative values from the last item if available
   const lastItem = report?.items && report.items.length > 0 ? report.items[report.items.length - 1] : null;
@@ -233,11 +253,13 @@ export default function DetailedDrawAccountingPage() {
       const ticketData = report.items.map(ticket => ({
         serial_no: ticket.serial_no,
         ticket_public_id: ticket.ticket_public_id,
+        game_name: ticket.game_name,
         sales_channel: ticket.sales_channel,
         stakes_per_line: ticket.stakes_per_line,
         game_type: ticket.game_type,
         staked_no: ticket.staked_no,
         retailer: ticket.retailer,
+        retailer_public_id: ticket.retailer_public_id,
         winning_no: ticket.winning_no || 'N/A',
         no_of_bets: ticket.no_of_bets,
         no_of_bets_cumulative: ticket.no_of_bets_cumulative,
@@ -246,7 +268,11 @@ export default function DetailedDrawAccountingPage() {
         win_lose: ticket.win_lose,
         win_bets_cumulative: ticket.win_bets_cumulative,
         winning_amount: ticket.winning_amount,
-        winning_amount_cumulative: ticket.winning_amount_cumulative
+        winning_amount_cumulative: ticket.winning_amount_cumulative,
+        claim_status: ticket.claim_status,
+        stake_date: ticket.stake_date,
+        expires_at: ticket.expires_at,
+        paid_at: ticket.paid_at || 'N/A'
       }));
 
       // Prepare retailer summary data
@@ -264,11 +290,13 @@ export default function DetailedDrawAccountingPage() {
       const ticketColumns = [
         { header: 'Serial No', key: 'serial_no', width: 10 },
         { header: 'Ticket ID', key: 'ticket_public_id', width: 20 },
+        { header: 'Game Name', key: 'game_name', width: 20 },
         { header: 'Sales Channel', key: 'sales_channel', width: 15 },
         { header: 'Stakes/Line', key: 'stakes_per_line', width: 12 },
         { header: 'Game Type', key: 'game_type', width: 12 },
         { header: 'Staked No', key: 'staked_no', width: 15 },
         { header: 'Retailer', key: 'retailer', width: 20 },
+        { header: 'Retailer ID', key: 'retailer_public_id', width: 20 },
         { header: 'Winning No', key: 'winning_no', width: 15 },
         { header: 'No of Bets', key: 'no_of_bets', width: 12 },
         { header: 'Cumulative Bets', key: 'no_of_bets_cumulative', width: 15 },
@@ -277,7 +305,11 @@ export default function DetailedDrawAccountingPage() {
         { header: 'Win/Lose', key: 'win_lose', width: 12 },
         { header: 'Cumulative Win Bets', key: 'win_bets_cumulative', width: 18 },
         { header: 'Winning Amount', key: 'winning_amount', width: 15 },
-        { header: 'Cumulative Winnings', key: 'winning_amount_cumulative', width: 20 }
+        { header: 'Cumulative Winnings', key: 'winning_amount_cumulative', width: 20 },
+        { header: 'Claim Status', key: 'claim_status', width: 15 },
+        { header: 'Stake Date', key: 'stake_date', width: 18 },
+        { header: 'Expires At', key: 'expires_at', width: 18 },
+        { header: 'Paid At', key: 'paid_at', width: 18 }
       ];
 
       const summaryColumns = [
@@ -348,7 +380,7 @@ export default function DetailedDrawAccountingPage() {
   const totalPages = Math.ceil(totalTickets / itemsPerPage);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-full overflow-hidden">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -554,12 +586,6 @@ export default function DetailedDrawAccountingPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {totalBets.toLocaleString()}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Amount Staked</div>
           <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
             GHS {totalAmountStaked.toLocaleString()}
@@ -572,23 +598,48 @@ export default function DetailedDrawAccountingPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Claimed Amount</div>
+          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+            GHS {totalClaimedAmount.toLocaleString()}
+          </div>
+        </div>
+        {/* Commented out less critical metrics to reduce clutter */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
+          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+            {totalBets.toLocaleString()}
+          </div>
+        </div> */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Tickets</div>
           <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
             {pendingTickets.toLocaleString()}
           </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+        </div> */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Win Tickets</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
             {winTickets.toLocaleString()}
           </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+        </div> */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Lose Tickets</div>
           <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
             {loseTickets.toLocaleString()}
           </div>
-        </div>
+        </div> */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Claimed Tickets</div>
+          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+            {claimedTickets.toLocaleString()}
+          </div>
+        </div> */}
+        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Unclaimed Tickets</div>
+          <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
+            {unclaimedTickets.toLocaleString()}
+          </div>
+        </div> */}
       </div>
 
       {/* Cumulative Summary Cards */}
@@ -692,7 +743,7 @@ export default function DetailedDrawAccountingPage() {
       )}
 
       {/* Detailed Accounting Table */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden w-full" style={{ maxWidth: '100%' }}>
         <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
           <h2 className="text-lg font-medium text-gray-900 dark:text-white">Detailed Ticket Accounting</h2>
           {totalPages > 1 && (
@@ -712,61 +763,64 @@ export default function DetailedDrawAccountingPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <div className="overflow-x-auto overflow-y-visible" style={{ maxWidth: '100%' }}>
+            <table className="divide-y divide-gray-200 dark:divide-gray-700" style={{ minWidth: '1200px', width: 'max-content' }}>
               <thead className="bg-gray-50 dark:bg-gray-900">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Serial No
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Ticket ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Sales Channel
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Game Details
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Numbers
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Retailer
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Bet Details
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Amount & Winnings
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Cumulative Values
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Status
+                  </th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                    Claim Status
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {report?.items.map((ticket: DetailedDrawAccountingItem) => (
                   <tr key={`${ticket.serial_no}-${ticket.ticket_public_id}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-blue-600 dark:text-blue-400">
                         #{ticket.serial_no}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-gray-900 dark:text-white">
                         {ticket.ticket_public_id}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <span className={getSalesChannelBadge(ticket.sales_channel)}>
                         {ticket.sales_channel}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {ticket.game_type}
                       </div>
@@ -774,7 +828,7 @@ export default function DetailedDrawAccountingPage() {
                         Stakes: GHS {ticket.stakes_per_line}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         Staked: {ticket.staked_no}
                       </div>
@@ -784,12 +838,12 @@ export default function DetailedDrawAccountingPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {ticket.retailer}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         Bets: {ticket.no_of_bets}
                       </div>
@@ -797,7 +851,7 @@ export default function DetailedDrawAccountingPage() {
                         Cumulative: {ticket.no_of_bets_cumulative}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
                         Staked: GHS {ticket.amount_staked.toLocaleString()}
                       </div>
@@ -805,7 +859,7 @@ export default function DetailedDrawAccountingPage() {
                         Winnings: GHS {ticket.winning_amount.toLocaleString()}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Staked: GHS {ticket.amount_staked_cumulative.toLocaleString()}
                       </div>
@@ -816,9 +870,14 @@ export default function DetailedDrawAccountingPage() {
                         Win Bets: {ticket.win_bets_cumulative}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-3 py-4 whitespace-nowrap">
                       <span className={getWinLoseStatusBadge(ticket.win_lose)}>
                         {ticket.win_lose}
+                      </span>
+                    </td>
+                    <td className="px-3 py-4 whitespace-nowrap">
+                      <span className={getClaimStatusBadge(ticket.claim_status)}>
+                        {ticket.claim_status}
                       </span>
                     </td>
                   </tr>
