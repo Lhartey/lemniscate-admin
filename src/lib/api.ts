@@ -349,26 +349,23 @@ export interface DetailedDrawAccountingItem {
   serial_no: number;
   draw_id: string;
   ticket_public_id: string;
-  game_name: string;
+  sales_timestamp: string;
   sales_channel: string;
   stakes_per_line: string;
   game_type: string;
   staked_no: string;
   retailer: string;
-  retailer_public_id: string;
   winning_no: string | null;
   no_of_bets: number;
   no_of_bets_cumulative: number;
   amount_staked: number;
   amount_staked_cumulative: number;
   win_lose: string;
+  claim_status: string;
+  expiry_status: string;
   win_bets_cumulative: number;
   winning_amount: number;
   winning_amount_cumulative: number;
-  claim_status: string;
-  stake_date: string;
-  expires_at: string;
-  paid_at: string | null;
 }
 
 export interface DetailedDrawAccountingReport {

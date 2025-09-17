@@ -157,6 +157,21 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
+  const getExpiryStatusBadge = (status: string) => {
+    const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
+    
+    switch (status.toLowerCase()) {
+      case 'expired':
+        return `${baseClasses} bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400`;
+      case 'unexpired':
+        return `${baseClasses} bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400`;
+      case 'n/a':
+        return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
+      default:
+        return `${baseClasses} bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400`;
+    }
+  };
+
   // Calculate summary stats
   const totalTickets = report?.total || 0;
   const totalBets = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.no_of_bets, 0) || 0;
@@ -253,13 +268,12 @@ export default function DetailedDrawAccountingPage() {
       const ticketData = report.items.map(ticket => ({
         serial_no: ticket.serial_no,
         ticket_public_id: ticket.ticket_public_id,
-        game_name: ticket.game_name,
+        draw_id: ticket.draw_id,
         sales_channel: ticket.sales_channel,
         stakes_per_line: ticket.stakes_per_line,
         game_type: ticket.game_type,
         staked_no: ticket.staked_no,
         retailer: ticket.retailer,
-        retailer_public_id: ticket.retailer_public_id,
         winning_no: ticket.winning_no || 'N/A',
         no_of_bets: ticket.no_of_bets,
         no_of_bets_cumulative: ticket.no_of_bets_cumulative,
@@ -270,9 +284,8 @@ export default function DetailedDrawAccountingPage() {
         winning_amount: ticket.winning_amount,
         winning_amount_cumulative: ticket.winning_amount_cumulative,
         claim_status: ticket.claim_status,
-        stake_date: ticket.stake_date,
-        expires_at: ticket.expires_at,
-        paid_at: ticket.paid_at || 'N/A'
+        expiry_status: ticket.expiry_status,
+        sales_timestamp: ticket.sales_timestamp
       }));
 
       // Prepare retailer summary data
@@ -290,13 +303,12 @@ export default function DetailedDrawAccountingPage() {
       const ticketColumns = [
         { header: 'Serial No', key: 'serial_no', width: 10 },
         { header: 'Ticket ID', key: 'ticket_public_id', width: 20 },
-        { header: 'Game Name', key: 'game_name', width: 20 },
+        { header: 'Draw ID', key: 'draw_id', width: 15 },
         { header: 'Sales Channel', key: 'sales_channel', width: 15 },
         { header: 'Stakes/Line', key: 'stakes_per_line', width: 12 },
         { header: 'Game Type', key: 'game_type', width: 12 },
         { header: 'Staked No', key: 'staked_no', width: 15 },
         { header: 'Retailer', key: 'retailer', width: 20 },
-        { header: 'Retailer ID', key: 'retailer_public_id', width: 20 },
         { header: 'Winning No', key: 'winning_no', width: 15 },
         { header: 'No of Bets', key: 'no_of_bets', width: 12 },
         { header: 'Cumulative Bets', key: 'no_of_bets_cumulative', width: 15 },
@@ -307,9 +319,8 @@ export default function DetailedDrawAccountingPage() {
         { header: 'Winning Amount', key: 'winning_amount', width: 15 },
         { header: 'Cumulative Winnings', key: 'winning_amount_cumulative', width: 20 },
         { header: 'Claim Status', key: 'claim_status', width: 15 },
-        { header: 'Stake Date', key: 'stake_date', width: 18 },
-        { header: 'Expires At', key: 'expires_at', width: 18 },
-        { header: 'Paid At', key: 'paid_at', width: 18 }
+        { header: 'Expiry Status', key: 'expiry_status', width: 15 },
+        { header: 'Sales Timestamp', key: 'sales_timestamp', width: 18 }
       ];
 
       const summaryColumns = [
@@ -800,6 +811,12 @@ export default function DetailedDrawAccountingPage() {
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Claim Status
                   </th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                    Expiry Status
+                  </th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
+                    Sales Timestamp
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -826,6 +843,9 @@ export default function DetailedDrawAccountingPage() {
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Stakes: GHS {ticket.stakes_per_line}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Draw: {ticket.draw_id}
                       </div>
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">
@@ -879,6 +899,19 @@ export default function DetailedDrawAccountingPage() {
                       <span className={getClaimStatusBadge(ticket.claim_status)}>
                         {ticket.claim_status}
                       </span>
+                    </td>
+                    <td className="px-3 py-4 whitespace-nowrap">
+                      <span className={getExpiryStatusBadge(ticket.expiry_status)}>
+                        {ticket.expiry_status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {new Date(ticket.sales_timestamp).toLocaleDateString()}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(ticket.sales_timestamp).toLocaleTimeString()}
+                      </div>
                     </td>
                   </tr>
                 ))}
