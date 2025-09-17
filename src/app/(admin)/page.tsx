@@ -25,7 +25,23 @@ export default function Dashboard() {
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [analyticsTimeframe, setAnalyticsTimeframe] = useState<number>(30);
+  const [startDate, setStartDate] = useState<string>(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 30);
+    return date.toISOString().split('T')[0];
+  });
+  const [endDate, setEndDate] = useState<string>(() => {
+    return new Date().toISOString().split('T')[0];
+  });
+
+  const setDateRange = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    
+    setEndDate(end.toISOString().split('T')[0]);
+    setStartDate(start.toISOString().split('T')[0]);
+  };
 
   const loadDashboardData = useCallback(async () => {
     try {
@@ -47,8 +63,8 @@ export default function Dashboard() {
         dashboardAPI.getTotalUsersCount(),
         dashboardAPI.getPendingDrawsCount(),
         dashboardAPI.getRevenueThisMonth(),
-        dashboardAPI.getUserRegistrationAnalytics({ days: analyticsTimeframe }),
-        dashboardAPI.getRevenueAnalytics({ days: analyticsTimeframe }),
+        dashboardAPI.getUserRegistrationAnalytics({ start_date: startDate, end_date: endDate }),
+        dashboardAPI.getRevenueAnalytics({ start_date: startDate, end_date: endDate }),
         dashboardAPI.getGamePerformanceAnalytics({ limit: 5 }),
         dashboardAPI.getRecentActivities({ limit: 10 }),
       ]);
@@ -70,11 +86,11 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [analyticsTimeframe]);
+  }, [startDate, endDate]);
 
   useEffect(() => {
     loadDashboardData();
-  }, [analyticsTimeframe, loadDashboardData]);
+  }, [startDate, endDate, loadDashboardData]);
 
   const formatCurrency = (value: string) => {
     const numValue = parseFloat(value);
@@ -268,22 +284,72 @@ export default function Dashboard() {
 
       {/* Analytics Section */}
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Analytics</h2>
-          <div className="flex items-center space-x-2">
-            <label htmlFor="timeframe" className="text-sm text-gray-500 dark:text-gray-400">
-              Period:
-            </label>
-            <select
-              id="timeframe"
-              value={analyticsTimeframe}
-              onChange={(e) => setAnalyticsTimeframe(Number(e.target.value))}
-              className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value={7}>Last 7 days</option>
-              <option value={30}>Last 30 days</option>
-              <option value={90}>Last 90 days</option>
-            </select>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Analytics</h2>
+            <div className="flex items-center flex-wrap gap-4">
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <label htmlFor="start-date" className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    From:
+                  </label>
+                  <input
+                    id="start-date"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    max={endDate}
+                    className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <div className="flex items-center space-x-2">
+                  <label htmlFor="end-date" className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    To:
+                  </label>
+                  <input
+                    id="end-date"
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    min={startDate}
+                    max={new Date().toISOString().split('T')[0]}
+                    className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <button
+                  onClick={loadDashboardData}
+                  disabled={loading}
+                  className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200 text-sm whitespace-nowrap"
+                >
+                  {loading ? 'Loading...' : 'Apply Filter'}
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          {/* Quick Date Range Presets */}
+          <div className="flex items-center justify-end flex-wrap gap-2">
+            <span className="text-sm text-gray-500 dark:text-gray-400">Quick select:</span>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setDateRange(7)}
+                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+              >
+                Last 7 days
+              </button>
+              <button
+                onClick={() => setDateRange(30)}
+                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+              >
+                Last 30 days
+              </button>
+              <button
+                onClick={() => setDateRange(90)}
+                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+              >
+                Last 90 days
+              </button>
+            </div>
           </div>
         </div>
 

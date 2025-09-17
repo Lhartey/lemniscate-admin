@@ -523,7 +523,8 @@ export interface GamePerformanceAnalytics {
 }
 
 export interface DashboardAnalyticsParams {
-  days?: number;
+  start_date?: string;
+  end_date?: string;
 }
 
 export interface GamePerformanceParams {
@@ -1043,15 +1044,23 @@ export const dashboardAPI = {
 
   // Get analytics data
   getUserRegistrationAnalytics: async (params?: DashboardAnalyticsParams): Promise<UserRegistrationAnalytics[]> => {
+    // Default to last 30 days if no date range provided
+    const defaultEndDate = new Date().toISOString().split('T')[0];
+    const defaultStartDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    
     const response: AxiosResponse<UserRegistrationAnalytics[]> = await apiClient.get('/admin/dashboard/analytics/user-registrations', {
-      params: params || { days: 30 },
+      params: params || { start_date: defaultStartDate, end_date: defaultEndDate },
     });
     return response.data;
   },
 
   getRevenueAnalytics: async (params?: DashboardAnalyticsParams): Promise<RevenueAnalytics[]> => {
+    // Default to last 30 days if no date range provided
+    const defaultEndDate = new Date().toISOString().split('T')[0];
+    const defaultStartDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    
     const response: AxiosResponse<RevenueAnalytics[]> = await apiClient.get('/admin/dashboard/analytics/revenue', {
-      params: params || { days: 30 },
+      params: params || { start_date: defaultStartDate, end_date: defaultEndDate },
     });
     return response.data;
   },
