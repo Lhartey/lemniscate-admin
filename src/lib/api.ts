@@ -374,7 +374,7 @@ export interface DetailedDrawAccountingReport {
 }
 
 export interface DetailedDrawAccountingParams extends PaginationParams {
-  game_id?: number | null;
+  draw_id?: string;
   closing_date?: string;
   export_csv?: boolean;
 }
