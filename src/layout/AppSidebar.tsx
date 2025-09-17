@@ -12,7 +12,7 @@ import {
   HorizontaLDots,
   PieChartIcon,
   // UserCircleIcon,
-  // DollarLineIcon,
+  // CedisLineIcon,
   TaskIcon,
   GroupIcon,
 } from "../icons/index";
