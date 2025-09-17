@@ -21,17 +21,14 @@ export default function DetailedDrawAccountingPage() {
   const [report, setReport] = useState<DetailedDrawAccountingReport | null>(null);
   const [templates, setTemplates] = useState<GameTemplate[]>([]);
   const [games, setGames] = useState<Game[]>([]);
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
-  const [availableDraws, setAvailableDraws] = useState<{draw_id: string, draw_time: string}[]>([]);
+  const [availableDraws, setAvailableDraws] = useState<{draw_id: string, draw_time: string, end_date: string, display_text: string}[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [loadingGames, setLoadingGames] = useState(false);
-  const [loadingDates, setLoadingDates] = useState(false);
   const [loadingDraws, setLoadingDraws] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [selectedGameName, setSelectedGameName] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedDrawId, setSelectedDrawId] = useState<string>('');
   const [selectedClosingDate, setSelectedClosingDate] = useState<string>('');
   const [filterType, setFilterType] = useState<'game' | 'date'>('game');
@@ -59,9 +56,7 @@ export default function DetailedDrawAccountingPage() {
         const filteredGames = allGames.filter(game => game.template_id === templateId);
         setGames(filteredGames);
         setSelectedGameName(''); // Reset game selection when template changes
-        setSelectedDate('');
         setSelectedDrawId('');
-        setAvailableDates([]);
         setAvailableDraws([]);
     } catch (error) {
       console.error('Error fetching games for template:', error);
@@ -71,47 +66,30 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
-  const fetchDatesForGame = async (gameName: string) => {
-    try {
-      setLoadingDates(true);
-      // Get games with the selected name and extract unique end dates
-      const gamesWithName = games.filter(game => game.name === gameName);
-      const uniqueDates = [...new Set(gamesWithName.map(game => {
-        const endDate = new Date(game.end_time);
-        return endDate.toISOString().split('T')[0]; // Format as YYYY-MM-DD
-      }))].sort();
-      
-      setAvailableDates(uniqueDates);
-      setSelectedDate(''); // Reset date selection
-      setSelectedDrawId(''); // Reset draw selection
-      setAvailableDraws([]);
-    } catch (error) {
-      console.error('Error fetching dates for game:', error);
-      setAvailableDates([]);
-    } finally {
-      setLoadingDates(false);
-    }
-  };
-
-  const fetchDrawsForGameAndDate = async (gameName: string, selectedDate: string) => {
+  const fetchDrawsForGame = async (gameName: string) => {
     try {
       setLoadingDraws(true);
-      // Find games with the selected name and date
-      const gamesWithNameAndDate = games.filter(game => {
-        const gameEndDate = new Date(game.end_time).toISOString().split('T')[0];
-        return game.name === gameName && gameEndDate === selectedDate;
-      });
+      // Get games with the selected name
+      const gamesWithName = games.filter(game => game.name === gameName);
 
       // For each game, we need to fetch its draws
-      const allDraws: {draw_id: string, draw_time: string}[] = [];
+      const allDraws: {draw_id: string, draw_time: string, end_date: string, display_text: string}[] = [];
       
-      for (const game of gamesWithNameAndDate) {
+      for (const game of gamesWithName) {
         try {
           const draws = await drawAPI.listDrawsForGame(game.id);
+          const gameEndDate = new Date(game.end_time).toISOString().split('T')[0];
+          const formattedEndDate = new Date(game.end_time).toLocaleDateString();
+          
           draws.forEach(draw => {
+            const drawTime = new Date(draw.draw_time);
+            const formattedDrawTime = drawTime.toLocaleDateString() + ' ' + drawTime.toLocaleTimeString();
+            
             allDraws.push({
               draw_id: draw.draw_identifier,
-              draw_time: draw.draw_time
+              draw_time: draw.draw_time,
+              end_date: gameEndDate,
+              display_text: `${formattedEndDate} - ${draw.draw_identifier}`
             });
           });
         } catch (error) {
@@ -125,7 +103,7 @@ export default function DetailedDrawAccountingPage() {
       setAvailableDraws(allDraws);
       setSelectedDrawId(''); // Reset draw selection
     } catch (error) {
-      console.error('Error fetching draws for game and date:', error);
+      console.error('Error fetching draws for game:', error);
       setAvailableDraws([]);
     } finally {
       setLoadingDraws(false);
@@ -170,15 +148,9 @@ export default function DetailedDrawAccountingPage() {
 
   useEffect(() => {
     if (selectedGameName && games.length > 0) {
-      fetchDatesForGame(selectedGameName);
+      fetchDrawsForGame(selectedGameName);
     }
   }, [selectedGameName, games]);
-
-  useEffect(() => {
-    if (selectedGameName && selectedDate) {
-      fetchDrawsForGameAndDate(selectedGameName, selectedDate);
-    }
-  }, [selectedGameName, selectedDate, games]);
 
   useEffect(() => {
     if ((filterType === 'game' && selectedDrawId) || (filterType === 'date' && selectedClosingDate)) {
@@ -336,8 +308,9 @@ export default function DetailedDrawAccountingPage() {
 
     setIsExporting(true);
     try {
-      const reportTitle = filterType === 'game' && selectedGameName 
-        ? `Detailed Draw Accounting Report - ${selectedGameName} - ${selectedDrawId}`
+      const selectedDraw = availableDraws.find(d => d.draw_id === selectedDrawId);
+      const reportTitle = filterType === 'game' && selectedGameName && selectedDraw
+        ? `Detailed Draw Accounting Report - ${selectedGameName} - ${selectedDraw.display_text}`
         : filterType === 'date' 
         ? `Detailed Draw Accounting Report - ${selectedClosingDate}`
         : 'Detailed Draw Accounting Report';
@@ -415,7 +388,7 @@ export default function DetailedDrawAccountingPage() {
         { header: 'Lose Tickets', key: 'lose_tickets', width: 15 }
       ];
 
-      const filenameSuffix = filterType === 'game' && selectedGameName 
+      const filenameSuffix = filterType === 'game' && selectedGameName && selectedDraw
         ? `${selectedGameName.replace(/[^a-zA-Z0-9]/g, '-')}-${selectedDrawId}`
         : filterType === 'date' 
         ? selectedClosingDate
@@ -619,41 +592,11 @@ export default function DetailedDrawAccountingPage() {
               </div>
             </div>
 
-            {/* Second Row: Date and Draw ID */}
+            {/* Second Row: End Date - Draw ID */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  End Date
-                </label>
-                <select
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  disabled={loadingDates || !selectedGameName}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50"
-                >
-                  <option value="">Select an end date...</option>
-                  {availableDates.map((date) => (
-                    <option key={date} value={date}>
-                      {new Date(date).toLocaleDateString()}
-                    </option>
-                  ))}
-                </select>
-                {loadingDates && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading dates...</p>
-                )}
-                {!selectedGameName && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select a game name first</p>
-                )}
-                {selectedGameName && availableDates.length === 0 && !loadingDates && (
-                  <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No dates found for this game</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Draw ID
+                  End Date - Draw ID
                 </label>
                 <select
                   value={selectedDrawId}
@@ -661,37 +604,35 @@ export default function DetailedDrawAccountingPage() {
                     setSelectedDrawId(e.target.value);
                     setCurrentPage(1);
                   }}
-                  disabled={loadingDraws || !selectedDate}
+                  disabled={loadingDraws || !selectedGameName}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50"
                 >
-                  <option value="">Select a draw ID...</option>
+                  <option value="">Select an end date and draw...</option>
                   {availableDraws.map((draw) => (
                     <option key={draw.draw_id} value={draw.draw_id}>
-                      {draw.draw_id} - {new Date(draw.draw_time).toLocaleDateString()} {new Date(draw.draw_time).toLocaleTimeString()}
+                      {draw.display_text}
                     </option>
                   ))}
                 </select>
                 {loadingDraws && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading draws...</p>
                 )}
-                {!selectedDate && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select a date first</p>
+                {!selectedGameName && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select a game name first</p>
                 )}
-                {selectedDate && availableDraws.length === 0 && !loadingDraws && (
-                  <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No draws found for this date</p>
+                {selectedGameName && availableDraws.length === 0 && !loadingDraws && (
+                  <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No draws found for this game</p>
                 )}
               </div>
-            </div>
-
-            {/* Load Button */}
-            <div className="flex justify-center">
-              <button
-                onClick={fetchDetailedDrawAccounting}
-                disabled={loading || !selectedDrawId}
-                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
-              >
-                {loading ? 'Loading...' : 'Load Accounting Data'}
-              </button>
+              <div className="flex items-end">
+                <button
+                  onClick={fetchDetailedDrawAccounting}
+                  disabled={loading || !selectedDrawId}
+                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
+                >
+                  {loading ? 'Loading...' : 'Load Accounting Data'}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -734,7 +675,7 @@ export default function DetailedDrawAccountingPage() {
           <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
             {filterType === 'game' 
               ? (selectedDrawId 
-                  ? `${selectedGameName} - Draw: ${selectedDrawId}`
+                  ? `${selectedGameName} - ${availableDraws.find(d => d.draw_id === selectedDrawId)?.display_text || selectedDrawId}`
                   : 'No Draw Selected'
                 )
               : (selectedClosingDate || 'No Date Selected')
@@ -1089,7 +1030,7 @@ export default function DetailedDrawAccountingPage() {
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">Select filter criteria</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                   {filterType === 'game' 
-                    ? 'Choose a template, then select a game name, date, and draw ID to view detailed accounting data.'
+                    ? 'Choose a template, then select a game name, and finally select an end date with draw ID to view detailed accounting data.'
                     : 'Select a closing date to view detailed accounting data for draws on that date.'
                   }
                 </p>
