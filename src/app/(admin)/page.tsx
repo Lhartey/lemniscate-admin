@@ -4,13 +4,14 @@ import { useAuth } from "@/context/AuthContext";
 import { dashboardAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics } from "@/lib/api";
 import DashboardChart from "@/components/charts/DashboardChart";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCediSign } from '@fortawesome/free-solid-svg-icons';
+import { faCediSign, faTrophy } from '@fortawesome/free-solid-svg-icons';
 
 interface DashboardStats {
   activeGames: string;
   totalUsers: string;
   pendingDraws: string;
   revenueThisMonth: string;
+  totalWinnings: string;
 }
 
 export default function Dashboard() {
@@ -20,6 +21,7 @@ export default function Dashboard() {
     totalUsers: '-',
     pendingDraws: '-',
     revenueThisMonth: '-',
+    totalWinnings: '-',
   });
   const [userRegistrations, setUserRegistrations] = useState<UserRegistrationAnalytics[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueAnalytics[]>([]);
@@ -56,6 +58,7 @@ export default function Dashboard() {
         totalUsersData,
         pendingDrawsData,
         revenueThisMonthData,
+        totalWinningsData,
         userRegistrationsData,
         revenueAnalyticsData,
         gamePerformanceData,
@@ -65,6 +68,7 @@ export default function Dashboard() {
         dashboardAPI.getTotalUsersCount(),
         dashboardAPI.getPendingDrawsCount(),
         dashboardAPI.getRevenueThisMonth(),
+        dashboardAPI.getTotalWinnings({ start_date: startDate, end_date: endDate }),
         dashboardAPI.getUserRegistrationAnalytics({ start_date: startDate, end_date: endDate }),
         dashboardAPI.getRevenueAnalytics({ start_date: startDate, end_date: endDate }),
         dashboardAPI.getGamePerformanceAnalytics({ limit: 5 }),
@@ -76,6 +80,7 @@ export default function Dashboard() {
         totalUsers: totalUsersData.value,
         pendingDraws: pendingDrawsData.value,
         revenueThisMonth: revenueThisMonthData.value,
+        totalWinnings: totalWinningsData.value,
       });
 
       setUserRegistrations(userRegistrationsData);
@@ -189,7 +194,7 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
           <div className="flex items-center justify-between">
             <div>
@@ -277,6 +282,27 @@ export default function Dashboard() {
           </div>
           <div className="mt-4 flex items-center">
             <span className="text-xs text-gray-500 dark:text-gray-400">Total earnings</span>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Total Winnings</p>
+              <p className="text-3xl font-bold text-gray-900 dark:text-white">
+                {loading ? (
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-20 rounded"></div>
+                ) : (
+                  formatCurrency(stats.totalWinnings)
+                )}
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg">
+              <FontAwesomeIcon icon={faTrophy} className="w-6 h-6 text-white" />
+            </div>
+          </div>
+          <div className="mt-4 flex items-center">
+            <span className="text-xs text-gray-500 dark:text-gray-400">Player payouts</span>
           </div>
         </div>
       </div>

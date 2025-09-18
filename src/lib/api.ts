@@ -1042,6 +1042,13 @@ export const dashboardAPI = {
     return response.data;
   },
 
+  getTotalWinnings: async (params?: DashboardAnalyticsParams): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/total-winnings', {
+      params,
+    });
+    return response.data;
+  },
+
   // Get analytics data
   getUserRegistrationAnalytics: async (params?: DashboardAnalyticsParams): Promise<UserRegistrationAnalytics[]> => {
     // Default to last 30 days if no date range provided
