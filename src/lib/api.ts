@@ -621,6 +621,24 @@ export interface CreateRetailerPayload {
   file_attachments: string;
 }
 
+export interface CreateAdminPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+}
+
+export interface CreateSuperAdminPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+}
+
+export interface CreateSupportPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+}
+
 // Financial Management API Types
 export interface WalletTopupPayload {
   amount: number;
@@ -937,6 +955,24 @@ export const userAPI = {
   // Create a new retailer under an LMC
   createRetailer: async (lmcProfileId: number, payload: CreateRetailerPayload): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/lmc/${lmcProfileId}/retailers`, payload);
+    return response.data;
+  },
+
+  // Create a new admin user
+  createAdmin: async (payload: CreateAdminPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post('/super-admin/admins', payload);
+    return response.data;
+  },
+
+  // Create a new super admin user
+  createSuperAdmin: async (payload: CreateSuperAdminPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post('/super-admin/super-admins', payload);
+    return response.data;
+  },
+
+  // Create a new support user
+  createSupport: async (payload: CreateSupportPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post('/super-admin/support-users', payload);
     return response.data;
   },
 };

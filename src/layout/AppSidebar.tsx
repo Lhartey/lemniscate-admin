@@ -66,6 +66,7 @@ const superAdminNavItems: NavItem[] = [
     icon: <GroupIcon />,
     subItems: [
       { name: "All Users", path: "/users", pro: false },
+      { name: "Create System Users", path: "/users/create-admin", pro: false },
       { name: "LMC Management", path: "/users/lmc", pro: false },
     ],
   },

@@ -9,6 +9,7 @@ const ROLES = [
   { value: 'lmc', label: 'LMC' },
   { value: 'retailer', label: 'Retailer' },
   { value: 'admin', label: 'Admin' },
+  { value: 'super_admin', label: 'Super Admin' },
   { value: 'support', label: 'Support' },
 ];
 
@@ -194,6 +195,19 @@ export default function UsersPage() {
             Manage system users, roles, and permissions
           </p>
         </div>
+        {currentUser?.role === 'super_admin' && (
+          <div className="mt-4 sm:mt-0">
+            <a
+              href="/users/create-admin"
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+              </svg>
+              Create System Users
+            </a>
+          </div>
+        )}
       </div>
 
       {/* Success/Error Messages */}

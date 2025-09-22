@@ -106,7 +106,7 @@ const EnterWinningNumbers: React.FC = () => {
         const games = await gameAPI.listGames();
         // Filter to show only active games that have ended
         const eligibleGames = games.filter((game: Game) => {
-          return game.is_active && game.end_time && hasGameEnded(game.end_time);
+          return game.end_time && hasGameEnded(game.end_time);
         });
         setAvailableGames(eligibleGames);
       } catch (error) {
