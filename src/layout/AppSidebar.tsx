@@ -103,6 +103,7 @@ const superAdminNavItems: NavItem[] = [
       // { name: "Cash Top-ups", path: "/reports/cash-topups", pro: false },
       { name: "Live Game Sales Report", path: "/reports/live-game-sales-report", pro: false },
       { name: "Detailed Draw Accounting", path: "/reports/detailed-draw-accounting", pro: false },
+      { name: "Active Retailers", path: "/reports/active-retailers", pro: false },
       { name: "Game Statistics", path: "/reports/games", pro: false },
     ],
   },

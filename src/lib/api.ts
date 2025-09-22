@@ -477,6 +477,32 @@ export interface SingleRetailerSalesReport {
   full_name: string;
 }
 
+export interface ActiveRetailerItem {
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  commission_rate: number;
+  file_attachments: string;
+  id: number;
+  public_id: string;
+  user_id: number;
+  lmc_id: number;
+  last_sale_date: string;
+}
+
+export interface ActiveRetailersReport {
+  total: number;
+  items: ActiveRetailerItem[];
+}
+
 export interface GameStatistics {
   game_id: number;
   game_name: string;
@@ -1047,6 +1073,13 @@ export const reportsAPI = {
 
   getSingleRetailerSales: async (retailerUserId: number, params?: DateRangeParams): Promise<SingleRetailerSalesReport> => {
     const response: AxiosResponse<SingleRetailerSalesReport> = await apiClient.get(`/lmc/reports/retailer/${retailerUserId}/sales`, {
+      params,
+    });
+    return response.data;
+  },
+
+  getActiveRetailers: async (params?: PaginationParams & { export_csv?: boolean; export_xlsx?: boolean }): Promise<ActiveRetailersReport> => {
+    const response: AxiosResponse<ActiveRetailersReport> = await apiClient.get('/admin/reports/active-retailers', {
       params,
     });
     return response.data;
