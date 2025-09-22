@@ -34,7 +34,7 @@ export default function DetailedDrawAccountingPage() {
   const [itemsPerPage] = useState(50);
   const [isExporting, setIsExporting] = useState(false);
 
-  const fetchTemplates = async () => {
+  const fetchTemplates = useCallback(async () => {
     try {
       setLoadingTemplates(true);
       const allTemplates = await templateAPI.listTemplates();
@@ -44,7 +44,7 @@ export default function DetailedDrawAccountingPage() {
     } finally {
       setLoadingTemplates(false);
     }
-  };
+  }, []);
 
   const fetchGamesForTemplate = async (templateId: number) => {
     try {
@@ -87,7 +87,7 @@ export default function DetailedDrawAccountingPage() {
     return endDatesWithDrawIds.sort((a, b) => new Date(a.endTime).getTime() - new Date(b.endTime).getTime());
   };
 
-  const fetchDetailedDrawAccounting = async () => {
+  const fetchDetailedDrawAccounting = useCallback(async () => {
     // Validate that either game_id or closing_date is provided
     if (filterType === 'game' && !selectedGameId) return;
     if (filterType === 'date' && !selectedClosingDate) return;
@@ -111,11 +111,11 @@ export default function DetailedDrawAccountingPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterType, selectedGameId, selectedClosingDate, currentPage, itemsPerPage]);
 
   useEffect(() => {
     fetchTemplates();
-  }, []);
+  }, [fetchTemplates]);
 
   useEffect(() => {
     if (selectedTemplateId) {
@@ -127,7 +127,7 @@ export default function DetailedDrawAccountingPage() {
     if ((filterType === 'game' && selectedGameId) || (filterType === 'date' && selectedClosingDate)) {
       fetchDetailedDrawAccounting();
     }
-  }, [selectedGameId, selectedClosingDate, filterType, currentPage]);
+  }, [selectedGameId, selectedClosingDate, filterType, currentPage, fetchDetailedDrawAccounting]);
 
 
   const getSalesChannelBadge = (channel: string) => {
@@ -199,17 +199,11 @@ export default function DetailedDrawAccountingPage() {
 
   // Calculate summary stats
   const totalTickets = report?.total || 0;
-  const totalBets = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.no_of_bets, 0) || 0;
   const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.amount_staked, 0) || 0;
   const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
   const totalClaimedAmount = report?.items
     .filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed')
     .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
-  const pendingTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Pending').length || 0;
-  const winTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Win').length || 0;
-  const loseTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose === 'Lose').length || 0;
-  const claimedTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed').length || 0;
-  const unclaimedTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'unclaimed').length || 0;
   
   // Get cumulative values from the last item if available
   const lastItem = report?.items && report.items.length > 0 ? report.items[report.items.length - 1] : null;

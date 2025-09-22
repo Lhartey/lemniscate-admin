@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { 
   reportsAPI, 
@@ -27,7 +27,7 @@ export default function ReportsPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchReportsData = async () => {
+  const fetchReportsData = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -52,11 +52,11 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchReportsData();
-  }, []);
+  }, [fetchReportsData]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

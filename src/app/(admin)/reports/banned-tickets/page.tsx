@@ -21,7 +21,7 @@ export default function BannedTicketsPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchBannedTickets = async () => {
+  const fetchBannedTickets = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -41,11 +41,11 @@ export default function BannedTicketsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchBannedTickets();
-  }, []);
+  }, [fetchBannedTickets]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

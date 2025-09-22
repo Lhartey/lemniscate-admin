@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { reportsAPI, handleAPIError, Game, gameAPI } from '@/lib/api';
@@ -23,16 +23,16 @@ export default function GameStatisticsPage() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const fetchGameDetails = async () => {
+  const fetchGameDetails = useCallback(async () => {
     try {
       const gameData = await gameAPI.getGame(gameId);
       setGame(gameData);
     } catch (error) {
       console.error('Error fetching game details:', error);
     }
-  };
+  }, [gameId]);
 
-  const fetchGameStatistics = async () => {
+  const fetchGameStatistics = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -45,14 +45,14 @@ export default function GameStatisticsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [gameId]);
 
   useEffect(() => {
     if (gameId) {
       fetchGameDetails();
       fetchGameStatistics();
     }
-  }, [gameId]);
+  }, [gameId, fetchGameDetails, fetchGameStatistics]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-GH', {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { reportsAPI, DetailedLMCPerformance, handleAPIError } from '@/lib/api';
@@ -22,7 +22,7 @@ export default function DetailedLMCPerformancePage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchLMCDetails = async () => {
+  const fetchLMCDetails = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -40,13 +40,13 @@ export default function DetailedLMCPerformancePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [lmcId, dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     if (lmcId && !isNaN(lmcId)) {
       fetchLMCDetails();
     }
-  }, [lmcId]);
+  }, [lmcId, fetchLMCDetails]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

@@ -23,7 +23,7 @@ export default function LMCPerformanceReportPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchLMCPerformance = async (page: number = 1) => {
+  const fetchLMCPerformance = useCallback(async (page: number = 1) => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -44,11 +44,11 @@ export default function LMCPerformanceReportPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date, pageSize]);
 
   useEffect(() => {
     fetchLMCPerformance();
-  }, []);
+  }, [fetchLMCPerformance]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

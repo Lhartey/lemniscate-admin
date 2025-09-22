@@ -76,7 +76,7 @@ export default function LiveGameSalesReportPage() {
 
   useEffect(() => {
     fetchActiveGames();
-  }, []);
+  }, [fetchActiveGames]);
 
   useEffect(() => {
     if (selectedGameId) {

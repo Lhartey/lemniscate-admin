@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI } from '@/lib/api';
 
@@ -12,7 +12,7 @@ export default function LiveGameSalesPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
 
-  const fetchActiveGames = async () => {
+  const fetchActiveGames = useCallback(async () => {
     try {
       setLoadingGames(true);
       const activeGames = await gameAPI.getActiveGames();
@@ -25,10 +25,10 @@ export default function LiveGameSalesPage() {
     } finally {
       setLoadingGames(false);
     }
-  };
+  }, [selectedGameId]);
 
 
-  const fetchLiveGameSales = async () => {
+  const fetchLiveGameSales = useCallback(async () => {
     if (!selectedGameId) return;
     
     try {
@@ -48,17 +48,17 @@ export default function LiveGameSalesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedGameId]);
 
   useEffect(() => {
     fetchActiveGames();
-  }, []);
+  }, [fetchActiveGames]);
 
   useEffect(() => {
     if (selectedGameId) {
       fetchLiveGameSales();
     }
-  }, [selectedGameId]);
+  }, [selectedGameId, fetchLiveGameSales]);
 
   const getSalesChannelBadge = (channel: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";

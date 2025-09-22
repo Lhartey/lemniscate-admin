@@ -22,7 +22,7 @@ export default function FinancialActivityPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchFinancialActivity = async () => {
+  const fetchFinancialActivity = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -40,11 +40,11 @@ export default function FinancialActivityPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchFinancialActivity();
-  }, []);
+  }, [fetchFinancialActivity]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

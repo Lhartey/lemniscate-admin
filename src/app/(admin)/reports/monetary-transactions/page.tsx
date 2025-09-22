@@ -21,7 +21,7 @@ export default function MonetaryTransactionsPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchMonetaryTransactions = async () => {
+  const fetchMonetaryTransactions = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -41,11 +41,11 @@ export default function MonetaryTransactionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchMonetaryTransactions();
-  }, []);
+  }, [fetchMonetaryTransactions]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

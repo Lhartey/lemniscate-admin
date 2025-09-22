@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
 import {
-  CalenderIcon,
   ChevronDownIcon,
   GridIcon,
   HorizontaLDots,
@@ -79,6 +78,18 @@ const superAdminNavItems: NavItem[] = [
     ],
   },
   {
+    name: "Broadcast Messages",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+      </svg>
+    ),
+    subItems: [
+      { name: "Send Broadcast", path: "/broadcasts/send", pro: false },
+      { name: "View Messages", path: "/broadcasts/view", pro: false },
+    ],
+  },
+  {
     name: "Reports",
     icon: <PieChartIcon />,
     subItems: [
@@ -110,6 +121,17 @@ const adminNavItems: NavItem[] = [
     subItems: [
       { name: "Set Closing Times", path: "/games/schedule", pro: false },
       { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
+    ],
+  },
+  {
+    name: "Broadcast Messages",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+      </svg>
+    ),
+    subItems: [
+      { name: "View Messages", path: "/broadcasts/view", pro: false },
     ],
   },
   {

@@ -648,6 +648,48 @@ export interface EnterWinningNumbersPayload {
   winning_numbers: string;
 }
 
+export interface WinningNumbersStatus {
+  game_id: number;
+  status: string;
+  entry1_made: boolean;
+  entry1_by_admin_email: string;
+  entry1_timestamp: string;
+  entry2_made: boolean;
+  entry2_by_admin_email: string;
+  entry2_timestamp: string;
+  is_confirmed: boolean;
+  confirmed_at: string;
+  message: string;
+}
+
+// Broadcast Messages API Types
+export interface BroadcastMessage {
+  id: number;
+  message: string;
+  target_role: "lmc" | "retailer";
+  admin_user_id: number;
+  created_at: string;
+  admin_email: string;
+}
+
+export interface CreateBroadcastPayload {
+  message: string;
+  target_role: "lmc" | "retailer";
+}
+
+export interface GetBroadcastsParams {
+  target_role?: "lmc" | "retailer" | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  skip?: number;
+  limit?: number;
+}
+
+export interface BroadcastsResponse {
+  total: number;
+  items: BroadcastMessage[];
+}
+
 export interface DrawsByClosingDateParams {
   game_template_id: number;
   closing_date: string; // YYYY-MM-DD format
@@ -729,6 +771,12 @@ export const gameAPI = {
   // Enter winning numbers for a game
   enterWinningNumbers: async (gameId: number, payload: EnterWinningNumbersPayload): Promise<Game> => {
     const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/${gameId}/winning-numbers/`, payload);
+    return response.data;
+  },
+
+  // Get winning numbers entry status for a game
+  getWinningNumbersStatus: async (gameId: number): Promise<WinningNumbersStatus> => {
+    const response: AxiosResponse<WinningNumbersStatus> = await apiClient.get(`/admin/games/${gameId}/winning-numbers-status`);
     return response.data;
   },
 
@@ -1083,6 +1131,23 @@ export const dashboardAPI = {
   getRecentActivities: async (params?: RecentActivitiesParams): Promise<RecentActivity[]> => {
     const response: AxiosResponse<RecentActivity[]> = await apiClient.get('/admin/dashboard/recent-activities', {
       params: params || { limit: 10 },
+    });
+    return response.data;
+  },
+};
+
+// Broadcast Messages API Functions
+export const broadcastAPI = {
+  // Send a broadcast message (Super Admin only)
+  sendBroadcast: async (payload: CreateBroadcastPayload): Promise<BroadcastMessage> => {
+    const response: AxiosResponse<BroadcastMessage> = await apiClient.post('/super-admin/broadcasts', payload);
+    return response.data;
+  },
+
+  // Get broadcast messages (Super Admin endpoint with filters)
+  getBroadcasts: async (params?: GetBroadcastsParams): Promise<BroadcastsResponse> => {
+    const response: AxiosResponse<BroadcastsResponse> = await apiClient.get('/super-admin/broadcasts', {
+      params: params || {},
     });
     return response.data;
   },

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { templateAPI, CreateGameTemplatePayload, GameTemplate, handleAPIError } from "../../../../../lib/api";
+import { templateAPI, CreateGameTemplatePayload, handleAPIError } from "../../../../../lib/api";
 
 const EditTemplate: React.FC = () => {
   const router = useRouter();

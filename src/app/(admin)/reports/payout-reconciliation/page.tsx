@@ -21,7 +21,7 @@ export default function PayoutReconciliationPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchPayoutReconciliation = async () => {
+  const fetchPayoutReconciliation = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -41,11 +41,11 @@ export default function PayoutReconciliationPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchPayoutReconciliation();
-  }, []);
+  }, [fetchPayoutReconciliation]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

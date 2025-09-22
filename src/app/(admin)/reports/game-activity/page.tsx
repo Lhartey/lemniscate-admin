@@ -21,7 +21,7 @@ export default function GameActivityReportPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchGameActivity = async () => {
+  const fetchGameActivity = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -39,11 +39,11 @@ export default function GameActivityReportPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchGameActivity();
-  }, []);
+  }, [fetchGameActivity]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

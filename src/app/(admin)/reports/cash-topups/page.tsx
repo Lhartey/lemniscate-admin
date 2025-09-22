@@ -21,7 +21,7 @@ export default function CashTopUpsPage() {
     return new Date(date).toISOString().split('T')[0];
   };
 
-  const fetchCashTopUps = async () => {
+  const fetchCashTopUps = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -41,11 +41,11 @@ export default function CashTopUpsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateRange.start_date, dateRange.end_date]);
 
   useEffect(() => {
     fetchCashTopUps();
-  }, []);
+  }, [fetchCashTopUps]);
 
   const handleDateRangeChange = (field: string, value: string) => {
     setDateRange(prev => ({

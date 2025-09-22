@@ -1,13 +1,15 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { gameAPI, handleAPIError, Game } from "../../../../lib/api";
+import { gameAPI, handleAPIError, Game, WinningNumbersStatus } from "../../../../lib/api";
 import { CheckCircleIcon } from "../../../../icons";
+import { useAuth } from "../../../../context/AuthContext";
 
 const EnterWinningNumbers: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const gameId = searchParams.get("gameId");
+  const { user } = useAuth();
   
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [availableGames, setAvailableGames] = useState<Game[]>([]);
@@ -18,12 +20,39 @@ const EnterWinningNumbers: React.FC = () => {
   const [isLoadingGames, setIsLoadingGames] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [successMessage, setSuccessMessage] = useState('');
+  const [winningNumbersStatus, setWinningNumbersStatus] = useState<WinningNumbersStatus | null>(null);
+  const [isLoadingStatus, setIsLoadingStatus] = useState(false);
 
   // Helper function to check if game has ended
   const hasGameEnded = (endTime: string): boolean => {
     const now = new Date();
     const gameEndTime = new Date(endTime);
     return gameEndTime <= now;
+  };
+
+  // Helper function to check if current user has already entered winning numbers
+  const hasCurrentUserAlreadyEntered = (): boolean => {
+    if (!winningNumbersStatus || !user?.email) return false;
+    
+    return (
+      (winningNumbersStatus.entry1_made && winningNumbersStatus.entry1_by_admin_email === user.email) ||
+      (winningNumbersStatus.entry2_made && winningNumbersStatus.entry2_by_admin_email === user.email)
+    );
+  };
+
+  // Function to fetch winning numbers status
+  const fetchWinningNumbersStatus = async (gameId: number) => {
+    try {
+      setIsLoadingStatus(true);
+      const status = await gameAPI.getWinningNumbersStatus(gameId);
+      setWinningNumbersStatus(status);
+    } catch (error) {
+      console.error('Failed to fetch winning numbers status:', error);
+      // Don't set error state here as it might be expected for new games
+      setWinningNumbersStatus(null);
+    } finally {
+      setIsLoadingStatus(false);
+    }
   };
 
   // Helper function to get time status with detailed info
@@ -102,6 +131,9 @@ const EnterWinningNumbers: React.FC = () => {
         setSelectedGame(game);
         setSelectedGameId(game.id);
         setSelectedEndDate(game.end_time || '');
+        
+        // Also fetch winning numbers status for this game
+        await fetchWinningNumbersStatus(game.id);
       } catch (error) {
         setErrors({
           general: handleAPIError(error)
@@ -129,6 +161,13 @@ const EnterWinningNumbers: React.FC = () => {
         ...prev,
         game_id: ""
       }));
+    }
+
+    // Fetch winning numbers status for the selected game
+    if (gameId) {
+      fetchWinningNumbersStatus(gameId);
+    } else {
+      setWinningNumbersStatus(null);
     }
   };
 
@@ -227,6 +266,22 @@ const EnterWinningNumbers: React.FC = () => {
       return;
     }
 
+    // Check winning numbers status before submission
+    if (winningNumbersStatus?.is_confirmed) {
+      setErrors({
+        general: "Winning numbers have already been confirmed for this game. No further entries are allowed."
+      });
+      return;
+    }
+
+    // Check if current user has already entered winning numbers
+    if (hasCurrentUserAlreadyEntered()) {
+      setErrors({
+        general: "You have already entered winning numbers for this game. Only one entry per admin is allowed."
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setErrors({});
     setSuccessMessage('');
@@ -241,18 +296,23 @@ const EnterWinningNumbers: React.FC = () => {
         winning_numbers: cleanedNumbers,
       });
       
+      // Refresh the winning numbers status after successful submission
+      await fetchWinningNumbersStatus(selectedGame.id);
+      
       setSuccessMessage(`Winning numbers entered successfully for game "${updatedGame.name || `Game ${updatedGame.id}`}"!`);
       
       // Reset form
       setWinningNumbers([]);
-      setSelectedGame(null);
-      setSelectedGameId(null);
-      setSelectedEndDate('');
       
     } catch (error) {
       setErrors({ 
         general: handleAPIError(error)
       });
+      
+      // Also refresh status on error in case there were validation issues
+      if (selectedGame) {
+        await fetchWinningNumbersStatus(selectedGame.id);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -440,6 +500,192 @@ const EnterWinningNumbers: React.FC = () => {
                 </div>
               )}
 
+              {/* Winning Numbers Status Display */}
+              {selectedGameId && (
+                <div className="mt-6">
+                  {isLoadingStatus ? (
+                    <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <div className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
+                        <span className="text-gray-600 dark:text-gray-400">Checking winning numbers status...</span>
+                      </div>
+                    </div>
+                  ) : winningNumbersStatus ? (
+                    <div className={`p-4 rounded-lg border ${
+                      winningNumbersStatus.is_confirmed 
+                        ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-700' 
+                        : 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-700'
+                    }`}>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center">
+                          <div className={`w-3 h-3 rounded-full mr-3 ${
+                            winningNumbersStatus.is_confirmed ? 'bg-green-500' : 'bg-yellow-500'
+                          }`}></div>
+                          <div>
+                            <h3 className={`text-sm font-semibold ${
+                              winningNumbersStatus.is_confirmed 
+                                ? 'text-green-800 dark:text-green-300' 
+                                : 'text-yellow-800 dark:text-yellow-300'
+                            }`}>
+                              {winningNumbersStatus.is_confirmed ? 'Winning Numbers Confirmed' : 'Winning Numbers Entry Status'}
+                            </h3>
+                            <p className={`text-sm mt-1 ${
+                              winningNumbersStatus.is_confirmed 
+                                ? 'text-green-700 dark:text-green-400' 
+                                : 'text-yellow-700 dark:text-yellow-400'
+                            }`}>
+                              {hasCurrentUserAlreadyEntered() 
+                                ? `${winningNumbersStatus.message} You have already made your entry.`
+                                : winningNumbersStatus.message}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right text-xs">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-medium ${
+                            winningNumbersStatus.is_confirmed 
+                              ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' 
+                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100'
+                          }`}>
+                            {winningNumbersStatus.status}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      {/* Entry Details */}
+                      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* First Entry */}
+                        <div className={`p-3 rounded-lg border-2 ${
+                          winningNumbersStatus.entry1_made 
+                            ? winningNumbersStatus.entry1_by_admin_email === user?.email
+                              ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-600'
+                              : 'bg-green-100 dark:bg-green-800/30 border-green-300 dark:border-green-600'
+                            : 'bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600'
+                        }`}>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center">
+                              {winningNumbersStatus.entry1_made ? (
+                                <svg className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4 text-gray-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z" clipRule="evenodd" />
+                                </svg>
+                              )}
+                              <span className={`text-sm font-medium ${
+                                winningNumbersStatus.entry1_made 
+                                  ? winningNumbersStatus.entry1_by_admin_email === user?.email
+                                    ? 'text-blue-800 dark:text-blue-300'
+                                    : 'text-green-800 dark:text-green-300'
+                                  : 'text-gray-600 dark:text-gray-400'
+                              }`}>
+                                First Entry
+                              </span>
+                            </div>
+                            {winningNumbersStatus.entry1_made && winningNumbersStatus.entry1_by_admin_email === user?.email && (
+                              <span className="text-xs bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-full font-medium">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          {winningNumbersStatus.entry1_made ? (
+                            <div className={`text-xs ${
+                              winningNumbersStatus.entry1_by_admin_email === user?.email
+                                ? 'text-blue-700 dark:text-blue-400'
+                                : 'text-green-700 dark:text-green-400'
+                            }`}>
+                              <div>By: {winningNumbersStatus.entry1_by_admin_email}</div>
+                              <div>At: {new Date(winningNumbersStatus.entry1_timestamp).toLocaleString()}</div>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              Pending first admin entry
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Second Entry */}
+                        <div className={`p-3 rounded-lg border-2 ${
+                          winningNumbersStatus.entry2_made 
+                            ? winningNumbersStatus.entry2_by_admin_email === user?.email
+                              ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-600'
+                              : 'bg-green-100 dark:bg-green-800/30 border-green-300 dark:border-green-600'
+                            : 'bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600'
+                        }`}>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center">
+                              {winningNumbersStatus.entry2_made ? (
+                                <svg className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              ) : (
+                                <svg className="w-4 h-4 text-gray-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z" clipRule="evenodd" />
+                                </svg>
+                              )}
+                              <span className={`text-sm font-medium ${
+                                winningNumbersStatus.entry2_made 
+                                  ? winningNumbersStatus.entry2_by_admin_email === user?.email
+                                    ? 'text-blue-800 dark:text-blue-300'
+                                    : 'text-green-800 dark:text-green-300'
+                                  : 'text-gray-600 dark:text-gray-400'
+                              }`}>
+                                Second Entry
+                              </span>
+                            </div>
+                            {winningNumbersStatus.entry2_made && winningNumbersStatus.entry2_by_admin_email === user?.email && (
+                              <span className="text-xs bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-full font-medium">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          {winningNumbersStatus.entry2_made ? (
+                            <div className={`text-xs ${
+                              winningNumbersStatus.entry2_by_admin_email === user?.email
+                                ? 'text-blue-700 dark:text-blue-400'
+                                : 'text-green-700 dark:text-green-400'
+                            }`}>
+                              <div>By: {winningNumbersStatus.entry2_by_admin_email}</div>
+                              <div>At: {new Date(winningNumbersStatus.entry2_timestamp).toLocaleString()}</div>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              Pending second admin entry
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Confirmation Details */}
+                      {winningNumbersStatus.is_confirmed && winningNumbersStatus.confirmed_at && (
+                        <div className="mt-4 p-3 bg-green-200 dark:bg-green-800/50 rounded-lg">
+                          <div className="flex items-center">
+                            <svg className="w-4 h-4 text-green-600 dark:text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                            </svg>
+                            <div className="text-sm text-green-800 dark:text-green-300">
+                              <span className="font-medium">Confirmed at:</span> {new Date(winningNumbersStatus.confirmed_at).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                      <div className="flex items-center">
+                        <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                        </svg>
+                        <div className="text-sm text-blue-800 dark:text-blue-300">
+                          <span className="font-medium">Ready for winning numbers entry</span>
+                          <p className="text-blue-700 dark:text-blue-400 mt-1">No previous entries found for this game. You can proceed with entering the winning numbers.</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Draw ID Display */}
               {selectedGame && selectedEndDate && (
                 <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
@@ -544,7 +790,7 @@ const EnterWinningNumbers: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting || !selectedGame || !selectedEndDate || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false)}
+                    disabled={isSubmitting || !selectedGame || !selectedEndDate || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false) || winningNumbersStatus?.is_confirmed || hasCurrentUserAlreadyEntered()}
                     className={`px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                       isSubmitting ? "cursor-not-allowed" : ""
                     }`}
@@ -557,6 +803,20 @@ const EnterWinningNumbers: React.FC = () => {
                         </svg>
                         Submitting Numbers...
                       </div>
+                    ) : winningNumbersStatus?.is_confirmed ? (
+                      <>
+                        <svg className="w-4 h-4 mr-2 inline" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                        Numbers Already Confirmed
+                      </>
+                    ) : hasCurrentUserAlreadyEntered() ? (
+                      <>
+                        <svg className="w-4 h-4 mr-2 inline" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        You Already Entered
+                      </>
                     ) : (
                       <>
                         <CheckCircleIcon className="w-4 h-4 mr-2 inline" />
