@@ -31,16 +31,27 @@ const MapComponent: React.FC<MapProps> = ({ retailers, center, zoom, height, use
         center,
         zoom,
         mapTypeId: google.maps.MapTypeId.ROADMAP,
+        // Zoom controls
         zoomControl: true,
         zoomControlOptions: {
           position: google.maps.ControlPosition.RIGHT_CENTER
         },
         scrollwheel: true,
         disableDoubleClickZoom: false,
-        gestureHandling: 'auto',
+        // Pan/Drag controls
+        draggable: true,
+        keyboardShortcuts: true,
+        // Gesture handling
+        gestureHandling: 'greedy',
+        // Other controls
         fullscreenControl: true,
         streetViewControl: false,
         mapTypeControl: false,
+        panControl: false, // Deprecated but ensure it's not interfering
+        // Interaction restrictions
+        restriction: undefined,
+        minZoom: 3,
+        maxZoom: 20,
         styles: [
           {
             featureType: "poi",
@@ -176,7 +187,33 @@ const MapComponent: React.FC<MapProps> = ({ retailers, center, zoom, height, use
     }
   }, [map, retailers, userLocation, markers]);
 
-  return <div ref={ref} style={{ width: '100%', height: `${height}px` }} />;
+  return (
+    <div 
+      ref={ref} 
+      style={{ 
+        width: '100%', 
+        height: `${height}px`,
+        position: 'relative',
+        overflow: 'hidden',
+        cursor: 'grab'
+      }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.style.cursor = 'grabbing';
+        }
+      }}
+      onMouseUp={(e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.style.cursor = 'grab';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.style.cursor = 'grab';
+        }
+      }}
+    />
+  );
 };
 
 const render = (status: Status): React.ReactElement => {
