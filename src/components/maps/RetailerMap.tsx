@@ -31,6 +31,16 @@ const MapComponent: React.FC<MapProps> = ({ retailers, center, zoom, height, use
         center,
         zoom,
         mapTypeId: google.maps.MapTypeId.ROADMAP,
+        zoomControl: true,
+        zoomControlOptions: {
+          position: google.maps.ControlPosition.RIGHT_CENTER
+        },
+        scrollwheel: true,
+        disableDoubleClickZoom: false,
+        gestureHandling: 'auto',
+        fullscreenControl: true,
+        streetViewControl: false,
+        mapTypeControl: false,
         styles: [
           {
             featureType: "poi",
