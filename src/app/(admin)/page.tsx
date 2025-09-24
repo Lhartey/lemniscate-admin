@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { dashboardAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics } from "@/lib/api";
+import { dashboardAPI, userAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics, User } from "@/lib/api";
 import DashboardChart from "@/components/charts/DashboardChart";
+import RetailerMap from "@/components/maps/RetailerMap";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCediSign, faTrophy } from '@fortawesome/free-solid-svg-icons';
 
@@ -27,6 +28,7 @@ export default function Dashboard() {
   const [revenueData, setRevenueData] = useState<RevenueAnalytics[]>([]);
   const [gamePerformance, setGamePerformance] = useState<GamePerformanceAnalytics[]>([]);
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [retailers, setRetailers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string>(() => {
@@ -63,6 +65,7 @@ export default function Dashboard() {
         revenueAnalyticsData,
         gamePerformanceData,
         recentActivitiesData,
+        retailersData,
       ] = await Promise.all([
         dashboardAPI.getActiveGamesCount(),
         dashboardAPI.getTotalUsersCount(),
@@ -73,6 +76,7 @@ export default function Dashboard() {
         dashboardAPI.getRevenueAnalytics({ start_date: startDate, end_date: endDate }),
         dashboardAPI.getGamePerformanceAnalytics({ limit: 5 }),
         dashboardAPI.getRecentActivities({ limit: 10 }),
+        userAPI.getAllRetailers({ limit: 100 }),
       ]);
 
       setStats({
@@ -87,6 +91,7 @@ export default function Dashboard() {
       setRevenueData(revenueAnalyticsData);
       setGamePerformance(gamePerformanceData);
       setRecentActivities(recentActivitiesData);
+      setRetailers(retailersData);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
       setError(handleAPIError(err));
@@ -393,6 +398,28 @@ export default function Dashboard() {
             height={320}
             gradient={true}
           />
+        </div>
+
+        {/* Retailer Locations Map */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Retailer Locations</h2>
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <span className="text-sm text-gray-500 dark:text-gray-400">
+                  {retailers.filter(r => r.retailer_profile?.latitude && r.retailer_profile?.longitude).length} Active Locations
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="p-6">
+            <RetailerMap 
+              retailers={retailers} 
+              loading={loading} 
+              height={400} 
+            />
+          </div>
         </div>
       </div>
 
