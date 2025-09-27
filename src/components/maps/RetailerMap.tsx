@@ -1,10 +1,25 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
-import { GoogleMap, LoadScript, Marker, InfoWindow } from '@react-google-maps/api';
+import dynamic from 'next/dynamic';
 import { User } from '@/lib/api';
 
-// Google Maps API key
-const GOOGLE_MAPS_API_KEY = '***REDACTED***';
+// Dynamically import Leaflet components to avoid SSR issues
+const MapContainer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.MapContainer),
+  { ssr: false }
+);
+const TileLayer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.TileLayer),
+  { ssr: false }
+);
+const Marker = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Marker),
+  { ssr: false }
+);
+const Popup = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Popup),
+  { ssr: false }
+);
 
 interface RetailerMapProps {
   retailers: User[];
@@ -14,9 +29,9 @@ interface RetailerMapProps {
 
 interface MarkerData {
   id: string;
-  position: google.maps.LatLngLiteral;
+  position: [number, number]; // [lat, lng] format for Leaflet
   title: string;
-  content: string;
+  content: React.ReactNode;
   type: 'retailer' | 'user';
 }
 
@@ -25,21 +40,45 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
   loading = false, 
   height = 400 
 }) => {
-  const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [userLocation, setUserLocation] = useState<google.maps.LatLngLiteral | null>(null);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [locationLoading, setLocationLoading] = useState(true);
-  const [activeMarker, setActiveMarker] = useState<string | null>(null);
   const [markers, setMarkers] = useState<MarkerData[]>([]);
+  const [leafletLoaded, setLeafletLoaded] = useState(false);
+
+  // Load Leaflet CSS and create custom icons
+  useEffect(() => {
+    const loadLeaflet = async () => {
+      if (typeof window !== 'undefined') {
+        // Import Leaflet CSS
+        const leafletStyles = document.createElement('link');
+        leafletStyles.rel = 'stylesheet';
+        leafletStyles.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(leafletStyles);
+        
+        // Import Leaflet and fix default markers
+        const L = await import('leaflet');
+        
+        // Fix for default markers in Webpack
+        delete (L.Icon.Default.prototype as any)._getIconUrl;
+        L.Icon.Default.mergeOptions({
+          iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png').default,
+          iconUrl: require('leaflet/dist/images/marker-icon.png').default,
+          shadowUrl: require('leaflet/dist/images/marker-shadow.png').default,
+        });
+        
+        setLeafletLoaded(true);
+      }
+    };
+    
+    loadLeaflet();
+  }, []);
 
   // Get user's current location
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setUserLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
+          setUserLocation([position.coords.latitude, position.coords.longitude]);
           setLocationLoading(false);
         },
         (error) => {
@@ -58,9 +97,9 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
   }, []);
 
   // Calculate center based on retailers if available, otherwise use user location or Accra
-  const center = React.useMemo(() => {
+  const center: [number, number] = React.useMemo(() => {
     // Default center (Accra, Ghana coordinates)
-    const accraCenter = { lat: 5.6037, lng: -0.1870 };
+    const accraCenter: [number, number] = [5.6037, -0.1870];
     
     const validRetailers = retailers.filter(retailer => 
       retailer.retailer_profile?.latitude && retailer.retailer_profile?.longitude
@@ -79,153 +118,134 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
       sum + retailer.retailer_profile!.longitude, 0
     ) / validRetailers.length;
     
-    return { lat: avgLat, lng: avgLng };
+    return [avgLat, avgLng];
   }, [retailers, userLocation]);
+
+  // Create custom icons
+  const createCustomIcon = useCallback(async (iconUrl: string, isUser: boolean = false) => {
+    if (typeof window !== 'undefined') {
+      const L = await import('leaflet');
+      return new L.Icon({
+        iconUrl: iconUrl,
+        iconSize: isUser ? [25, 25] : [32, 32],
+        iconAnchor: isUser ? [12, 12] : [16, 32],
+        popupAnchor: [0, isUser ? -12 : -32],
+        shadowUrl: undefined, // No shadow for custom icons
+      });
+    }
+    return null;
+  }, []);
 
   // Prepare markers data
   useEffect(() => {
-    const allMarkers: MarkerData[] = [];
+    const prepareMarkers = async () => {
+      const allMarkers: MarkerData[] = [];
 
-    // Add user location marker if available
-    if (userLocation) {
-      allMarkers.push({
-        id: 'user-location',
-        position: userLocation,
-        title: 'Your Location',
-        type: 'user',
-        content: `
-          <div style="padding: 8px; min-width: 150px;">
-            <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: bold; color: #1f2937;">
-              📍 Your Location
-            </h3>
-            <p style="margin: 4px 0; font-size: 14px; color: #6b7280;">
-              Current position
-            </p>
-          </div>
-        `
-      });
-    }
-
-    // Add retailer markers
-    retailers
-      .filter(retailer => 
-        retailer.retailer_profile?.latitude && 
-        retailer.retailer_profile?.longitude
-      )
-      .forEach((retailer, index) => {
+      // Add user location marker if available
+      if (userLocation) {
         allMarkers.push({
-          id: `retailer-${index}`,
-          position: {
-            lat: retailer.retailer_profile!.latitude,
-            lng: retailer.retailer_profile!.longitude
-          },
-          title: retailer.retailer_profile!.full_name,
-          type: 'retailer',
-          content: `
-            <div style="padding: 8px; min-width: 200px;">
-              <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: bold; color: #1f2937;">
-                ${retailer.retailer_profile!.full_name}
+          id: 'user-location',
+          position: userLocation,
+          title: 'Your Location',
+          type: 'user',
+          content: (
+            <div className="p-2 min-w-[150px]">
+              <h3 className="font-bold text-lg text-gray-900 mb-2">
+                📍 Your Location
               </h3>
-              <div style="font-size: 14px; color: #6b7280; line-height: 1.4;">
-                <p style="margin: 4px 0;"><strong>Region:</strong> ${retailer.retailer_profile!.region}</p>
-                <p style="margin: 4px 0;"><strong>Address:</strong> ${retailer.retailer_profile!.address}</p>
-                <p style="margin: 4px 0;"><strong>Contact:</strong> ${retailer.retailer_profile!.retailer_contact_number}</p>
-                <p style="margin: 4px 0;"><strong>Machine:</strong> ${retailer.retailer_profile!.assigned_machine_number}</p>
-              </div>
+              <p className="text-sm text-gray-600">
+                Current position
+              </p>
             </div>
-          `
+          )
         });
-      });
-
-    setMarkers(allMarkers);
-  }, [retailers, userLocation]);
-
-  // Fit map to show all markers
-  const onLoad = useCallback((map: google.maps.Map) => {
-    setMap(map);
-  }, []);
-
-  const onUnmount = useCallback(() => {
-    setMap(null);
-  }, []);
-
-  // Fit bounds when markers change
-  useEffect(() => {
-    if (map && markers.length > 0 && window.google) {
-      const bounds = new window.google.maps.LatLngBounds();
-      markers.forEach(marker => {
-        bounds.extend(marker.position);
-      });
-      map.fitBounds(bounds);
-      
-      // Set a reasonable zoom level for single marker or small bounds
-      const listener = window.google.maps.event.addListener(map, 'bounds_changed', () => {
-        if (map.getZoom() && map.getZoom()! > 15) {
-          map.setZoom(15);
-        }
-        window.google.maps.event.removeListener(listener);
-      });
-    }
-  }, [map, markers]);
-
-  const mapContainerStyle = {
-    width: '100%',
-    height: `${height}px`
-  };
-
-  const mapOptions = {
-    mapTypeId: "roadmap" as const,
-    zoomControl: true,
-    zoomControlOptions: {
-      position: 9 // RIGHT_CENTER
-    },
-    scrollwheel: true,
-    disableDoubleClickZoom: false,
-    draggable: true,
-    keyboardShortcuts: true,
-    gestureHandling: "greedy" as const,
-    fullscreenControl: true,
-    streetViewControl: false,
-    mapTypeControl: false,
-    panControl: false,
-    restriction: undefined,
-    minZoom: 3,
-    maxZoom: 20,
-    styles: [
-      {
-        featureType: "poi",
-        elementType: "labels",
-        stylers: [{ visibility: "off" }]
       }
-    ]
+
+      // Add retailer markers
+      retailers
+        .filter(retailer => 
+          retailer.retailer_profile?.latitude && 
+          retailer.retailer_profile?.longitude
+        )
+        .forEach((retailer, index) => {
+          allMarkers.push({
+            id: `retailer-${index}`,
+            position: [
+              retailer.retailer_profile!.latitude,
+              retailer.retailer_profile!.longitude
+            ],
+            title: retailer.retailer_profile!.full_name,
+            type: 'retailer',
+            content: (
+              <div className="p-2 min-w-[200px]">
+                <h3 className="font-bold text-lg text-gray-900 mb-2">
+                  {retailer.retailer_profile!.full_name}
+                </h3>
+                <div className="text-sm text-gray-600 space-y-1">
+                  <p><strong>Region:</strong> {retailer.retailer_profile!.region}</p>
+                  <p><strong>Address:</strong> {retailer.retailer_profile!.address}</p>
+                  <p><strong>Contact:</strong> {retailer.retailer_profile!.retailer_contact_number}</p>
+                  <p><strong>Machine:</strong> {retailer.retailer_profile!.assigned_machine_number}</p>
+                </div>
+              </div>
+            )
+          });
+        });
+
+      setMarkers(allMarkers);
+    };
+
+    if (leafletLoaded) {
+      prepareMarkers();
+    }
+  }, [retailers, userLocation, leafletLoaded]);
+
+  // Custom Marker Component
+  const CustomMarker: React.FC<{ markerData: MarkerData }> = ({ markerData }) => {
+    const [icon, setIcon] = useState<any>(null);
+
+    useEffect(() => {
+      const loadIcon = async () => {
+        if (markerData.type === 'user') {
+          // Create a green circle icon for user location
+          const userIcon = await createCustomIcon(
+            'data:image/svg+xml;base64,' + btoa(`
+              <svg width="25" height="25" viewBox="0 0 25 25" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12.5" cy="12.5" r="12" fill="#10B981" stroke="white" stroke-width="2"/>
+                <circle cx="12.5" cy="12.5" r="5" fill="white"/>
+              </svg>
+            `),
+            true
+          );
+          setIcon(userIcon);
+        } else {
+          // Use the POS marker for retailers
+          const retailerIcon = await createCustomIcon('/images/map/pos-marker.png', false);
+          setIcon(retailerIcon);
+        }
+      };
+
+      loadIcon();
+    }, [markerData.type]);
+
+    if (!icon) return null;
+
+    return (
+      <Marker position={markerData.position} icon={icon}>
+        <Popup>
+          {markerData.content}
+        </Popup>
+      </Marker>
+    );
   };
 
-  // Custom marker icons
-  const getUserLocationIcon = () => 
-    'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
-      <svg width="24" height="30" viewBox="0 0 24 30" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 0C5.372 0 0 5.372 0 12c0 12 12 18 12 18s12-6 12-18c0-6.628-5.372-12-12-12z" fill="#10B981"/>
-        <circle cx="12" cy="12" r="6" fill="white"/>
-        <circle cx="12" cy="12" r="3" fill="#10B981"/>
-      </svg>
-    `);
-
-  const getRetailerIcon = () => 
-    'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
-      <svg width="24" height="30" viewBox="0 0 24 30" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 0C5.372 0 0 5.372 0 12c0 12 12 18 12 18s12-6 12-18c0-6.628-5.372-12-12-12z" fill="#3B82F6"/>
-        <circle cx="12" cy="12" r="6" fill="white"/>
-        <circle cx="12" cy="12" r="3" fill="#3B82F6"/>
-      </svg>
-    `);
-
-  if (loading || locationLoading) {
+  if (loading || locationLoading || !leafletLoaded) {
     return (
       <div className="flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg" style={{ height: `${height}px` }}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
           <span className="text-gray-600 dark:text-gray-400">
-            {locationLoading ? 'Getting your location...' : 'Loading retailer locations...'}
+            {!leafletLoaded ? 'Loading map...' : locationLoading ? 'Getting your location...' : 'Loading retailer locations...'}
           </span>
         </div>
       </div>
@@ -248,45 +268,21 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
 
   return (
     <div className="w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700" style={{ height: `${height}px` }}>
-      <LoadScript 
-        googleMapsApiKey={GOOGLE_MAPS_API_KEY}
-        loadingElement={
-          <div className="flex items-center justify-center h-full">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="ml-2 text-gray-600 dark:text-gray-400">Loading map...</span>
-          </div>
-        }
+      <MapContainer
+        center={center}
+        zoom={8}
+        style={{ height: '100%', width: '100%' }}
+        className="z-0"
       >
-        <GoogleMap
-          mapContainerStyle={mapContainerStyle}
-          center={center}
-          zoom={8}
-          onLoad={onLoad}
-          onUnmount={onUnmount}
-          options={mapOptions}
-        >
-          {markers.map((marker) => (
-            <Marker
-              key={marker.id}
-              position={marker.position}
-              title={marker.title}
-              icon={marker.type === 'user' ? getUserLocationIcon() : getRetailerIcon()}
-              onClick={() => setActiveMarker(marker.id)}
-            />
-          ))}
-
-          {activeMarker && (
-            <InfoWindow
-              position={markers.find(m => m.id === activeMarker)?.position}
-              onCloseClick={() => setActiveMarker(null)}
-            >
-              <div dangerouslySetInnerHTML={{ 
-                __html: markers.find(m => m.id === activeMarker)?.content || '' 
-              }} />
-            </InfoWindow>
-          )}
-        </GoogleMap>
-      </LoadScript>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        
+        {markers.map((marker) => (
+          <CustomMarker key={marker.id} markerData={marker} />
+        ))}
+      </MapContainer>
     </div>
   );
 };
