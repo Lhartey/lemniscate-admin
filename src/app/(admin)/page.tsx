@@ -199,114 +199,124 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Active Games</p>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Active Games</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-12 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[4rem] rounded"></div>
                 ) : (
-                  stats.activeGames
+                  <span className="block truncate" title={stats.activeGames}>
+                    {stats.activeGames}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <svg className="w-5 h-5 lg:w-6 lg:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm0 2h12v8H4V6z" clipRule="evenodd" />
               </svg>
             </div>
           </div>
-          <div className="mt-4 flex items-center">
+          <div className="mt-3 lg:mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">Currently running</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Total Users</p>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Total Users</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-16 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[5rem] rounded"></div>
                 ) : (
-                  stats.totalUsers
+                  <span className="block truncate" title={stats.totalUsers}>
+                    {stats.totalUsers}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <svg className="w-5 h-5 lg:w-6 lg:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
               </svg>
             </div>
           </div>
-          <div className="mt-4 flex items-center">
+          <div className="mt-3 lg:mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">Registered players</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Pending Draws</p>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Pending Draws</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-12 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[4rem] rounded"></div>
                 ) : (
-                  stats.pendingDraws
+                  <span className="block truncate" title={stats.pendingDraws}>
+                    {stats.pendingDraws}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center shadow-lg">
-              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <svg className="w-5 h-5 lg:w-6 lg:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
               </svg>
             </div>
           </div>
-          <div className="mt-4 flex items-center">
+          <div className="mt-3 lg:mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">Awaiting results</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Revenue This Month</p>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Revenue This Month</p>
+              <div className="text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white break-words">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-20 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[6rem] rounded"></div>
                 ) : (
-                  formatCurrency(stats.revenueThisMonth)
+                  <span className="block truncate" title={formatCurrency(stats.revenueThisMonth)}>
+                    {formatCurrency(stats.revenueThisMonth)}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-              <FontAwesomeIcon icon={faCediSign} className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <FontAwesomeIcon icon={faCediSign} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
           </div>
-          <div className="mt-4 flex items-center">
+          <div className="mt-3 lg:mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">Total earnings</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Total Winnings</p>
-              <div className="text-3xl font-bold text-gray-900 dark:text-white">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Total Winnings</p>
+              <div className="text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white break-words">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-20 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[6rem] rounded"></div>
                 ) : (
-                  formatCurrency(stats.totalWinnings)
+                  <span className="block truncate" title={formatCurrency(stats.totalWinnings)}>
+                    {formatCurrency(stats.totalWinnings)}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg">
-              <FontAwesomeIcon icon={faTrophy} className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <FontAwesomeIcon icon={faTrophy} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
           </div>
-          <div className="mt-4 flex items-center">
+          <div className="mt-3 lg:mt-4">
             <span className="text-xs text-gray-500 dark:text-gray-400">Player payouts</span>
           </div>
         </div>

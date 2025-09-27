@@ -14,6 +14,7 @@ import {
   // CedisLineIcon,
   TaskIcon,
   GroupIcon,
+  DownloadIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -35,8 +36,9 @@ const superAdminNavItems: NavItem[] = [
     icon: <TaskIcon />,
     subItems: [
       // { name: "Create Game", path: "/games/create", pro: false }, // Games are now created from templates
-      { name: "Game Templates", path: "/games/templates", pro: false },
-      { name: "Manage Games", path: "/games/manage", pro: false },
+      { name: "Templates", path: "/games/templates", pro: false },
+      { name: "Games", path: "/game-configurations", pro: false },
+      { name: "View Games Closing Time", path: "/games/manage", pro: false },
       { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
       // { name: "Clone Game", path: "/games/clone", pro: false }, // Replaced by template system
       // { name: "Set Closing Times", path: "/games/schedule", pro: false },
@@ -89,6 +91,23 @@ const superAdminNavItems: NavItem[] = [
       { name: "Send Broadcast", path: "/broadcasts/send", pro: false },
       { name: "View Messages", path: "/broadcasts/view", pro: false },
     ],
+  },
+  {
+    name: "APK Management",
+    icon: <DownloadIcon />,
+    subItems: [
+      { name: "Manage APKs", path: "/apk-management", pro: false },
+      { name: "Upload New APK", path: "/apk-management/upload", pro: false },
+    ],
+  },
+  {
+    name: "System Settings",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
+      </svg>
+    ),
+    path: "/system-settings",
   },
   {
     name: "Reports",

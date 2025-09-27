@@ -15,16 +15,6 @@ const ManageTemplates: React.FC = () => {
   const [filterGameType, setFilterGameType] = useState<string>('all');
   const [deletingId, setDeletingId] = useState<number | null>(null);
   
-  // Start Game Modal state
-  const [showStartGameModal, setShowStartGameModal] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<GameTemplate | null>(null);
-  const [startingGame, setStartingGame] = useState(false);
-  const [startGameData, setStartGameData] = useState({
-    end_time: '',
-    name: '',
-    draw_id: ''
-  });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const fetchTemplates = React.useCallback(async () => {
     try {
@@ -63,91 +53,12 @@ const ManageTemplates: React.FC = () => {
     }
   };
 
-  const handleStartGameClick = (template: GameTemplate) => {
-    setSelectedTemplate(template);
-    setShowStartGameModal(true);
-    // Reset form data
-    setStartGameData({
-      end_time: '',
-      name: '',
-      draw_id: ''
-    });
-    setSelectedFile(null);
+  const handleCreateConfigurationClick = (template: GameTemplate) => {
+    // Navigate to create configuration page with template pre-selected
+    router.push(`/game-configurations/create?template_id=${template.id}`);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Validate file type
-      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!validTypes.includes(file.type)) {
-        setError('Please select a valid image file (JPEG, PNG, or WebP)');
-        return;
-      }
-      
-      // Validate file size (e.g., max 5MB)
-      const maxSize = 5 * 1024 * 1024; // 5MB
-      if (file.size > maxSize) {
-        setError('File size must be less than 5MB');
-        return;
-      }
-      
-      setSelectedFile(file);
-      setError(''); // Clear any previous errors
-    }
-  };
 
-  const handleStartGameSubmit = async () => {
-    if (!selectedTemplate) return;
-    
-    if (!startGameData.end_time || !startGameData.name) {
-      setError('Please fill in all required fields');
-      return;
-    }
-
-    try {
-      setStartingGame(true);
-      setError('');
-      
-      const payload: StartGameFromTemplatePayload = {
-        template_id: selectedTemplate.id,
-        end_time: startGameData.end_time,
-        name: startGameData.name,
-        draw_id: startGameData.draw_id
-      };
-
-      const newGame = await gameAPI.startGameFromTemplate(payload);
-      
-      // If there's a file selected, upload it
-      if (selectedFile && newGame.id) {
-        await gameAPI.uploadGameImage(newGame.id, selectedFile);
-      }
-      
-      // Close modal and show success
-      setShowStartGameModal(false);
-      setSelectedTemplate(null);
-      alert(`Game "${newGame.name}" started successfully from template "${selectedTemplate.name}"`);
-      
-      // Optionally redirect to manage games
-      router.push('/games/manage');
-    } catch (err) {
-      setError(`Failed to start game: ${handleAPIError(err)}`);
-    } finally {
-      setStartingGame(false);
-    }
-  };
-
-  const closeStartGameModal = () => {
-    setShowStartGameModal(false);
-    setSelectedTemplate(null);
-    setStartGameData({
-      end_time: '',
-      name: '',
-      draw_id: ''
-    });
-    setSelectedFile(null);
-    setError('');
-  };
 
   const filteredTemplates = templates.filter(template => {
     const matchesSearch = template.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -532,16 +443,16 @@ const ManageTemplates: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Start Game Button */}
+                        {/* Create Configuration Button */}
                         <div className="group relative">
                           <button
-                            onClick={() => handleStartGameClick(template)}
+                            onClick={() => handleCreateConfigurationClick(template)}
                             className="p-2 text-green-600 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20 rounded-lg transition-colors"
                           >
                             <PlusIcon className="h-5 w-5" />
                           </button>
                           <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                            Start Game
+                            Create Configuration
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                           </div>
                         </div>
@@ -555,137 +466,6 @@ const ManageTemplates: React.FC = () => {
         )}
       </div>
 
-      {/* Start Game Modal */}
-      <Modal 
-        isOpen={showStartGameModal && selectedTemplate !== null} 
-        onClose={closeStartGameModal}
-        className="max-w-md"
-      >
-        <div className="p-6">
-          {/* Modal Header */}
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-              Start Game from Template
-            </h3>
-          </div>
-
-          {/* Template Info */}
-          {selectedTemplate && (
-            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-              <div className="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                Template: {selectedTemplate.name}
-              </div>
-              <div className="text-xs text-gray-600 dark:text-gray-400">
-                {selectedTemplate.description}
-              </div>
-              {/* <div className="flex gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
-                <span>Type: {selectedTemplate.game_type}</span>
-                <span>Price: ₵{selectedTemplate.ticket_price}</span>
-                <span>Numbers: {selectedTemplate.winning_numbers_count}</span>
-              </div> */}
-            </div>
-          )}
-
-          {/* Form */}
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Game Name *
-              </label>
-              <input
-                type="text"
-                id="name"
-                value={startGameData.name}
-                onChange={(e) => setStartGameData(prev => ({ ...prev, name: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
-                placeholder="Enter a name for this game"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="draw_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Draw ID (Optional)
-              </label>
-              <input
-                type="text"
-                id="draw_id"
-                value={startGameData.draw_id}
-                onChange={(e) => setStartGameData(prev => ({ ...prev, draw_id: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
-                placeholder="Enter draw identifier (optional)"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="end_time" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                End Time *
-              </label>
-              <input
-                type="datetime-local"
-                id="end_time"
-                value={startGameData.end_time}
-                onChange={(e) => setStartGameData(prev => ({ ...prev, end_time: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="game_image" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Game Image (Optional)
-              </label>
-              <div className="space-y-2">
-                <input
-                  type="file"
-                  id="game_image"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={handleFileChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900 dark:file:text-blue-300"
-                />
-                {selectedFile && (
-                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                    <svg className="h-4 w-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                  </div>
-                )}
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Upload a custom image for this game (JPEG, PNG, WebP). Maximum size: 5MB.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Error Display */}
-          {error && (
-            <div className="mt-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-              <div className="text-sm text-red-700 dark:text-red-400">{error}</div>
-            </div>
-          )}
-
-          {/* Modal Footer */}
-          <div className="flex items-center justify-end gap-3 mt-6">
-            <button
-              onClick={closeStartGameModal}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleStartGameSubmit}
-              disabled={startingGame}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-lg font-medium transition-colors disabled:cursor-not-allowed"
-            >
-              {startingGame && (
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              )}
-              {startingGame ? 'Starting...' : 'Start Game'}
-            </button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 };

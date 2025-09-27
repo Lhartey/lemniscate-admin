@@ -1,7 +1,14 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { gameAPI, handleAPIError, Game, WinningNumbersStatus } from "../../../../lib/api";
+import { 
+  gameAPI, 
+  gameConfigurationAPI, 
+  handleAPIError, 
+  Game, 
+  GameConfiguration,
+  WinningNumbersStatus 
+} from "../../../../lib/api";
 import { CheckCircleIcon } from "../../../../icons";
 import { useAuth } from "../../../../context/AuthContext";
 
@@ -12,9 +19,12 @@ const EnterWinningNumbers: React.FC = () => {
   const { user } = useAuth();
   
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [availableConfigurations, setAvailableConfigurations] = useState<GameConfiguration[]>([]);
+  const [selectedConfiguration, setSelectedConfiguration] = useState<GameConfiguration | null>(null);
   const [availableGames, setAvailableGames] = useState<Game[]>([]);
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
   const [selectedEndDate, setSelectedEndDate] = useState<string>('');
+  const [isLoadingConfigurations, setIsLoadingConfigurations] = useState(false);
   const [winningNumbers, setWinningNumbers] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingGames, setIsLoadingGames] = useState(false);
@@ -98,29 +108,64 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  // Fetch all games on component mount
+  // Fetch all configurations on component mount
   useEffect(() => {
-    const fetchAllGames = async () => {
+    const fetchAllConfigurations = async () => {
       try {
-        setIsLoadingGames(true);
-        const games = await gameAPI.listGames();
-        // Filter to show only active games that have ended
-        const eligibleGames = games.filter((game: Game) => {
-          // return game.is_active && game.end_time && hasGameEnded(game.end_time);
-          return game.end_time && hasGameEnded(game.end_time);
-        });
-        setAvailableGames(eligibleGames);
+        setIsLoadingConfigurations(true);
+        const configurations = await gameConfigurationAPI.listConfigurations();
+        setAvailableConfigurations(configurations);
       } catch (error) {
         setErrors({
           general: handleAPIError(error)
         });
       } finally {
-        setIsLoadingGames(false);
+        setIsLoadingConfigurations(false);
       }
     };
 
-    fetchAllGames();
+    fetchAllConfigurations();
   }, []);
+
+  // Handle configuration selection
+  const handleConfigurationChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const configId = parseInt(e.target.value);
+    if (!configId) {
+      setSelectedConfiguration(null);
+      setAvailableGames([]);
+      setSelectedGame(null);
+      setSelectedGameId(null);
+      setSelectedEndDate('');
+      setWinningNumbersStatus(null);
+      return;
+    }
+
+    const configuration = availableConfigurations.find(c => c.id === configId);
+    if (!configuration) return;
+
+    setSelectedConfiguration(configuration);
+    setSelectedGame(null);
+    setSelectedGameId(null);
+    setSelectedEndDate('');
+    setWinningNumbersStatus(null);
+
+    try {
+      setIsLoadingGames(true);
+      const games = await gameConfigurationAPI.getGamesFromConfiguration(configId);
+      // Filter to show only games that have ended (eligible for winning number entry)
+      const eligibleGames = games.filter((game: Game) => {
+        return game.end_time && hasGameEnded(game.end_time);
+      });
+      setAvailableGames(eligibleGames);
+    } catch (error) {
+      setErrors({
+        games: handleAPIError(error)
+      });
+      setAvailableGames([]);
+    } finally {
+      setIsLoadingGames(false);
+    }
+  };
 
   // If gameId is provided, fetch the specific game details
   useEffect(() => {
@@ -153,8 +198,12 @@ const EnterWinningNumbers: React.FC = () => {
     const game = availableGames.find(g => g.id === gameId);
     setSelectedGame(game || null);
     
-    // Reset end date selection when game changes
-    setSelectedEndDate('');
+    // Set the end date to the game's end time
+    if (game && game.end_time) {
+      setSelectedEndDate(game.end_time);
+    } else {
+      setSelectedEndDate('');
+    }
 
     // Clear error when user selects a game
     if (errors.game_id) {
@@ -336,7 +385,7 @@ const EnterWinningNumbers: React.FC = () => {
           </button>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Enter Winning Numbers</h1>
           <p className="mt-2 text-lg text-gray-600 dark:text-gray-400">
-            Enter winning numbers for a lottery game. Select a game and confirm the end date to get started.
+            Enter winning numbers for a lottery game. Select a configuration and choose a game end date to get started.
           </p>
         </div>
 
@@ -376,90 +425,107 @@ const EnterWinningNumbers: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Game Selection</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Choose the game and confirm the end date for winning numbers entry</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Choose a configuration and select a game end date for winning numbers entry</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Game Selection */}
+              <div className="grid grid-cols-1 gap-6">
+                {/* Configuration Selection */}
                 <div>
-                  <label htmlFor="game_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Select Game <span className="text-red-500">*</span>
+                  <label htmlFor="config_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Select Game Configuration <span className="text-red-500">*</span>
                   </label>
-                  {isLoadingGames ? (
+                  {isLoadingConfigurations ? (
                     <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
                       <div className="flex items-center">
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                        <span className="text-gray-500 dark:text-gray-400">Loading games...</span>
+                        <span className="text-gray-500 dark:text-gray-400">Loading configurations...</span>
                       </div>
                     </div>
                   ) : (
                     <select
-                      id="game_id"
-                      name="game_id"
-                      value={selectedGameId || ''}
-                      onChange={handleGameChange}
-                      disabled={!!gameId} // Disable if game is pre-selected
+                      id="config_id"
+                      name="config_id"
+                      value={selectedConfiguration?.id || ''}
+                      onChange={handleConfigurationChange}
                       className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
-                        errors.game_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                      } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                        errors.config_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
+                      }`}
                     >
                       <option value="">
-                        {availableGames.length === 0 ? "No games available for winning numbers entry" : "Choose a game..."}
+                        {availableConfigurations.length === 0 ? "No configurations available" : "Choose a configuration..."}
                       </option>
-                      {availableGames.map((game) => (
-                        <option key={game.id} value={game.id}>
-                          {game.name || `Game ${game.id}`} - Ended {new Date(game.end_time).toLocaleDateString()}
+                      {availableConfigurations.map((config) => (
+                        <option key={config.id} value={config.id}>
+                          {config.name}
                         </option>
                       ))}
                     </select>
                   )}
-                  {errors.game_id && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.game_id}</p>}
-                  
-                  {/* No games available message */}
-                  {!isLoadingGames && availableGames.length === 0 && (
-                    <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
-                      <div className="flex items-center">
-                        <svg className="w-5 h-5 text-yellow-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                        <div>
-                          <p className="text-yellow-800 dark:text-yellow-300 text-sm font-medium">No Eligible Games</p>
-                          <p className="text-yellow-700 dark:text-yellow-400 text-xs mt-1">
-                            Only games that have ended can have winning numbers entered. Check back after games have reached their end time.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
+                  {errors.config_id && (
+                    <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.config_id}</p>
                   )}
                 </div>
 
-                {/* End Date Selection */}
-                <div>
-                  <label htmlFor="end_date" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    End Date <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    id="end_date"
-                    name="end_date"
-                    value={selectedEndDate}
-                    onChange={handleEndDateChange}
-                    disabled={!selectedGame}
-                    className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
-                      errors.end_date ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                    } ${!selectedGame ? "bg-gray-100 dark:bg-gray-600" : ""}`}
-                  >
-                    <option value="">
-                      {!selectedGame ? "Select a game first..." : "Choose end date..."}
-                    </option>
-                    {selectedGame && selectedGame.end_time && (
-                      <option value={selectedGame.end_time}>
-                        {new Date(selectedGame.end_time).toLocaleDateString()}
-                      </option>
+                {/* Game Selection - Only show if configuration is selected */}
+                {selectedConfiguration && (
+                  <div>
+                    <label htmlFor="game_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Select Game End Date <span className="text-red-500">*</span>
+                    </label>
+                    {isLoadingGames ? (
+                      <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
+                        <div className="flex items-center">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                          <span className="text-gray-500 dark:text-gray-400">Loading games...</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <select
+                        id="game_id"
+                        name="game_id"
+                        value={selectedGameId || ''}
+                        onChange={handleGameChange}
+                        disabled={!!gameId} // Disable if game is pre-selected
+                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
+                          errors.game_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
+                        } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
+                      >
+                        <option value="">
+                          {availableGames.length === 0 ? "No games available for winning numbers entry" : "Choose a game end date..."}
+                        </option>
+                        {availableGames.map((game) => (
+                          <option key={game.id} value={game.id}>
+                            Ended: {new Date(game.end_time).toLocaleString()}
+                          </option>
+                        ))}
+                      </select>
                     )}
-                  </select>
-                  {errors.end_date && <p className="mt-2 text-sm text-red-600 flex items-center"><svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>{errors.end_date}</p>}
-                </div>
+                    {errors.game_id && (
+                      <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.game_id}</p>
+                    )}
+                    {errors.games && (
+                      <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.games}</p>
+                    )}
+
+                    {/* No games available message */}
+                    {!isLoadingGames && availableGames.length === 0 && (
+                      <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
+                        <div className="flex items-center">
+                          <svg className="w-5 h-5 text-yellow-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                          </svg>
+                          <div>
+                            <p className="text-yellow-800 dark:text-yellow-300 text-sm font-medium">No Eligible Games</p>
+                            <p className="text-yellow-700 dark:text-yellow-400 text-xs mt-1">
+                              Only games that have ended can have winning numbers entered. Check back after games have reached their end time.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Game Status Error */}
@@ -739,7 +805,7 @@ const EnterWinningNumbers: React.FC = () => {
                           } ${!selectedGameId || !selectedEndDate ? "bg-gray-100 dark:bg-gray-600" : ""}`}
                         >
                           <option value="">--</option>
-                          {Array.from({ length: 90 }, (_, i) => i + 1).map((num) => (
+                          {Array.from({ length: selectedGame?.template?.number_range || 90 }, (_, i) => i + 1).map((num) => (
                             <option 
                               key={num} 
                               value={num}

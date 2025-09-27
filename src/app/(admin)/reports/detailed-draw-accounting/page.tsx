@@ -2,7 +2,16 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { reportsAPI, DetailedDrawAccountingReport, DetailedDrawAccountingItem, handleAPIError, Game, gameAPI, GameTemplate, templateAPI } from '@/lib/api';
+import { 
+  reportsAPI, 
+  DetailedDrawAccountingReport, 
+  DetailedDrawAccountingItem, 
+  handleAPIError, 
+  Game, 
+  GameConfiguration,
+  gameAPI,
+  gameConfigurationAPI 
+} from '@/lib/api';
 import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
 import { ExportButtons } from '@/components/common/ExportButtons';
 
@@ -19,14 +28,13 @@ interface RetailerSummary {
 
 export default function DetailedDrawAccountingPage() {
   const [report, setReport] = useState<DetailedDrawAccountingReport | null>(null);
-  const [templates, setTemplates] = useState<GameTemplate[]>([]);
+  const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(false);
-  const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [loadingConfigurations, setLoadingConfigurations] = useState(false);
   const [loadingGames, setLoadingGames] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
-  const [selectedGameName, setSelectedGameName] = useState<string>('');
+  const [selectedConfiguration, setSelectedConfiguration] = useState<GameConfiguration | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
   const [selectedClosingDate, setSelectedClosingDate] = useState<string>('');
   const [filterType, setFilterType] = useState<'game' | 'date'>('game');
@@ -34,58 +42,54 @@ export default function DetailedDrawAccountingPage() {
   const [itemsPerPage] = useState(50);
   const [isExporting, setIsExporting] = useState(false);
 
-  const fetchTemplates = useCallback(async () => {
+  const fetchConfigurations = useCallback(async () => {
     try {
-      setLoadingTemplates(true);
-      const allTemplates = await templateAPI.listTemplates();
-      setTemplates(allTemplates);
+      setLoadingConfigurations(true);
+      const configsData = await gameConfigurationAPI.listConfigurations();
+      setConfigurations(configsData);
     } catch (error) {
-      console.error('Error fetching templates:', error);
+      console.error('Error fetching configurations:', error);
+      setErrorMessage(handleAPIError(error));
     } finally {
-      setLoadingTemplates(false);
+      setLoadingConfigurations(false);
     }
   }, []);
 
-  const fetchGamesForTemplate = async (templateId: number) => {
+  const fetchGamesFromConfiguration = useCallback(async (configId: number) => {
     try {
       setLoadingGames(true);
-      // Get all games and filter by template on client side since API doesn't support template_id filter
-      const allGames = await gameAPI.listGames();
-      const filteredGames = allGames.filter(game => game.template_id === templateId);
-      setGames(filteredGames);
-      setSelectedGameName(''); // Reset game name selection when template changes
-      setSelectedGameId(null); // Reset game selection when template changes
+      const gamesData = await gameConfigurationAPI.getGamesFromConfiguration(configId);
+      // For detailed draw accounting, show completed games or games in drawing status
+      const eligibleGames = gamesData.filter(game => 
+        game.status === 'completed' || 
+        game.status === 'drawing' ||
+        game.winning_numbers !== null
+      );
+      setGames(eligibleGames);
+      
+      // Reset selected game when configuration changes
+      setSelectedGameId(null);
     } catch (error) {
-      console.error('Error fetching games for template:', error);
+      console.error('Error fetching games from configuration:', error);
+      setErrorMessage(handleAPIError(error));
       setGames([]);
     } finally {
       setLoadingGames(false);
     }
-  };
+  }, []);
 
-  // Get unique game names from filtered games
-  const getUniqueGameNames = () => {
-    return [...new Set(games.map(game => game.name))].sort();
-  };
-
-  // Get games filtered by selected game name
-  const getGamesByName = (gameName: string) => {
-    return games.filter(game => game.name === gameName);
-  };
-
-  // Get unique end dates with draw IDs from games with selected name
-  const getEndDatesWithDrawIds = (gameName: string) => {
-    const gamesWithName = getGamesByName(gameName);
-    const endDatesWithDrawIds = gamesWithName.map(game => ({
-      id: game.id,
-      displayText: `${new Date(game.end_time).toLocaleString()} - ${game.draw_id}`,
-      endTime: game.end_time,
-      drawId: game.draw_id
-    }));
+  const handleConfigurationChange = useCallback(async (configId: number) => {
+    const config = configurations.find(c => c.id === configId);
+    setSelectedConfiguration(config || null);
+    setSelectedGameId(null);
+    setGames([]);
+    setReport(null);
     
-    // Sort by end time
-    return endDatesWithDrawIds.sort((a, b) => new Date(a.endTime).getTime() - new Date(b.endTime).getTime());
-  };
+    if (configId) {
+      await fetchGamesFromConfiguration(configId);
+    }
+  }, [configurations, fetchGamesFromConfiguration]);
+
 
   const fetchDetailedDrawAccounting = useCallback(async () => {
     // Validate that either game_id or closing_date is provided
@@ -114,14 +118,8 @@ export default function DetailedDrawAccountingPage() {
   }, [filterType, selectedGameId, selectedClosingDate, currentPage, itemsPerPage]);
 
   useEffect(() => {
-    fetchTemplates();
-  }, [fetchTemplates]);
-
-  useEffect(() => {
-    if (selectedTemplateId) {
-      fetchGamesForTemplate(selectedTemplateId);
-    }
-  }, [selectedTemplateId]);
+    fetchConfigurations();
+  }, [fetchConfigurations]);
 
   useEffect(() => {
     if ((filterType === 'game' && selectedGameId) || (filterType === 'date' && selectedClosingDate)) {
@@ -244,28 +242,6 @@ export default function DetailedDrawAccountingPage() {
   }, {}) || {};
 
   const retailerSummaries = Object.values(ticketsByRetailer);
-
-  // Handle CSV export directly from API
-  const handleCSVExport = async () => {
-    try {
-      setIsExporting(true);
-      const params = {
-        skip: 0,
-        limit: 500, // Export more records
-        export_csv: true,
-        ...(filterType === 'game' ? { game_id: selectedGameId } : {}),
-        ...(filterType === 'date' ? { closing_date: selectedClosingDate } : {}),
-      };
-
-      // This will trigger a download from the API
-      await reportsAPI.getDetailedDrawAccounting(params);
-    } catch (error) {
-      console.error('CSV export error:', error);
-      setErrorMessage('Failed to export CSV. Please try again.');
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   // Handle exports
   const handleExport = async (type: 'excel' | 'pdf') => {
@@ -406,6 +382,13 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
+  // Handle CSV export (simplified version)
+  const handleCSVExport = async () => {
+    setIsExporting(true);
+    await handleExport('excel'); // Use the existing Excel export as CSV alternative
+    setIsExporting(false);
+  };
+
   // Pagination
   const totalPages = Math.ceil(totalTickets / itemsPerPage);
 
@@ -425,7 +408,7 @@ export default function DetailedDrawAccountingPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Comprehensive accounting and audit trail for draw-specific ticket sales and payouts
+            Comprehensive accounting and audit trail for draw-specific ticket sales and payouts by configuration
           </p>
         </div>
         <div className="mt-4 sm:mt-0 flex items-center space-x-3">
@@ -493,81 +476,37 @@ export default function DetailedDrawAccountingPage() {
 
         {/* Game Filter */}
         {filterType === 'game' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Step 1: Template Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Step 1: Configuration Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                1. Game Template
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Game Configuration
               </label>
               <select
-                value={selectedTemplateId || ''}
-                onChange={(e) => {
-                  const templateId = Number(e.target.value);
-                  setSelectedTemplateId(templateId);
-                  if (templateId) {
-                    fetchGamesForTemplate(templateId);
-                  } else {
-                    setGames([]);
-                    setSelectedGameName('');
-                    setSelectedGameId(null);
-                  }
-                  setCurrentPage(1);
-                }}
-                disabled={loadingTemplates}
+                value={selectedConfiguration?.id || ''}
+                onChange={(e) => handleConfigurationChange(Number(e.target.value))}
+                disabled={loadingConfigurations}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               >
-                <option value="">Select a template...</option>
-                {templates.map((template) => (
-                  <option key={template.id} value={template.id}>
-                    {template.name}
+                <option value="">Select a configuration...</option>
+                {configurations.map((config) => (
+                  <option key={config.id} value={config.id}>
+                    {config.name}
                   </option>
                 ))}
               </select>
-              {loadingTemplates && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading templates...</p>
+              {loadingConfigurations && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading configurations...</p>
               )}
-              {templates.length === 0 && !loadingTemplates && (
-                <p className="text-xs text-red-500 dark:text-red-400 mt-1">No templates available</p>
-              )}
-            </div>
-
-            {/* Step 2: Game Name Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                2. Game Name
-              </label>
-              <select
-                value={selectedGameName}
-                onChange={(e) => {
-                  setSelectedGameName(e.target.value);
-                  setSelectedGameId(null); // Reset game selection when name changes
-                  setCurrentPage(1);
-                }}
-                disabled={loadingGames || !selectedTemplateId || getUniqueGameNames().length === 0}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50"
-              >
-                <option value="">Select a game name...</option>
-                {getUniqueGameNames().map((gameName) => (
-                  <option key={gameName} value={gameName}>
-                    {gameName}
-                  </option>
-                ))}
-              </select>
-              {loadingGames && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading games...</p>
-              )}
-              {!selectedTemplateId && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select template first</p>
-              )}
-              {selectedTemplateId && games.length === 0 && !loadingGames && (
-                <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No games found</p>
+              {configurations.length === 0 && !loadingConfigurations && (
+                <p className="text-xs text-red-500 dark:text-red-400 mt-1">No configurations available</p>
               )}
             </div>
 
-            {/* Step 3: End Date with Draw ID Selection */}
+            {/* Step 2: Game Selection (Closing Time) */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                3. End Date - Draw ID
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Game (Closing Time)
               </label>
               <select
                 value={selectedGameId || ''}
@@ -575,34 +514,41 @@ export default function DetailedDrawAccountingPage() {
                   setSelectedGameId(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                disabled={!selectedGameName || getEndDatesWithDrawIds(selectedGameName).length === 0}
+                disabled={loadingGames || !selectedConfiguration}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50"
               >
-                <option value="">Select end date & draw ID...</option>
-                {selectedGameName && getEndDatesWithDrawIds(selectedGameName).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.displayText}
+                <option value="">
+                  {!selectedConfiguration ? "Select configuration first..." : "Select a game..."}
+                </option>
+                {games.map((game) => (
+                  <option key={game.id} value={game.id}>
+                    Closes: {new Date(game.end_time).toLocaleString()} - {game.draw_id} ({game.status})
                   </option>
                 ))}
               </select>
-              {!selectedGameName && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select game name first</p>
+              {loadingGames && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading games...</p>
               )}
-              {selectedGameName && getEndDatesWithDrawIds(selectedGameName).length === 0 && (
-                <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No dates found</p>
+              {!selectedConfiguration && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select configuration first</p>
+              )}
+              {selectedConfiguration && games.length === 0 && !loadingGames && (
+                <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No eligible games found</p>
               )}
             </div>
+          </div>
+        )}
 
-            {/* Load Button */}
-            <div className="flex items-end">
-              <button
-                onClick={fetchDetailedDrawAccounting}
-                disabled={loading || !selectedGameId}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
-              >
-                {loading ? 'Loading...' : 'Load Report'}
-              </button>
-            </div>
+        {/* Load Button */}
+        {selectedConfiguration && (
+          <div className="mt-6 flex justify-end">
+            <button
+              onClick={fetchDetailedDrawAccounting}
+              disabled={loading || !selectedGameId}
+              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
+            >
+              {loading ? 'Loading...' : 'Load Report'}
+            </button>
           </div>
         )}
 

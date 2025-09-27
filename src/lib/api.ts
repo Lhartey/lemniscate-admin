@@ -1,8 +1,7 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 
 // API Configuration
-// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-const API_BASE_URL = 'https://infinity.nla-fidelity.org';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://infinity.nla-fidelity.org';
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -80,12 +79,13 @@ export interface Game {
   name: string;
   draw_id: string;
   template_id: number;
+  launched_from_config_id?: number;
   is_active: boolean;
   start_time: string;
   end_time: string;
   image_url: string;
   winning_numbers: number[];
-  status: "scheduled" | "active" | "completed" | "cancelled";
+  status: "scheduled" | "active" | "drawing" | "completed" | "cancelled";
   template: GameTemplate;
 }
 
@@ -175,6 +175,32 @@ export interface StartGameFromTemplatePayload {
 export interface ActiveGamesParams {
   skip?: number;
   limit?: number;
+}
+
+// Game Configuration API Types
+export interface GameConfiguration {
+  id: number;
+  name: string;
+  template_id: number;
+  image_url: string;
+  template: GameTemplate;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateGameConfigurationPayload {
+  name: string;
+  template_id: number;
+}
+
+export interface ListGameConfigurationsParams {
+  skip?: number;
+  limit?: number;
+}
+
+export interface LaunchGameFromConfigurationPayload {
+  end_time: string;
+  draw_id: string;
 }
 
 // User Management API Types
@@ -897,6 +923,57 @@ export const templateAPI = {
   },
 };
 
+// Game Configuration API Functions
+export const gameConfigurationAPI = {
+  // Create a new game configuration
+  createConfiguration: async (payload: CreateGameConfigurationPayload): Promise<GameConfiguration> => {
+    const response: AxiosResponse<GameConfiguration> = await apiClient.post('/admin/game-configurations/', payload);
+    return response.data;
+  },
+
+  // List all game configurations
+  listConfigurations: async (params?: ListGameConfigurationsParams): Promise<GameConfiguration[]> => {
+    const response: AxiosResponse<GameConfiguration[]> = await apiClient.get('/admin/game-configurations/', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Get games launched from a specific configuration
+  getGamesFromConfiguration: async (configId: number, params?: ListGamesParams): Promise<Game[]> => {
+    const response: AxiosResponse<Game[]> = await apiClient.get(`/admin/game-configurations/${configId}/games`, {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Upload image for a game configuration
+  uploadConfigurationImage: async (configId: number, file: File): Promise<GameConfiguration> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const response: AxiosResponse<GameConfiguration> = await apiClient.post(
+      `/admin/game-configurations/${configId}/upload-image`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  // Launch a game from a configuration
+  launchGameFromConfiguration: async (configId: number, payload: LaunchGameFromConfigurationPayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post(
+      `/admin/games/launch-from-configuration/${configId}`,
+      payload
+    );
+    return response.data;
+  },
+};
+
 // User Management API Functions
 export const userAPI = {
   // List users with optional filters
@@ -1226,6 +1303,110 @@ export const broadcastAPI = {
 export default apiClient;
 
 // Helper function for handling API errors
+// APK Management API Types
+export interface APKVersion {
+  id: number;
+  version_code: number;
+  version_name: string;
+  release_notes: string;
+  is_mandatory: boolean;
+  file_path: string;
+  is_active: boolean;
+  uploaded_at: string;
+}
+
+export interface UploadAPKPayload {
+  version_code: number;
+  version_name: string;
+  is_mandatory: boolean;
+  release_notes?: string;
+  file: File;
+}
+
+export interface ListAPKParams {
+  skip?: number;
+  limit?: number;
+}
+
+// APK Management API Functions
+export const apkAPI = {
+  // Upload a new APK version
+  uploadAPK: async (payload: UploadAPKPayload): Promise<APKVersion> => {
+    const formData = new FormData();
+    formData.append('version_code', payload.version_code.toString());
+    formData.append('version_name', payload.version_name);
+    formData.append('is_mandatory', payload.is_mandatory.toString());
+    if (payload.release_notes) {
+      formData.append('release_notes', payload.release_notes);
+    }
+    formData.append('file', payload.file);
+
+    const response: AxiosResponse<APKVersion> = await apiClient.post(
+      '/admin/pos-apks/upload',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data;
+  },
+
+  // List all APK versions
+  listAPKs: async (params?: ListAPKParams): Promise<APKVersion[]> => {
+    const response: AxiosResponse<APKVersion[]> = await apiClient.get('/admin/pos-apks/', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Set an APK version as active
+  setActiveAPK: async (versionId: number): Promise<APKVersion> => {
+    const response: AxiosResponse<APKVersion> = await apiClient.post(
+      `/admin/pos-apks/${versionId}/set-active`
+    );
+    return response.data;
+  },
+
+  // Delete an APK version
+  deleteAPK: async (versionId: number): Promise<void> => {
+    await apiClient.delete(`/admin/pos-apks/${versionId}`);
+  },
+};
+
+// System Settings API Types
+export interface SystemSettings {
+  general_kiosk_password: string;
+  payout_limit_amount: number;
+  winning_ticket_expiration_days: number;
+  password_reset_token_lifetime_hours: number;
+  retailer_activity_days_threshold: number;
+}
+
+export interface UpdateSystemSettingsPayload {
+  general_kiosk_password?: string;
+  payout_limit_amount?: number;
+  winning_ticket_expiration_days?: number;
+  password_reset_token_lifetime_hours?: number;
+  retailer_activity_days_threshold?: number;
+}
+
+// System Settings API Functions
+export const systemSettingsAPI = {
+  // Get current system settings
+  getSystemSettings: async (): Promise<SystemSettings> => {
+    const response: AxiosResponse<SystemSettings> = await apiClient.get('/super-admin/system-settings');
+    return response.data;
+  },
+
+  // Update system settings
+  updateSystemSettings: async (payload: UpdateSystemSettingsPayload): Promise<SystemSettings> => {
+    const response: AxiosResponse<SystemSettings> = await apiClient.put('/super-admin/system-settings', payload);
+    return response.data;
+  },
+};
+
 export const handleAPIError = (error: unknown): string => {
   const apiError = error as {
     response?: {
