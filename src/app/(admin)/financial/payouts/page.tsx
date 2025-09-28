@@ -1,13 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { financialAPI, handleAPIError, CommissionPayoutResponse } from '@/lib/api';
+import { financialAPI, reportsAPI, handleAPIError, CommissionPayoutResponse, LMCCommissionPayoutReport } from '@/lib/api';
 
 export default function CommissionPayoutsPage() {
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [lastPayout, setLastPayout] = useState<CommissionPayoutResponse | null>(null);
+  
+  // LMC Commission Report state
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportData, setReportData] = useState<LMCCommissionPayoutReport | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageSize] = useState(50);
 
   const triggerPayout = async () => {
     try {
@@ -42,16 +50,71 @@ export default function CommissionPayoutsPage() {
     return lastPayout.payouts.reduce((total, payout) => total + payout.amount_paid, 0);
   };
 
+  const fetchLMCCommissionReport = async (page = 0) => {
+    try {
+      setReportLoading(true);
+      setErrorMessage('');
+
+      const params: Record<string, string | number> = {
+        skip: page * pageSize,
+        limit: pageSize,
+      };
+
+      if (startDate) params.start_date = startDate;
+      if (endDate) params.end_date = endDate;
+
+      const result = await reportsAPI.getLMCCommissionPayouts(params);
+      setReportData(result);
+      setCurrentPage(page);
+    } catch (error) {
+      console.error('Error fetching LMC commission report:', error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const exportReport = async (format: 'csv' | 'xlsx') => {
+    try {
+      setReportLoading(true);
+      setErrorMessage('');
+
+      const params: Record<string, string | number | boolean> = {
+        skip: 0,
+        limit: 1000, // Export more records
+        [format === 'csv' ? 'export_csv' : 'export_xlsx']: true,
+      };
+
+      if (startDate) params.start_date = startDate;
+      if (endDate) params.end_date = endDate;
+
+      await reportsAPI.getLMCCommissionPayouts(params);
+      setSuccessMessage(`Report exported as ${format.toUpperCase()} successfully!`);
+    } catch (error) {
+      console.error(`Error exporting ${format} report:`, error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const resetFilters = () => {
+    setStartDate('');
+    setEndDate('');
+    setCurrentPage(0);
+    setReportData(null);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Commission Payouts
+            Commission Payouts & Reports
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Trigger commission payouts for LMCs and Retailers
+            Trigger commission payouts and view LMC commission payout reports
           </p>
         </div>
       </div>
@@ -108,7 +171,7 @@ export default function CommissionPayoutsPage() {
       )}
 
       {/* Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 lg:grid-cols-2 gap-6">
         {/* Payout Trigger Card */}
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -132,28 +195,6 @@ export default function CommissionPayoutsPage() {
               </p>
             </div>
 
-            <div className="mt-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-md p-4">
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
-                    Important Notice
-                  </h3>
-                  <div className="mt-2 text-sm text-yellow-700 dark:text-yellow-400">
-                    <ul className="list-disc list-inside space-y-1">
-                      <li>This will process ALL pending commissions from settled draws</li>
-                      <li>Commissions will be paid based on current system configuration</li>
-                      <li>This action cannot be undone once processed</li>
-                      <li>Users will receive wallet credits automatically</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
 
             <div className="mt-6">
               <button
@@ -257,35 +298,209 @@ export default function CommissionPayoutsPage() {
             )}
           </div>
         </div>
-      </div>
 
-      {/* Information Panel */}
-      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-md p-4">
-        <div className="flex">
-          <div className="flex-shrink-0">
-            <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-            </svg>
+        {/* LMC Commission Report Card */}
+        <div className="bg-white dark:bg-gray-800 shadow rounded-lg xl:col-span-3 lg:col-span-2">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="text-lg font-medium text-gray-900 dark:text-white">
+              LMC Commission Payout Report
+            </h2>
           </div>
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">
-              How Commission Payouts Work
-            </h3>
-            <div className="mt-2 text-sm text-blue-700 dark:text-blue-400">
-              <p className="mb-2">
-                Commission payouts are calculated based on settled tickets from completed draws:
-              </p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>Only tickets from draws that have been completed and settled are eligible</li>
-                <li>Commissions are paid to either LMCs or Retailers based on system configuration</li>
-                <li>Each ticket&apos;s commission is calculated based on the ticket value and commission rate</li>
-                <li>Payouts are aggregated per user to minimize transaction overhead</li>
-                <li>All transactions are recorded in user wallets with proper audit trails</li>
-              </ul>
+
+          <div className="p-6">
+            {/* Filters */}
+            <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Start Date
+                </label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  End Date
+                </label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={() => fetchLMCCommissionReport(0)}
+                  disabled={reportLoading}
+                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {reportLoading ? 'Loading...' : 'Generate Report'}
+                </button>
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={resetFilters}
+                  className="w-full px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
+
+            {/* Export Buttons */}
+            {reportData && reportData.items.length > 0 && (
+              <div className="mb-4 flex gap-2">
+                <button
+                  onClick={() => exportReport('csv')}
+                  disabled={reportLoading}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                >
+                  Export CSV
+                </button>
+                <button
+                  onClick={() => exportReport('xlsx')}
+                  disabled={reportLoading}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                >
+                  Export XLSX
+                </button>
+              </div>
+            )}
+
+            {/* Report Results */}
+            {reportData ? (
+              <div className="space-y-4">
+                {/* Summary */}
+                <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Total LMCs
+                      </p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                        {reportData.total}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Total Commission
+                      </p>
+                      <p className="text-2xl font-bold text-green-600">
+                        {formatCurrency(reportData.items.reduce((sum, item) => sum + item.total_commission, 0))}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Report Table */}
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead className="bg-gray-50 dark:bg-gray-700">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          LMC Details
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          Contact Info
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          Commission
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      {reportData.items.map((item) => (
+                        <tr key={item.lmc_id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                {item.business_name}
+                              </div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                ID: {item.lmc_public_id}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm text-gray-900 dark:text-white">
+                                MoMo: {item.momo_number}
+                              </div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                Bank: {item.bank_account_number}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-semibold text-green-600">
+                              {formatCurrency(item.total_commission)}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              item.payout_status === 'paid' 
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                : item.payout_status === 'pending'
+                                ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
+                                : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                            }`}>
+                              {item.payout_status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                {reportData.total > pageSize && (
+                  <div className="flex items-center justify-between pt-4">
+                    <div className="text-sm text-gray-700 dark:text-gray-300">
+                      Showing {currentPage * pageSize + 1} to {Math.min((currentPage + 1) * pageSize, reportData.total)} of {reportData.total} results
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => fetchLMCCommissionReport(currentPage - 1)}
+                        disabled={currentPage === 0 || reportLoading}
+                        className="px-3 py-1 text-sm bg-gray-300 text-gray-700 rounded hover:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-600 dark:text-gray-300 dark:hover:bg-gray-500"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        onClick={() => fetchLMCCommissionReport(currentPage + 1)}
+                        disabled={(currentPage + 1) * pageSize >= reportData.total || reportLoading}
+                        className="px-3 py-1 text-sm bg-gray-300 text-gray-700 rounded hover:bg-gray-400 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-600 dark:text-gray-300 dark:hover:bg-gray-500"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No report generated</h3>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Set date filters and click &quot;Generate Report&quot; to view LMC commission data.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+
     </div>
   );
 }

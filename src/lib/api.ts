@@ -529,6 +529,21 @@ export interface ActiveRetailersReport {
   items: ActiveRetailerItem[];
 }
 
+export interface LMCCommissionPayoutItem {
+  lmc_id: number;
+  lmc_public_id: string;
+  business_name: string;
+  momo_number: string;
+  bank_account_number: string;
+  total_commission: number;
+  payout_status: string;
+}
+
+export interface LMCCommissionPayoutReport {
+  total: number;
+  items: LMCCommissionPayoutItem[];
+}
+
 export interface GameStatistics {
   game_id: number;
   game_name: string;
@@ -636,15 +651,11 @@ export interface CreateRetailerPayload {
   retailer_contact_number: string;
   region: string;
   address: string;
-  latitude: number;
-  longitude: number;
   ghana_card_number: string;
-  assigned_machine_number: string;
   bank_name: string;
   bank_account_number: string;
   momo_number: string;
-  commission_rate: number;
-  file_attachments: string;
+  assigned_pos_serial_number: string;
 }
 
 export interface CreateAdminPayload {
@@ -1193,6 +1204,13 @@ export const reportsAPI = {
 
   getActiveRetailers: async (params?: PaginationParams & { export_csv?: boolean; export_xlsx?: boolean }): Promise<ActiveRetailersReport> => {
     const response: AxiosResponse<ActiveRetailersReport> = await apiClient.get('/admin/reports/active-retailers', {
+      params,
+    });
+    return response.data;
+  },
+
+  getLMCCommissionPayouts: async (params?: DateRangeParams & PaginationParams & { export_csv?: boolean; export_xlsx?: boolean }): Promise<LMCCommissionPayoutReport> => {
+    const response: AxiosResponse<LMCCommissionPayoutReport> = await apiClient.get('/admin/reports/lmc-commissions', {
       params,
     });
     return response.data;

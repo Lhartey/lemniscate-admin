@@ -2,9 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { templateAPI, GameTemplate, gameAPI, StartGameFromTemplatePayload, handleAPIError } from '../../../../lib/api';
+import { templateAPI, GameTemplate, handleAPIError } from '../../../../lib/api';
 import { PencilIcon, TrashBinIcon, PlusIcon, EyeIcon } from '../../../../icons';
-import { Modal } from '../../../../components/ui/modal';
+// import { Modal } from '../../../../components/ui/modal';
 
 const ManageTemplates: React.FC = () => {
   const router = useRouter();

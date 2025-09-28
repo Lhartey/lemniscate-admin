@@ -9,7 +9,6 @@ import {
   handleAPIError, 
   Game, 
   GameConfiguration,
-  gameAPI,
   gameConfigurationAPI 
 } from '@/lib/api';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';

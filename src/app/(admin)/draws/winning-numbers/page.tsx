@@ -221,7 +221,7 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  const handleEndDateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const _handleEndDateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedEndDate(e.target.value);
 
     // Clear error when user selects an end date

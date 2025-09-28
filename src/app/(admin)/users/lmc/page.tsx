@@ -49,15 +49,11 @@ export default function LMCManagementPage() {
     retailer_contact_number: '',
     region: '',
     address: '',
-    latitude: 0,
-    longitude: 0,
     ghana_card_number: '',
-    assigned_machine_number: '',
     bank_name: '',
     bank_account_number: '',
     momo_number: '',
-    commission_rate: 0,
-    file_attachments: '',
+    assigned_pos_serial_number: '',
   });
 
   // Top-up form state
@@ -178,7 +174,7 @@ export default function LMCManagementPage() {
     if (!retailerForm.region.trim()) errors.region = 'Region is required';
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
     if (!retailerForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
-    if (!retailerForm.assigned_machine_number.trim()) errors.assigned_machine_number = 'Machine number is required';
+    if (!retailerForm.assigned_pos_serial_number.trim()) errors.assigned_pos_serial_number = 'POS serial number is required';
     if (!retailerForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
     if (!retailerForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
     if (!retailerForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
@@ -196,11 +192,6 @@ export default function LMCManagementPage() {
     // Password validation
     if (retailerForm.password && retailerForm.password.length < 8) {
       errors.password = 'Password must be at least 8 characters';
-    }
-
-    // Commission rate validation
-    if (retailerForm.commission_rate < 0 || retailerForm.commission_rate > 100) {
-      errors.commission_rate = 'Commission rate must be between 0 and 100';
     }
 
     setRetailerFormErrors(errors);
@@ -389,15 +380,11 @@ export default function LMCManagementPage() {
         retailer_contact_number: '',
         region: '',
         address: '',
-        latitude: 0,
-        longitude: 0,
         ghana_card_number: '',
-        assigned_machine_number: '',
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
-        commission_rate: 0,
-        file_attachments: '',
+        assigned_pos_serial_number: '',
       });
       setRetailerFormErrors({});
       setSelectedLMC(null);
@@ -1369,22 +1356,22 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Assigned Machine Number */}
+              {/* Assigned POS Serial Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Assigned Machine Number <span className="text-red-500">*</span>
+                  Assigned POS Serial Number <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
-                  value={retailerForm.assigned_machine_number}
-                  onChange={(e) => handleRetailerInputChange('assigned_machine_number', e.target.value)}
+                  value={retailerForm.assigned_pos_serial_number}
+                  onChange={(e) => handleRetailerInputChange('assigned_pos_serial_number', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.assigned_machine_number ? 'border-red-500' : 'border-gray-300'
+                    retailerFormErrors.assigned_pos_serial_number ? 'border-red-500' : 'border-gray-300'
                   }`}
-                  placeholder="Enter machine number"
+                  placeholder="Enter POS serial number"
                 />
-                {retailerFormErrors.assigned_machine_number && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.assigned_machine_number}</p>
+                {retailerFormErrors.assigned_pos_serial_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.assigned_pos_serial_number}</p>
                 )}
               </div>
 
@@ -1393,18 +1380,15 @@ export default function LMCManagementPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Bank Name <span className="text-red-500">*</span>
                 </label>
-                <select
+                <input
+                  type="text"
                   value={retailerForm.bank_name}
                   onChange={(e) => handleRetailerInputChange('bank_name', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
                     retailerFormErrors.bank_name ? 'border-red-500' : 'border-gray-300'
                   }`}
-                >
-                  <option value="">Select bank</option>
-                  {GHANA_BANKS.map(bank => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
+                  placeholder="Enter bank name"
+                />
                 {retailerFormErrors.bank_name && (
                   <p className="mt-1 text-xs text-red-600">{retailerFormErrors.bank_name}</p>
                 )}
@@ -1448,27 +1432,6 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Commission Rate */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Commission Rate (%)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  value={retailerForm.commission_rate}
-                  onChange={(e) => handleRetailerInputChange('commission_rate', parseFloat(e.target.value) || 0)}
-                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.commission_rate ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="Enter commission rate"
-                />
-                {retailerFormErrors.commission_rate && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.commission_rate}</p>
-                )}
-              </div>
             </div>
 
             {/* Address (full width) */}
@@ -1490,36 +1453,6 @@ export default function LMCManagementPage() {
               )}
             </div>
 
-            {/* Location coordinates (optional) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Latitude (Optional)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={retailerForm.latitude || ''}
-                  onChange={(e) => handleRetailerInputChange('latitude', parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  placeholder="Enter latitude"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Longitude (Optional)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={retailerForm.longitude || ''}
-                  onChange={(e) => handleRetailerInputChange('longitude', parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  placeholder="Enter longitude"
-                />
-              </div>
-            </div>
           </form>
 
           <div className="mt-5 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-3">
