@@ -208,20 +208,21 @@ export interface User {
   id: number;
   email: string;
   phone_number: string;
-  full_name: string | null;
-  business_name: string | null;
+  full_name?: string | null;
+  business_name?: string | null;
   role: string;
   is_active: boolean;
   is_banned: boolean;
   banned_until: string | null;
-  ban_reason: string | null;
-  created_at: string;
-  last_login_at?: string;
+  ban_reason?: string | null;
+  created_at?: string;
+  last_login_at?: string | null;
   lmc_profile?: LMCProfile;
   retailer_profile?: RetailerProfile;
   wallet?: Wallet;
   banned_by?: User;
-  deleted_at?: string;
+  deleted_at?: string | null;
+  roles?: string[];
 }
 
 export interface LMCProfile {
@@ -265,6 +266,15 @@ export interface RetailerProfile {
   momo_number: string;
   commission_rate: number;
   file_attachments: string;
+  pos_device?: {
+    serial_number: string;
+    device_name: string;
+    id: number;
+    assigned_retailer_id: number;
+    last_synced_at: string;
+    created_at: string;
+    updated_at: string;
+  };
 }
 
 export interface Wallet {
@@ -272,6 +282,170 @@ export interface Wallet {
   user_id: number;
   balance: number;
   updated_at: string;
+}
+
+// Additional User Management Types
+
+export interface UpdateUserStatusPayload {
+  is_active: boolean;
+}
+
+export interface UpdateLMCProfilePayload {
+  business_name: string;
+  lmc_contact_number: string;
+  region: string;
+  address: string;
+  ghana_card_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+  scheme_id: number;
+}
+
+export interface UpdateRetailerProfilePayload {
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+  commission_rate: number;
+}
+
+export interface AssignRetailerToLMCPayload {
+  lmc_profile_id: number;
+}
+
+export interface CreateRetailerForLMCPayload {
+  email: string;
+  phone_number: string;
+  password: string;
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+  assigned_pos_serial_number: string;
+}
+
+export interface GrantLMCRolePayload {
+  business_name: string;
+  lmc_contact_number: string;
+  region: string;
+  address: string;
+  ghana_card_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+}
+
+export interface GrantRetailerRolePayload {
+  full_name: string;
+  retailer_contact_number: string;
+  region: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  ghana_card_number: string;
+  assigned_machine_number: string;
+  bank_name: string;
+  bank_account_number: string;
+  momo_number: string;
+  file_attachments: string;
+}
+
+export interface UpdateUserPasswordPayload {
+  new_password: string;
+}
+
+export interface BanUserPayload {
+  reason: string;
+  duration_days?: number;
+}
+
+export interface WalletTopupPayload {
+  amount: number;
+  description: string;
+}
+
+export interface WalletTransaction {
+  id: number;
+  amount: number;
+  transaction_type: string;
+  description: string;
+  status: string;
+  reference_id: string;
+  gateway_transaction_id: string;
+  balance_after: number;
+  created_at: string;
+  balance_before: number;
+}
+
+export interface PaginatedWalletTransactions {
+  total: number;
+  items: WalletTransaction[];
+}
+
+export interface UserActivity {
+  timestamp: string;
+  activity_type: string;
+  description: string;
+  amount?: number;
+  reference_id?: string;
+}
+
+export interface PaginatedUserActivity {
+  total: number;
+  items: UserActivity[];
+}
+
+export interface WalletTransactionParams {
+  skip?: number;
+  limit?: number;
+  transaction_type?: string;
+}
+
+export interface UserActivityParams {
+  skip?: number;
+  limit?: number;
+}
+
+export interface TicketBanPayload {
+  reason: string;
+}
+
+export interface TicketActionResponse {
+  ticket_id: number;
+  status: string;
+  message: string;
+}
+
+export interface EnterWinningNumbersPayload {
+  winning_numbers: string;
+}
+
+export interface CommissionPayoutResponse {
+  message: string;
+  paid_to_retailer: boolean;
+  payouts: Array<{
+    user_id: number;
+    amount_paid: number;
+  }>;
 }
 
 // Reports API Types
@@ -610,6 +784,8 @@ export interface ListUsersParams {
   is_banned?: boolean;
   limit?: number;
   offset?: number;
+  skip?: number;
+  include_deleted?: boolean;
 }
 
 // Common report parameters
@@ -623,10 +799,6 @@ export interface PaginationParams {
   limit?: number;
 }
 
-export interface BanUserPayload {
-  reason: string;
-  duration_days?: number | null;
-}
 
 export interface CreateLMCPayload {
   email: string;
@@ -995,24 +1167,88 @@ export const userAPI = {
     return response.data;
   },
 
+  // Get a single user by ID
+  getUser: async (userId: number): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.get(`/admin/users/${userId}`);
+    return response.data;
+  },
+
+  // Update user status (activate/deactivate)
+  updateUserStatus: async (userId: number, payload: UpdateUserStatusPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.put(`/admin/users/${userId}/status`, payload);
+    return response.data;
+  },
+
+  // Update LMC user profile
+  updateLMCProfile: async (userId: number, payload: UpdateLMCProfilePayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.put(`/admin/users/${userId}/lmc-profile`, payload);
+    return response.data;
+  },
+
+  // Update Retailer user profile
+  updateRetailerProfile: async (userId: number, payload: UpdateRetailerProfilePayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.put(`/admin/users/${userId}/retailer-profile`, payload);
+    return response.data;
+  },
+
+  // Assign retailer to LMC
+  assignRetailerToLMC: async (retailerUserId: number, payload: AssignRetailerToLMCPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.put(`/admin/retailers/${retailerUserId}/assign-lmc`, payload);
+    return response.data;
+  },
+
+  // Create a new retailer for an LMC
+  createRetailerForLMC: async (lmcProfileId: number, payload: CreateRetailerForLMCPayload): Promise<RetailerProfile> => {
+    const response: AxiosResponse<RetailerProfile> = await apiClient.post(`/admin/lmc/${lmcProfileId}/retailers`, payload);
+    return response.data;
+  },
+
+  // Grant LMC role to user
+  grantLMCRole: async (userId: number, payload: GrantLMCRolePayload): Promise<LMCProfile> => {
+    const response: AxiosResponse<LMCProfile> = await apiClient.post(`/admin/users/${userId}/grant-lmc-role`, payload);
+    return response.data;
+  },
+
+  // Grant Retailer role to user
+  grantRetailerRole: async (userId: number, payload: GrantRetailerRolePayload): Promise<RetailerProfile> => {
+    const response: AxiosResponse<RetailerProfile> = await apiClient.post(`/admin/users/${userId}/grant-retailer-role`, payload);
+    return response.data;
+  },
+
+  // Update user password
+  updateUserPassword: async (userId: number, payload: UpdateUserPasswordPayload): Promise<void> => {
+    await apiClient.put(`/admin/users/${userId}/password`, payload);
+  },
+
   // Ban a user
   banUser: async (userId: number, payload: BanUserPayload): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/ban`, payload);
     return response.data;
   },
 
-  // Unban a user (if supported by your API)
-  unbanUser: async (userId: number): Promise<User> => {
-    const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/unban`);
+  // Get user wallet transactions
+  getUserWalletTransactions: async (userId: number, params?: WalletTransactionParams): Promise<WalletTransaction[]> => {
+    const response: AxiosResponse<WalletTransaction[]> = await apiClient.get(`/admin/users/${userId}/wallet/transactions`, {
+      params: params || {},
+    });
     return response.data;
   },
 
-  // Create a new LMC
-  createLMC: async (payload: CreateLMCPayload): Promise<User> => {
-    const response: AxiosResponse<User> = await apiClient.post('/auth/signup/lmc', payload);
+  // Get user activity feed
+  getUserActivity: async (userId: number, params?: UserActivityParams): Promise<PaginatedUserActivity> => {
+    const response: AxiosResponse<PaginatedUserActivity> = await apiClient.get(`/admin/users/${userId}/activity`, {
+      params: params || {},
+    });
     return response.data;
   },
 
+  // Top-up user wallet
+  topupUserWallet: async (userId: number, payload: WalletTopupPayload): Promise<WalletTransaction> => {
+    const response: AxiosResponse<WalletTransaction> = await apiClient.post(`/admin/users/${userId}/wallet/topup`, payload);
+    return response.data;
+  },
+
+  // Legacy methods for backward compatibility
   // Get LMCs specifically
   getLMCs: async (params?: Omit<ListUsersParams, 'role'>): Promise<User[]> => {
     const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
@@ -1040,9 +1276,9 @@ export const userAPI = {
     );
   },
 
-  // Create a new retailer under an LMC
-  createRetailer: async (lmcProfileId: number, payload: CreateRetailerPayload): Promise<User> => {
-    const response: AxiosResponse<User> = await apiClient.post(`/admin/lmc/${lmcProfileId}/retailers`, payload);
+  // Create a new LMC (legacy)
+  createLMC: async (payload: CreateLMCPayload): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post('/auth/signup/lmc', payload);
     return response.data;
   },
 
@@ -1076,6 +1312,44 @@ export const financialAPI = {
   // Trigger commission payout job
   triggerCommissionPayout: async (): Promise<CommissionPayoutResponse> => {
     const response: AxiosResponse<CommissionPayoutResponse> = await apiClient.post('/admin/commissions/trigger-payout-job');
+    return response.data;
+  },
+
+  // Get all commission payouts
+  getCommissionPayouts: async (params?: { skip?: number; limit?: number }): Promise<PaginatedWalletTransactions> => {
+    const response: AxiosResponse<PaginatedWalletTransactions> = await apiClient.get('/admin/commissions/payout-history', {
+      params: params || {},
+    });
+    return response.data;
+  },
+};
+
+// Ticket Management API Functions
+export const ticketAPI = {
+  // Cancel a ticket
+  cancelTicket: async (ticketId: number): Promise<TicketActionResponse> => {
+    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketId}/cancel`);
+    return response.data;
+  },
+
+  // Ban a ticket
+  banTicket: async (ticketId: number, payload: TicketBanPayload): Promise<TicketActionResponse> => {
+    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketId}/ban`, payload);
+    return response.data;
+  },
+
+  // Unban a ticket
+  unbanTicket: async (ticketId: number): Promise<TicketActionResponse> => {
+    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketId}/unban`);
+    return response.data;
+  },
+};
+
+// Game Management API Functions (additional)
+export const gameManagementAPI = {
+  // Enter winning numbers (two-step process)
+  enterWinningNumbers: async (gameId: number, payload: EnterWinningNumbersPayload): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.post(`/admin/games/${gameId}/winning-numbers`, payload);
     return response.data;
   },
 };

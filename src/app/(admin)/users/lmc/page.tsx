@@ -1,17 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerPayload, WalletTopupPayload } from '@/lib/api';
+import Link from 'next/link';
+import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerForLMCPayload, WalletTopupPayload } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { GHANA_REGIONS } from '@/constants/regions';
 import { GHANA_BANKS } from '@/constants/banks';
 import { Modal } from '@/components/ui/modal';
+import toast from 'react-hot-toast';
 
 export default function LMCManagementPage() {
   const { user: _currentUser } = useAuth();
   const [lmcs, setLMCs] = useState<User[]>([]);
   const [allRetailers, setAllRetailers] = useState<User[]>([]);
-  const [expandedLMCs, setExpandedLMCs] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCreateRetailerModal, setShowCreateRetailerModal] = useState(false);
@@ -21,8 +22,6 @@ export default function LMCManagementPage() {
   const [toppingUp, setToppingUp] = useState(false);
   const [selectedLMC, setSelectedLMC] = useState<User | null>(null);
   const [selectedRetailer, setSelectedRetailer] = useState<User | null>(null);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
 
   // Create LMC form state
   const [createForm, setCreateForm] = useState<CreateLMCPayload>({
@@ -41,7 +40,7 @@ export default function LMCManagementPage() {
   });
 
   // Create Retailer form state
-  const [retailerForm, setRetailerForm] = useState<CreateRetailerPayload>({
+  const [retailerForm, setRetailerForm] = useState<CreateRetailerForLMCPayload>({
     email: '',
     phone_number: '',
     password: '',
@@ -49,10 +48,14 @@ export default function LMCManagementPage() {
     retailer_contact_number: '',
     region: '',
     address: '',
+    latitude: 0,
+    longitude: 0,
     ghana_card_number: '',
+    assigned_machine_number: '',
     bank_name: '',
     bank_account_number: '',
     momo_number: '',
+    file_attachments: '',
     assigned_pos_serial_number: '',
   });
 
@@ -76,12 +79,12 @@ export default function LMCManagementPage() {
   const fetchLMCs = React.useCallback(async () => {
     try {
       setLoading(true);
-      setErrorMessage('');
       const data = await userAPI.getLMCs();
       setLMCs(data);
     } catch (error) {
       console.error('Error fetching LMCs:', error);
-      setErrorMessage(handleAPIError(error));
+      const errorMessage = handleAPIError(error);
+      toast.error(`Failed to fetch LMCs: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -96,24 +99,6 @@ export default function LMCManagementPage() {
     }
   }, []);
 
-  const toggleLMCExpansion = async (lmcId: number, _lmcProfileId?: number) => {
-    const newExpandedLMCs = new Set(expandedLMCs);
-    
-    if (expandedLMCs.has(lmcId)) {
-      // Collapse - remove from expanded set
-      newExpandedLMCs.delete(lmcId);
-      setExpandedLMCs(newExpandedLMCs);
-    } else {
-      // Expand - add to expanded set and potentially fetch retailers if not already loaded
-      newExpandedLMCs.add(lmcId);
-      setExpandedLMCs(newExpandedLMCs);
-      
-      // If retailers haven't been loaded yet, load them
-      if (allRetailers.length === 0) {
-        await fetchAllRetailers();
-      }
-    }
-  };
 
   const getLMCRetailers = (lmcProfileId?: number): User[] => {
     if (!lmcProfileId) return [];
@@ -203,10 +188,10 @@ export default function LMCManagementPage() {
 
     try {
       setCreating(true);
-      setErrorMessage('');
       
       await userAPI.createLMC(createForm);
-      setSuccessMessage(`LMC ${createForm.business_name} created successfully`);
+      
+      toast.success(`LMC ${createForm.business_name} created successfully`);
       
       // Reset form and close modal
       setCreateForm({
@@ -231,7 +216,8 @@ export default function LMCManagementPage() {
       await fetchAllRetailers();
     } catch (error) {
       console.error('Error creating LMC:', error);
-      setErrorMessage(handleAPIError(error));
+      const errorMessage = handleAPIError(error);
+      toast.error(`Failed to create LMC: ${errorMessage}`);
     } finally {
       setCreating(false);
     }
@@ -267,12 +253,11 @@ export default function LMCManagementPage() {
     if (!validateTopupForm() || !selectedRetailer) return;
     
     setToppingUp(true);
-    setErrorMessage('');
-    setSuccessMessage('');
     
     try {
       await financialAPI.topupWallet(selectedRetailer.id, topupForm);
-      setSuccessMessage(`Successfully topped up ₵${topupForm.amount.toFixed(2)} to ${selectedRetailer.retailer_profile?.full_name || selectedRetailer.email}'s wallet`);
+      
+      toast.success(`Successfully topped up ₵${topupForm.amount.toFixed(2)} to ${selectedRetailer.retailer_profile?.full_name || selectedRetailer.email}'s wallet`);
       setShowTopupModal(false);
       
       // Reset form
@@ -286,13 +271,14 @@ export default function LMCManagementPage() {
       // Refresh retailers to get updated balance
       await fetchAllRetailers();
     } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while topping up the wallet');
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred while topping up the wallet';
+      toast.error(`Failed to top up wallet: ${errorMessage}`);
     } finally {
       setToppingUp(false);
     }
   };
 
-  const openTopupModal = (retailer: User) => {
+  const _openTopupModal = (retailer: User) => {
     setSelectedRetailer(retailer);
     setTopupForm({
       amount: 0,
@@ -322,12 +308,11 @@ export default function LMCManagementPage() {
     if (!validateForm()) return;
     
     setCreating(true);
-    setErrorMessage('');
-    setSuccessMessage('');
     
     try {
       await userAPI.createLMC(createForm);
-      setSuccessMessage('LMC created successfully!');
+      
+      toast.success('LMC created successfully!');
       setShowCreateModal(false);
       
       // Reset form
@@ -351,7 +336,8 @@ export default function LMCManagementPage() {
       await fetchLMCs();
       await fetchAllRetailers();
     } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the LMC');
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred while creating the LMC';
+      toast.error(`Failed to create LMC: ${errorMessage}`);
     } finally {
       setCreating(false);
     }
@@ -363,12 +349,11 @@ export default function LMCManagementPage() {
     if (!validateRetailerForm() || !selectedLMC?.lmc_profile?.id) return;
     
     setCreatingRetailer(true);
-    setErrorMessage('');
-    setSuccessMessage('');
     
     try {
-      await userAPI.createRetailer(selectedLMC.lmc_profile.id, retailerForm);
-      setSuccessMessage('Retailer created successfully!');
+      await userAPI.createRetailerForLMC(selectedLMC.lmc_profile.id, retailerForm);
+      
+      toast.success('Retailer created successfully!');
       setShowCreateRetailerModal(false);
       
       // Reset form
@@ -380,10 +365,14 @@ export default function LMCManagementPage() {
         retailer_contact_number: '',
         region: '',
         address: '',
+        latitude: 0,
+        longitude: 0,
         ghana_card_number: '',
+        assigned_machine_number: '',
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
+        file_attachments: '',
         assigned_pos_serial_number: '',
       });
       setRetailerFormErrors({});
@@ -393,7 +382,8 @@ export default function LMCManagementPage() {
       await fetchLMCs();
       await fetchAllRetailers();
     } catch (error: unknown) {
-      setErrorMessage(error instanceof Error ? error.message : 'An error occurred while creating the retailer');
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred while creating the retailer';
+      toast.error(`Failed to create retailer: ${errorMessage}`);
     } finally {
       setCreatingRetailer(false);
     }
@@ -482,56 +472,6 @@ export default function LMCManagementPage() {
         </div>
       </div>
 
-      {/* Success/Error Messages */}
-      {successMessage && (
-        <div className="bg-green-50 border border-green-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-green-800">{successMessage}</p>
-            </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setSuccessMessage('')}
-                className="inline-flex text-green-400 hover:text-green-600"
-              >
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-red-800">{errorMessage}</p>
-            </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setErrorMessage('')}
-                className="inline-flex text-red-400 hover:text-red-600"
-              >
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -645,9 +585,6 @@ export default function LMCManagementPage() {
             <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {/* Empty header for expand/collapse arrow */}
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Business Information
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -673,30 +610,9 @@ export default function LMCManagementPage() {
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {lmcs.map((lmc) => {
                 const lmcRetailers = getLMCRetailers(lmc.lmc_profile?.id);
-                const isExpanded = expandedLMCs.has(lmc.id);
                 
                 return (
-                  <React.Fragment key={lmc.id}>
-                    {/* Main LMC Row */}
-                    <tr className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                      {/* Expand/Collapse Arrow */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          onClick={() => toggleLMCExpansion(lmc.id, lmc.lmc_profile?.id)}
-                          className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                        >
-                          <svg
-                            className={`w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${
-                              isExpanded ? 'transform rotate-90' : ''
-                            }`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </button>
-                      </td>
+                  <tr key={lmc.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
 
                       {/* Business Information */}
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -765,108 +681,32 @@ export default function LMCManagementPage() {
 
                       {/* Actions */}
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button
-                          onClick={() => {
-                            setSelectedLMC(lmc);
-                            setShowCreateRetailerModal(true);
-                          }}
-                          className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200"
-                        >
-                          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                          </svg>
-                          Add Retailer
-                        </button>
+                        <div className="flex items-center space-x-2">
+                          <Link
+                            href={`/users/${lmc.id}`}
+                            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600 transition-colors duration-200"
+                          >
+                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            View Details
+                          </Link>
+                          <button
+                            onClick={() => {
+                              setSelectedLMC(lmc);
+                              setShowCreateRetailerModal(true);
+                            }}
+                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200"
+                          >
+                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Add Retailer
+                          </button>
+                        </div>
                       </td>
                     </tr>
-
-                    {/* Retailers Dropdown Row */}
-                    {isExpanded && (
-                      <tr>
-                        <td colSpan={8} className="px-6 py-0 bg-gray-50 dark:bg-gray-900">
-                          <div className="py-4">
-                            {lmcRetailers.length > 0 ? (
-                              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
-                                <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-                                  <h4 className="text-sm font-medium text-gray-900 dark:text-white">
-                                    Retailers under {lmc.lmc_profile?.business_name || 'this LMC'} ({lmcRetailers.length})
-                                  </h4>
-                                </div>
-                                <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                                  {lmcRetailers.map((retailer) => (
-                                    <div key={retailer.id} className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex-1">
-                                          <div className="flex items-center space-x-3">
-                                            <div className="flex-1">
-                                              <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                                {retailer.retailer_profile?.full_name || 'N/A'}
-                                              </div>
-                                              <div className="text-sm text-gray-500 dark:text-gray-400">
-                                                {retailer.email} • {retailer.retailer_profile?.retailer_contact_number || retailer.phone_number}
-                                              </div>
-                                              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                ID: {retailer.retailer_profile?.public_id || retailer.id} • 
-                                                Machine: {retailer.retailer_profile?.assigned_machine_number || 'N/A'} • 
-                                                Region: {retailer.retailer_profile?.region || 'N/A'}
-                                              </div>
-                                            </div>
-                                          </div>
-                                        </div>
-                                        <div className="flex items-center space-x-4">
-                                          <div className="text-right">
-                                            <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                              ₵{retailer.wallet?.balance?.toFixed(2) || '0.00'}
-                                            </div>
-                                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                                              Commission: {retailer.retailer_profile?.commission_rate || 0}%
-                                            </div>
-                                          </div>
-                                          <div className="flex items-center space-x-2">
-                                            <button
-                                              onClick={() => openTopupModal(retailer)}
-                                              className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 transition-colors duration-200"
-                                              title="Top-up wallet"
-                                            >
-                                              <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                              </svg>
-                                              Top-up
-                                            </button>
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(retailer)}`}>
-                                              {getStatusText(retailer)}
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="text-center py-6">
-                                <div className="text-sm text-gray-500 dark:text-gray-400">
-                                  No retailers found for this LMC
-                                </div>
-                                <button
-                                  onClick={() => {
-                                    setSelectedLMC(lmc);
-                                    setShowCreateRetailerModal(true);
-                                  }}
-                                  className="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                                >
-                                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                  </svg>
-                                  Add First Retailer
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
                 );
               })}
             </tbody>
