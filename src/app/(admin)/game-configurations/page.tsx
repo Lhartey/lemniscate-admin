@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { gameConfigurationAPI, GameConfiguration, handleAPIError } from '../../../lib/api';
-import { PlusIcon, EyeIcon } from '../../../icons';
+import { PlusIcon, EyeIcon, TrashBinIcon } from '../../../icons';
 import { Modal } from '../../../components/ui/modal';
 import { useModal } from '../../../hooks/useModal';
 import { getImageUrl } from '../../../utils/imageUtils';
@@ -16,8 +16,11 @@ const GameConfigurations: React.FC = () => {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [launchingId, setLaunchingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [selectedConfiguration, setSelectedConfiguration] = useState<GameConfiguration | null>(null);
+  const [configurationToDelete, setConfigurationToDelete] = useState<GameConfiguration | null>(null);
   const launchModal = useModal();
+  const deleteModal = useModal();
 
   const fetchConfigurations = React.useCallback(async () => {
     try {
@@ -59,6 +62,30 @@ const GameConfigurations: React.FC = () => {
       setLaunchingId(null);
       launchModal.closeModal();
       setSelectedConfiguration(null);
+    }
+  };
+
+  const handleDeleteConfiguration = (configuration: GameConfiguration) => {
+    setConfigurationToDelete(configuration);
+    deleteModal.openModal();
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!configurationToDelete) return;
+
+    try {
+      setDeletingId(configurationToDelete.id);
+      await gameConfigurationAPI.deleteConfiguration(configurationToDelete.id);
+
+      // Remove the deleted configuration from the list
+      setConfigurations(prev => prev.filter(config => config.id !== configurationToDelete.id));
+      setError('');
+    } catch (err) {
+      setError(handleAPIError(err));
+    } finally {
+      setDeletingId(null);
+      deleteModal.closeModal();
+      setConfigurationToDelete(null);
     }
   };
 
@@ -191,7 +218,7 @@ const GameConfigurations: React.FC = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleLaunchGame(config)}
-                    disabled={launchingId === config.id}
+                    disabled={launchingId === config.id || deletingId === config.id}
                     className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white font-medium rounded-lg transition-colors duration-200 flex items-center justify-center"
                   >
                     {launchingId === config.id ? (
@@ -201,6 +228,17 @@ const GameConfigurations: React.FC = () => {
                         <EyeIcon className="w-4 h-4 mr-2" />
                         Launch Game
                       </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteConfiguration(config)}
+                    disabled={launchingId === config.id || deletingId === config.id}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-medium rounded-lg transition-colors duration-200 flex items-center justify-center"
+                  >
+                    {deletingId === config.id ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    ) : (
+                      <TrashBinIcon className="w-4 h-4" />
                     )}
                   </button>
                 </div>
@@ -246,6 +284,16 @@ const GameConfigurations: React.FC = () => {
           onSubmit={handleLaunchSubmit}
           onCancel={launchModal.closeModal}
           isSubmitting={launchingId !== null}
+        />
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal isOpen={deleteModal.isOpen} onClose={deleteModal.closeModal}>
+        <DeleteConfirmationModal
+          configuration={configurationToDelete}
+          onConfirm={handleDeleteConfirm}
+          onCancel={deleteModal.closeModal}
+          isDeleting={deletingId !== null}
         />
       </Modal>
     </div>
@@ -370,6 +418,63 @@ const LaunchGameModal: React.FC<LaunchGameModalProps> = ({
           </button>
         </div>
       </form>
+    </div>
+  );
+};
+
+// Delete Confirmation Modal Component
+interface DeleteConfirmationModalProps {
+  configuration: GameConfiguration | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isDeleting: boolean;
+}
+
+const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
+  configuration,
+  onConfirm,
+  onCancel,
+  isDeleting
+}) => {
+  if (!configuration) return null;
+
+  return (
+    <div className="p-6">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        Delete Configuration
+      </h3>
+
+      <div className="mb-6">
+        <p className="text-gray-600 dark:text-gray-400 mb-2">
+          Are you sure you want to delete the configuration <strong>&quot;{configuration.name}&quot;</strong>?
+        </p>
+        <p className="text-sm text-red-600 dark:text-red-400">
+          This action cannot be undone.
+        </p>
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isDeleting}
+          className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={isDeleting}
+          className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-lg transition-colors duration-200 flex items-center justify-center"
+        >
+          {isDeleting ? (
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+          ) : (
+            'Delete'
+          )}
+        </button>
+      </div>
     </div>
   );
 };

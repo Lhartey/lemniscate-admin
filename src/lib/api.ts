@@ -1155,6 +1155,11 @@ export const gameConfigurationAPI = {
     );
     return response.data;
   },
+
+  // Delete a game configuration
+  deleteConfiguration: async (configId: number): Promise<void> => {
+    await apiClient.delete(`/admin/game-configurations/${configId}`);
+  },
 };
 
 // User Management API Functions
