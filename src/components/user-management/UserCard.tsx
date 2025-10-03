@@ -3,15 +3,18 @@
 import React from 'react';
 import Link from 'next/link';
 import { User } from '@/lib/api';
+import UserApprovalActions from './UserApprovalActions';
 
 interface UserCardProps {
   user: User;
   onStatusToggle?: (user: User) => void;
   onBan?: (user: User) => void;
   onTopup?: (user: User) => void;
+  onApproved?: (user: User) => void;
+  showApprovalActions?: boolean;
 }
 
-const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopup }) => {
+const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopup, onApproved, showApprovalActions = true }) => {
   const getRoleBadge = (role: string) => {
     const roleConfig = {
       'super_admin': { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Super Admin' },
@@ -159,6 +162,17 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
         </div>
       )}
 
+      {/* Approval Actions */}
+      {showApprovalActions && (
+        <div className="mt-4">
+          <UserApprovalActions
+            user={user}
+            onApproved={onApproved}
+            size="sm"
+          />
+        </div>
+      )}
+
       {/* Quick Actions */}
       <div className="mt-4 flex items-center justify-end space-x-2">
         {onStatusToggle && !user.is_banned && (
@@ -173,7 +187,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
             {user.is_active ? 'Deactivate' : 'Activate'}
           </button>
         )}
-        
+
         {onTopup && user.wallet && (
           <button
             onClick={() => onTopup(user)}
@@ -182,7 +196,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
             Top Up
           </button>
         )}
-        
+
         {onBan && !user.is_banned && (
           <button
             onClick={() => onBan(user)}

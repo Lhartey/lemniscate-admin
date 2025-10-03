@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import UserStats from '@/components/user-management/UserStats';
 import UserFilters from '@/components/user-management/UserFilters';
 import UserCard from '@/components/user-management/UserCard';
+import UserApprovalActions from '@/components/user-management/UserApprovalActions';
 import Pagination from '@/components/user-management/Pagination';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
@@ -81,6 +82,7 @@ export default function UserManagementPage() {
     lmcs: 0,
     retailers: 0,
     admins: 0,
+    pendingApprovals: 0,
   });
 
   const fetchUsers = useCallback(async () => {
@@ -99,7 +101,16 @@ export default function UserManagementPage() {
       const data = await userAPI.listUsers(params);
       setUsers(data);
       setTotalUsers(data.length); // Note: API doesn't return total count, using array length
-      
+
+      // Fetch pending approvals count
+      let pendingApprovalsCount = 0;
+      try {
+        const pendingUsers = await userAPI.getUnapprovedUsers({ limit: 1000 });
+        pendingApprovalsCount = pendingUsers.length;
+      } catch (err) {
+        console.error('Error fetching pending approvals count:', err);
+      }
+
       // Calculate statistics
       const newStats = {
         total: data.length,
@@ -109,6 +120,7 @@ export default function UserManagementPage() {
         lmcs: data.filter(u => u.role === 'lmc').length,
         retailers: data.filter(u => u.role === 'retailer').length,
         admins: data.filter(u => ['admin', 'super_admin'].includes(u.role)).length,
+        pendingApprovals: pendingApprovalsCount,
       };
       setStats(newStats);
       
@@ -132,6 +144,13 @@ export default function UserManagementPage() {
   };
 
   const handleSearch = () => {
+    fetchUsers();
+  };
+
+  const handleUserApproved = (approvedUser: User) => {
+    // Update the user in the list
+    setUsers(prev => prev.map(u => u.id === approvedUser.id ? approvedUser : u));
+    // Refresh stats to reflect changes
     fetchUsers();
   };
 
@@ -160,10 +179,27 @@ export default function UserManagementPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">User Management</h1>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
-            Manage all users in the system including LMCs, retailers, and administrators.
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">User Management</h1>
+              <p className="mt-2 text-gray-600 dark:text-gray-400">
+                Manage all users in the system including LMCs, retailers, and administrators.
+              </p>
+            </div>
+            {stats.pendingApprovals > 0 && (
+              <div className="mt-4 sm:mt-0">
+                <Link
+                  href="/users/pending-approval"
+                  className="inline-flex items-center px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white text-sm font-medium rounded-md transition-colors"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                  </svg>
+                  {stats.pendingApprovals} Pending Approval{stats.pendingApprovals !== 1 ? 's' : ''}
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Statistics Cards */}
@@ -243,7 +279,12 @@ export default function UserManagementPage() {
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {users.map((user) => (
-                  <UserCard key={user.id} user={user} />
+                  <UserCard
+                    key={user.id}
+                    user={user}
+                    onApproved={handleUserApproved}
+                    showApprovalActions={true}
+                  />
                 ))}
               </div>
             </div>
@@ -315,12 +356,19 @@ export default function UserManagementPage() {
                         {formatDate(user.last_login_at)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <Link
-                          href={`/users/${user.id}`}
-                          className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
-                        >
-                          View Details
-                        </Link>
+                        <div className="flex items-center justify-end space-x-2">
+                          <UserApprovalActions
+                            user={user}
+                            onApproved={handleUserApproved}
+                            size="sm"
+                          />
+                          <Link
+                            href={`/users/${user.id}`}
+                            className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
+                          >
+                            View Details
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -1304,6 +1304,20 @@ export const userAPI = {
     const response: AxiosResponse<User> = await apiClient.post('/super-admin/support-users', payload);
     return response.data;
   },
+
+  // Get unapproved users
+  getUnapprovedUsers: async (params?: { skip?: number; limit?: number }): Promise<User[]> => {
+    const response: AxiosResponse<User[]> = await apiClient.get('/admin/unapproved-users', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Approve a user
+  approveUser: async (userId: number): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/approve`);
+    return response.data;
+  },
 };
 
 // Financial Management API Functions
