@@ -676,7 +676,7 @@ export default function LMCManagementPage() {
 
                       {/* Wallet Balance */}
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        {lmc.wallet ? `₵${lmc.wallet.balance.toFixed(2)}` : 'N/A'}
+                        {lmc.wallet ? `₵${Number(lmc.wallet.balance).toFixed(2)}` : 'N/A'}
                       </td>
 
                       {/* Actions */}
