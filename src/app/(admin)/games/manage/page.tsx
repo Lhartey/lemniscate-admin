@@ -116,10 +116,6 @@ const ManageGames: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'scheduled':
@@ -483,12 +479,17 @@ const ManageGames: React.FC = () => {
                     <td className="px-6 py-4">
                       <div className="text-sm space-y-1">
                         <div className="flex justify-between">
-                          <span className="text-gray-500 dark:text-gray-400">Started:</span>
-                          <span className="text-gray-900 dark:text-white">{formatDate(game.start_time)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500 dark:text-gray-400">Ends:</span>
-                          <span className="text-gray-900 dark:text-white">{formatDate(game.end_time)}</span>
+                          <span className="text-gray-500 dark:text-gray-400">Closing Time:</span>
+                          <span className="text-gray-900 dark:text-white">
+                            {new Date(game.end_time).toLocaleString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              hour12: true
+                            })}
+                          </span>
                         </div>
                         {game.winning_numbers && game.winning_numbers.length > 0 && (
                           <div className="flex justify-between">

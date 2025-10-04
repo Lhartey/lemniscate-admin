@@ -58,9 +58,10 @@ export default function DetailedDrawAccountingPage() {
     try {
       setLoadingGames(true);
       const gamesData = await gameConfigurationAPI.getGamesFromConfiguration(configId);
-      // For detailed draw accounting, show completed games or games in drawing status
-      const eligibleGames = gamesData.filter(game => 
-        game.status === 'completed' || 
+      // For detailed draw accounting, show completed, ended, or drawing games
+      const eligibleGames = gamesData.filter(game =>
+        game.status === 'completed' ||
+        game.status === 'ended' ||
         game.status === 'drawing' ||
         game.winning_numbers !== null
       );

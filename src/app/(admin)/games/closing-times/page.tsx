@@ -70,21 +70,6 @@ const ViewGamesClosingTime: React.FC = () => {
     });
   };
 
-  const getTimeStatus = (endTime: string) => {
-    const now = new Date();
-    const end = new Date(endTime);
-    const diffMs = end.getTime() - now.getTime();
-    const diffHours = diffMs / (1000 * 60 * 60);
-    
-    if (diffMs <= 0) {
-      return { status: 'ended', label: 'Ended', color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300' };
-    } else if (diffHours <= 24) {
-      return { status: 'closing-soon', label: 'Closing Soon', color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300' };
-    } else {
-      return { status: 'active', label: 'Active', color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300' };
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-96">
@@ -246,7 +231,6 @@ Serial No.
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredGames.map((game) => {
                   if (!game.end_time) return null; // Skip games without end_time
-                  const timeStatus = getTimeStatus(game.end_time);
                   return (
                     <tr key={game.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -282,11 +266,6 @@ Serial No.
                             </div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${timeStatus.color}`}>
-                          {timeStatus.label}
-                        </span>
                       </td>
                       {/* <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">

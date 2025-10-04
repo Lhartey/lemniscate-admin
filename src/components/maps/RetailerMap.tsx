@@ -97,11 +97,10 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
     }
   }, []);
 
-  // Default center (Accra, Ghana coordinates)
-  const DEFAULT_CENTER: [number, number] = [5.6037, -0.1870];
-
   // Calculate center based on retailers if available, otherwise use user location or Accra
   const center: [number, number] = React.useMemo(() => {
+    // Default center (Accra, Ghana coordinates)
+    const DEFAULT_CENTER: [number, number] = [5.6037, -0.1870];
     const validRetailers = retailers.filter(retailer =>
       retailer.retailer_profile?.latitude && retailer.retailer_profile?.longitude
     );

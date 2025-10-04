@@ -85,7 +85,7 @@ export interface Game {
   end_time: string;
   image_url: string;
   winning_numbers: number[];
-  status: "scheduled" | "active" | "drawing" | "completed" | "cancelled";
+  status: "scheduled" | "active" | "drawing" | "completed" | "cancelled" | "ended";
   template: GameTemplate;
 }
 
