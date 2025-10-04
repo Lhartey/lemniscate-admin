@@ -797,7 +797,7 @@ export default function UserDetailPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                          {retailer.wallet ? `₵${retailer.wallet.balance.toFixed(2)}` : 'N/A'}
+                          {retailer.wallet ? `₵${Number(retailer.wallet.balance).toFixed(2)}` : 'N/A'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <Link
