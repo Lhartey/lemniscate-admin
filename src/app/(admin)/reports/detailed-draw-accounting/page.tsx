@@ -866,11 +866,6 @@ export default function DetailedDrawAccountingPage() {
                       <div className="text-sm text-gray-900 dark:text-white">
                         Staked: {ticket.staked_no}
                       </div>
-                      {ticket.winning_no && (
-                        <div className="text-xs text-green-600 dark:text-green-400">
-                          Winning: {ticket.winning_no}
-                        </div>
-                      )}
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
@@ -897,8 +892,8 @@ export default function DetailedDrawAccountingPage() {
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Staked: GHS {ticket.amount_staked_cumulative.toLocaleString()}
                       </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Winnings: GHS {ticket.winning_amount_cumulative.toLocaleString()}
+                      <div className={`text-xs ${ticket.win_lose?.toLowerCase() === 'lose' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                        Amount won: GHS {ticket.winning_amount_cumulative.toLocaleString()}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Win Bets: {ticket.win_bets_cumulative}
