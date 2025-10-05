@@ -58,14 +58,8 @@ export default function DetailedDrawAccountingPage() {
     try {
       setLoadingGames(true);
       const gamesData = await gameConfigurationAPI.getGamesFromConfiguration(configId);
-      // For detailed draw accounting, show completed, ended, or drawing games
-      const eligibleGames = gamesData.filter(game =>
-        game.status === 'completed' ||
-        game.status === 'ended' ||
-        game.status === 'drawing' ||
-        game.winning_numbers !== null
-      );
-      setGames(eligibleGames);
+      // For detailed draw accounting, show all games
+      setGames(gamesData);
       
       // Reset selected game when configuration changes
       setSelectedGameId(null);
@@ -522,7 +516,7 @@ export default function DetailedDrawAccountingPage() {
                 </option>
                 {games.map((game) => (
                   <option key={game.id} value={game.id}>
-                    Closes: {new Date(game.end_time).toLocaleString()} - {game.draw_id} ({game.status})
+                    {game.name} - {game.draw_id} | Start: {new Date(game.start_time).toLocaleString()} | End: {new Date(game.end_time).toLocaleString()} ({game.status})
                   </option>
                 ))}
               </select>
@@ -588,14 +582,27 @@ export default function DetailedDrawAccountingPage() {
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Filter Type</div>
           <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
-            {filterType === 'game' 
-              ? (selectedGameId 
+            {filterType === 'game'
+              ? (selectedGameId
                   ? games.find(g => g.id === selectedGameId)?.name || `Game ${selectedGameId}`
                   : 'No Game Selected'
                 )
               : (selectedClosingDate || 'No Date Selected')
             }
           </div>
+          {filterType === 'game' && selectedGameId && (() => {
+            const selectedGame = games.find(g => g.id === selectedGameId);
+            return selectedGame ? (
+              <div className="mt-2 space-y-1">
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  Start: {new Date(selectedGame.start_time).toLocaleString()}
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  End: {new Date(selectedGame.end_time).toLocaleString()}
+                </div>
+              </div>
+            ) : null;
+          })()}
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
