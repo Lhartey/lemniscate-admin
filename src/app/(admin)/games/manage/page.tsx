@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { gameAPI, Game, handleAPIError, ListGamesParams } from '../../../../lib/api';
+import { gameAPI, gameConfigurationAPI, Game, GameConfiguration, handleAPIError, ListGamesParams } from '../../../../lib/api';
 import { PencilIcon, PlusIcon, EyeIcon, TrashBinIcon } from '../../../../icons';
 import { Modal } from '../../../../components/ui/modal';
 import { useModal } from '../../../../hooks/useModal';
@@ -11,6 +11,7 @@ import StartGameModal from '../../../../components/games/StartGameModal';
 const ManageGames: React.FC = () => {
   const router = useRouter();
   const [games, setGames] = useState<Game[]>([]);
+  const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -18,7 +19,10 @@ const ManageGames: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [startGameModalOpen, setStartGameModalOpen] = useState(false);
+  const [launchGameModalOpen, setLaunchGameModalOpen] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | undefined>(undefined);
+  const [selectedConfigurationId, setSelectedConfigurationId] = useState<number | null>(null);
+  const [launchingGame, setLaunchingGame] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [gameToDelete, setGameToDelete] = useState<Game | null>(null);
   const deleteModal = useModal();
@@ -27,13 +31,18 @@ const ManageGames: React.FC = () => {
     try {
       setLoading(true);
       const params: ListGamesParams = {};
-      
+
       if (filterActive !== null) {
         params.is_active = filterActive;
       }
-      
-      const gamesData = await gameAPI.listGames(params);
+
+      // Fetch both games and configurations in parallel
+      const [gamesData, configurationsData] = await Promise.all([
+        gameAPI.listGames(params),
+        gameConfigurationAPI.listConfigurations()
+      ]);
       setGames(gamesData);
+      setConfigurations(configurationsData);
       setError('');
     } catch (err) {
       setError(handleAPIError(err));
@@ -41,6 +50,14 @@ const ManageGames: React.FC = () => {
       setLoading(false);
     }
   }, [filterActive]);
+
+  // Check if a configuration has an active or scheduled game
+  const hasActiveGame = (configId: number): boolean => {
+    return games.some(game =>
+      game.launched_from_config_id === configId &&
+      (game.status === 'active' || game.status === 'scheduled')
+    );
+  };
 
   useEffect(() => {
     fetchGames();
@@ -66,6 +83,32 @@ const ManageGames: React.FC = () => {
   const handleStartGame = (templateId?: number) => {
     setSelectedTemplateId(templateId);
     setStartGameModalOpen(true);
+  };
+
+  const handleLaunchGameFromConfig = () => {
+    setLaunchGameModalOpen(true);
+  };
+
+  const handleLaunchSubmit = async (endTime: string, drawId: string) => {
+    if (!selectedConfigurationId) return;
+
+    try {
+      setLaunchingGame(true);
+      await gameConfigurationAPI.launchGameFromConfiguration(selectedConfigurationId, {
+        end_time: endTime,
+        draw_id: drawId
+      });
+
+      // Refresh games list and close modal
+      await fetchGames();
+      setLaunchGameModalOpen(false);
+      setSelectedConfigurationId(null);
+      setError('');
+    } catch (err) {
+      setError(handleAPIError(err));
+    } finally {
+      setLaunchingGame(false);
+    }
   };
 
   const handleGameStarted = () => {
@@ -166,19 +209,12 @@ const ManageGames: React.FC = () => {
         </div>
         <div className="mt-4 sm:mt-0 flex gap-3">
           <button
-            onClick={() => handleStartGame()}
+            onClick={() => handleLaunchGameFromConfig()}
             className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium"
           >
             <PlusIcon className="h-4 w-4" />
             Start Game
           </button>
-          {/* <Link
-            href="/games/create"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium"
-          >
-            <PencilIcon className="h-4 w-4" />
-            Create Game
-          </Link> */}
         </div>
       </div>
 
@@ -581,6 +617,29 @@ const ManageGames: React.FC = () => {
         selectedTemplateId={selectedTemplateId}
       />
 
+      {/* Launch Game from Configuration Modal */}
+      <Modal
+        isOpen={launchGameModalOpen}
+        onClose={() => {
+          setLaunchGameModalOpen(false);
+          setSelectedConfigurationId(null);
+        }}
+        className="max-w-2xl"
+      >
+        <LaunchGameFromConfigModal
+          configurations={configurations}
+          games={games}
+          onSubmit={handleLaunchSubmit}
+          onCancel={() => {
+            setLaunchGameModalOpen(false);
+            setSelectedConfigurationId(null);
+          }}
+          isSubmitting={launchingGame}
+          selectedConfigurationId={selectedConfigurationId}
+          setSelectedConfigurationId={setSelectedConfigurationId}
+        />
+      </Modal>
+
       {/* Delete Confirmation Modal */}
       <Modal
         isOpen={deleteModal.isOpen}
@@ -626,6 +685,224 @@ const ManageGames: React.FC = () => {
           </div>
         </div>
       </Modal>
+    </div>
+  );
+};
+
+// Launch Game from Configuration Modal Component
+interface LaunchGameFromConfigModalProps {
+  configurations: GameConfiguration[];
+  games: Game[];
+  onSubmit: (endTime: string, drawId: string) => void;
+  onCancel: () => void;
+  isSubmitting: boolean;
+  selectedConfigurationId: number | null;
+  setSelectedConfigurationId: (id: number | null) => void;
+}
+
+const LaunchGameFromConfigModal: React.FC<LaunchGameFromConfigModalProps> = ({
+  configurations,
+  games,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+  selectedConfigurationId,
+  setSelectedConfigurationId
+}) => {
+  const [endTime, setEndTime] = useState('');
+  const [drawId, setDrawId] = useState('');
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+  // Check if a configuration has an active or scheduled game
+  const hasActiveGame = (configId: number): boolean => {
+    return games.some(game =>
+      game.launched_from_config_id === configId &&
+      (game.status === 'active' || game.status === 'scheduled')
+    );
+  };
+
+  // Filter configurations to show only those without active games
+  const availableConfigurations = configurations.filter(config => !hasActiveGame(config.id));
+
+  // Auto-generate draw ID and set default end time when configuration is selected
+  useEffect(() => {
+    if (selectedConfigurationId) {
+      const selectedConfig = configurations.find(c => c.id === selectedConfigurationId);
+      if (selectedConfig) {
+        const now = new Date();
+        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+        const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
+        setDrawId(`${selectedConfig.name.replace(/\s+/g, '').toUpperCase()}_${dateStr}_${timeStr}`);
+
+        // Set default end time to 1 hour from now
+        const defaultEndTime = new Date(now.getTime() + 60 * 60 * 1000);
+        setEndTime(defaultEndTime.toISOString().slice(0, 16));
+      }
+    }
+  }, [selectedConfigurationId, configurations]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const newErrors: { [key: string]: string } = {};
+
+    if (!selectedConfigurationId) {
+      newErrors.configuration = 'Please select a configuration';
+    }
+
+    if (!endTime) {
+      newErrors.endTime = 'End time is required';
+    } else {
+      const endDateTime = new Date(endTime);
+      if (endDateTime <= new Date()) {
+        newErrors.endTime = 'End time must be in the future';
+      }
+    }
+
+    if (!drawId.trim()) {
+      newErrors.drawId = 'Draw ID is required';
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length === 0) {
+      onSubmit(endTime, drawId.trim());
+    }
+  };
+
+  const selectedConfiguration = selectedConfigurationId
+    ? configurations.find(c => c.id === selectedConfigurationId)
+    : null;
+
+  return (
+    <div className="p-6">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+        Launch Game from Configuration
+      </h3>
+
+      {availableConfigurations.length === 0 ? (
+        <div className="text-center py-8">
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            No available configurations to launch. All configurations have active games.
+          </p>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+          >
+            Close
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Select Configuration
+            </label>
+            <select
+              value={selectedConfigurationId || ''}
+              onChange={(e) => setSelectedConfigurationId(e.target.value ? Number(e.target.value) : null)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+            >
+              <option value="">-- Select a configuration --</option>
+              {availableConfigurations.map(config => (
+                <option key={config.id} value={config.id}>
+                  {config.name} - {config.template.name}
+                </option>
+              ))}
+            </select>
+            {errors.configuration && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.configuration}</p>
+            )}
+          </div>
+
+          {selectedConfiguration && (
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg space-y-2">
+              <h4 className="font-medium text-gray-900 dark:text-white mb-2">Configuration Details</h4>
+              <div className="text-sm space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Name:</span>
+                  <span className="text-gray-900 dark:text-white">{selectedConfiguration.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Template:</span>
+                  <span className="text-gray-900 dark:text-white">{selectedConfiguration.template.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Game Type:</span>
+                  <span className="text-gray-900 dark:text-white capitalize">{selectedConfiguration.template.game_type}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Ticket Price:</span>
+                  <span className="text-gray-900 dark:text-white">₵{selectedConfiguration.template.ticket_price}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600 dark:text-gray-400">Numbers:</span>
+                  <span className="text-gray-900 dark:text-white">
+                    {selectedConfiguration.template.winning_numbers_count} from 1-{selectedConfiguration.template.number_range}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              End Time
+            </label>
+            <input
+              type="datetime-local"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+            />
+            {errors.endTime && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.endTime}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Draw ID
+            </label>
+            <input
+              type="text"
+              value={drawId}
+              onChange={(e) => setDrawId(e.target.value)}
+              placeholder="Enter unique draw identifier"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+            />
+            {errors.drawId && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.drawId}</p>
+            )}
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-lg transition-colors duration-200 flex items-center justify-center"
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Launching...
+                </>
+              ) : (
+                'Launch Game'
+              )}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 };
