@@ -189,8 +189,10 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
-  // Calculate summary stats
-  const totalTickets = report?.total || 0;
+  // Calculate summary stats - count unique ticket IDs
+  const totalTickets = report?.items
+    ? new Set(report.items.map((item: DetailedDrawAccountingItem) => item.ticket_public_id)).size
+    : 0;
   const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.amount_staked), 0) || 0;
   const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
   const totalClaimedAmount = report?.items
