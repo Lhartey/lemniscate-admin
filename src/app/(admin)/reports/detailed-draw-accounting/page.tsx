@@ -191,11 +191,11 @@ export default function DetailedDrawAccountingPage() {
 
   // Calculate summary stats
   const totalTickets = report?.total || 0;
-  const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.amount_staked, 0) || 0;
-  const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
+  const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.amount_staked), 0) || 0;
+  const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
   const totalClaimedAmount = report?.items
     .filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed')
-    .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + item.winning_amount, 0) || 0;
+    .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
   
   // Get cumulative values from the last item if available
   const lastItem = report?.items && report.items.length > 0 ? report.items[report.items.length - 1] : null;
@@ -220,9 +220,9 @@ export default function DetailedDrawAccountingPage() {
       };
     }
     acc[retailerId].tickets.push(item);
-    acc[retailerId].total_bets += item.no_of_bets;
-    acc[retailerId].total_amount_staked += item.amount_staked;
-    acc[retailerId].total_winning_amount += item.winning_amount;
+    acc[retailerId].total_bets += Number(item.no_of_bets);
+    acc[retailerId].total_amount_staked += Number(item.amount_staked);
+    acc[retailerId].total_winning_amount += Number(item.winning_amount);
     
     if (item.win_lose === 'Pending') {
       acc[retailerId].pending_count++;
