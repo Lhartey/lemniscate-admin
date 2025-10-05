@@ -189,10 +189,8 @@ export default function DetailedDrawAccountingPage() {
     }
   };
 
-  // Calculate summary stats - count unique ticket IDs
-  const totalTickets = report?.items
-    ? new Set(report.items.map((item: DetailedDrawAccountingItem) => item.ticket_public_id)).size
-    : 0;
+  // Calculate summary stats
+  const totalTickets = report?.total || 0;
   const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.amount_staked), 0) || 0;
   const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
   const totalClaimedAmount = report?.items
@@ -720,7 +718,7 @@ export default function DetailedDrawAccountingPage() {
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between">
                     <span className="text-gray-500 dark:text-gray-400">Total Tickets:</span>
-                    <span className="text-gray-900 dark:text-white">{retailer.tickets.length}</span>
+                    <span className="text-gray-900 dark:text-white">{new Set(retailer.tickets.map(t => t.ticket_public_id)).size}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500 dark:text-gray-400">Total Bets:</span>
