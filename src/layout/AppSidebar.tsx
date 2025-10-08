@@ -419,34 +419,17 @@ const AppSidebar: React.FC = () => {
         }`}
       >
         <Link href="/">
-          {isExpanded || isHovered || isMobileOpen ? (
-            <>
-              <Image
-                className="dark:hidden"
-                src="/images/logo/infinity-logo.svg"
-                alt="Infinity Lottery"
-                width={180}
-                height={32}
-              />
-              <Image
-                className="hidden dark:block"
-                src="/images/logo/infinity-logo-dark.svg"
-                alt="Infinity Lottery"
-                width={180}
-                height={32}
-              />
-            </>
-          ) : (
+          <div className="bg-white rounded-lg p-3 shadow-md flex flex-col items-center gap-3">
             <Image
-              src="/images/logo/infinity-icon.svg"
-              alt="Infinity Lottery"
-              width={32}
-              height={32}
+              src="/images/logo/nla-logo.png"
+              alt="NLA"
+              width={isExpanded || isHovered || isMobileOpen ? 100 : 60}
+              height={isExpanded || isHovered || isMobileOpen ? 100 : 60}
             />
-          )}
+          </div>
         </Link>
       </div>
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+      <div className="flex flex-col flex-1 overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
             <div>
@@ -487,6 +470,35 @@ const AppSidebar: React.FC = () => {
           </div>
         </nav>
         {/* {isExpanded || isHovered || isMobileOpen ? <SidebarWidget /> : null} */}
+      </div>
+      <div className={`pb-8 px-5 mt-auto flex ${!isExpanded && !isHovered ? "lg:justify-center" : "justify-start"}`}>
+        <Link href="/">
+          {isExpanded || isHovered || isMobileOpen ? (
+            <>
+              <Image
+                className="dark:hidden"
+                src="/images/logo/infinity-logo.svg"
+                alt="Infinity Lottery"
+                width={120}
+                height={28}
+              />
+              <Image
+                className="hidden dark:block"
+                src="/images/logo/infinity-logo-dark.svg"
+                alt="Infinity Lottery"
+                width={120}
+                height={28}
+              />
+            </>
+          ) : (
+            <Image
+              src="/images/logo/infinity-icon.svg"
+              alt="Infinity Lottery"
+              width={32}
+              height={32}
+            />
+          )}
+        </Link>
       </div>
     </aside>
   );
