@@ -419,12 +419,12 @@ const AppSidebar: React.FC = () => {
         }`}
       >
         <Link href="/">
-          <div className="bg-white rounded-lg p-3 shadow-md flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-3">
             <Image
               src="/images/logo/nla-logo.png"
               alt="NLA"
-              width={isExpanded || isHovered || isMobileOpen ? 100 : 60}
-              height={isExpanded || isHovered || isMobileOpen ? 100 : 60}
+              width={isExpanded || isHovered || isMobileOpen ? 130 : 60}
+              height={isExpanded || isHovered || isMobileOpen ? 130 : 60}
             />
           </div>
         </Link>
