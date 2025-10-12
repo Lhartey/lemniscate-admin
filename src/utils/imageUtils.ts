@@ -2,7 +2,7 @@
  * Utility functions for handling images
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://infinity.nla-fidelity.org';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://infinity.nla-fidelity.org/api';
 
 /**
  * Get the full URL for an image from the API
