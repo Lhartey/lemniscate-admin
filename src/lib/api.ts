@@ -1703,6 +1703,30 @@ export interface UpdateSystemSettingsPayload {
   retailer_activity_days_threshold?: number;
 }
 
+// Access Control API Types
+export interface Permission {
+  id: number;
+  name: string;
+  description: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  description: string;
+  permissions: string[] | Permission[];
+}
+
+export interface CreateRolePayload {
+  name: string;
+  description: string;
+  permissions: string[];
+}
+
+export interface UpdateRolePermissionsPayload {
+  permission_names: string[];
+}
+
 // System Settings API Functions
 export const systemSettingsAPI = {
   // Get current system settings
@@ -1714,6 +1738,38 @@ export const systemSettingsAPI = {
   // Update system settings
   updateSystemSettings: async (payload: UpdateSystemSettingsPayload): Promise<SystemSettings> => {
     const response: AxiosResponse<SystemSettings> = await apiClient.put('/super-admin/system-settings', payload);
+    return response.data;
+  },
+};
+
+// Access Control API Functions
+export const accessControlAPI = {
+  // List all roles
+  listRoles: async (): Promise<Role[]> => {
+    const response: AxiosResponse<Role[]> = await apiClient.get('/super-admin/access-control/roles');
+    return response.data;
+  },
+
+  // Create a new role
+  createRole: async (payload: CreateRolePayload): Promise<Role> => {
+    const response: AxiosResponse<Role> = await apiClient.post('/super-admin/access-control/roles', payload);
+    return response.data;
+  },
+
+  // Delete a role
+  deleteRole: async (roleId: number): Promise<void> => {
+    await apiClient.delete(`/super-admin/access-control/roles/${roleId}`);
+  },
+
+  // List all available permissions
+  listPermissions: async (): Promise<Permission[]> => {
+    const response: AxiosResponse<Permission[]> = await apiClient.get('/super-admin/access-control/permissions');
+    return response.data;
+  },
+
+  // Update permissions for a role
+  updateRolePermissions: async (roleId: number, payload: UpdateRolePermissionsPayload): Promise<Role> => {
+    const response: AxiosResponse<Role> = await apiClient.put(`/super-admin/access-control/roles/${roleId}/permissions`, payload);
     return response.data;
   },
 };

@@ -204,11 +204,11 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Active Games</p>
-              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[4rem] rounded"></div>
                 ) : (
-                  <span className="block truncate" title={stats.activeGames}>
+                  <span className="block break-words" title={stats.activeGames}>
                     {stats.activeGames}
                   </span>
                 )}
@@ -229,11 +229,11 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Total Users</p>
-              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[5rem] rounded"></div>
                 ) : (
-                  <span className="block truncate" title={stats.totalUsers}>
+                  <span className="block break-words" title={stats.totalUsers}>
                     {stats.totalUsers}
                   </span>
                 )}
@@ -254,11 +254,11 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Pending Draws</p>
-              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white break-words">
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[4rem] rounded"></div>
                 ) : (
-                  <span className="block truncate" title={stats.pendingDraws}>
+                  <span className="block break-words" title={stats.pendingDraws}>
                     {stats.pendingDraws}
                   </span>
                 )}
@@ -279,11 +279,11 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Revenue This Month</p>
-              <div className="text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white break-words">
+              <div className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[6rem] rounded"></div>
                 ) : (
-                  <span className="block truncate" title={formatCurrency(stats.revenueThisMonth)}>
+                  <span className="block break-words leading-tight" title={formatCurrency(stats.revenueThisMonth)}>
                     {formatCurrency(stats.revenueThisMonth)}
                   </span>
                 )}
@@ -302,11 +302,11 @@ export default function Dashboard() {
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Total Winnings</p>
-              <div className="text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white break-words">
+              <div className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[6rem] rounded"></div>
                 ) : (
-                  <span className="block truncate" title={formatCurrency(stats.totalWinnings)}>
+                  <span className="block break-words leading-tight" title={formatCurrency(stats.totalWinnings)}>
                     {formatCurrency(stats.totalWinnings)}
                   </span>
                 )}
