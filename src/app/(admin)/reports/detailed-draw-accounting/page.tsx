@@ -2,14 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { 
-  reportsAPI, 
-  DetailedDrawAccountingReport, 
-  DetailedDrawAccountingItem, 
-  handleAPIError, 
-  Game, 
+import {
+  reportsAPI,
+  DetailedDrawAccountingReport,
+  DetailedDrawAccountingItem,
+  handleAPIError,
   GameConfiguration,
-  gameConfigurationAPI 
+  gameConfigurationAPI
 } from '@/lib/api';
 import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
 import { ExportButtons } from '@/components/common/ExportButtons';
@@ -28,15 +27,11 @@ interface RetailerSummary {
 export default function DetailedDrawAccountingPage() {
   const [report, setReport] = useState<DetailedDrawAccountingReport | null>(null);
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
-  const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
-  const [loadingGames, setLoadingGames] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedConfiguration, setSelectedConfiguration] = useState<GameConfiguration | null>(null);
-  const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
-  const [selectedClosingDate, setSelectedClosingDate] = useState<string>('');
-  const [filterType, setFilterType] = useState<'game' | 'date'>('game');
+  const [selectedDate, setSelectedDate] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
   const [isExporting, setIsExporting] = useState(false);
@@ -54,51 +49,27 @@ export default function DetailedDrawAccountingPage() {
     }
   }, []);
 
-  const fetchGamesFromConfiguration = useCallback(async (configId: number) => {
-    try {
-      setLoadingGames(true);
-      const gamesData = await gameConfigurationAPI.getGamesFromConfiguration(configId);
-      // For detailed draw accounting, show all games
-      setGames(gamesData);
-      
-      // Reset selected game when configuration changes
-      setSelectedGameId(null);
-    } catch (error) {
-      console.error('Error fetching games from configuration:', error);
-      setErrorMessage(handleAPIError(error));
-      setGames([]);
-    } finally {
-      setLoadingGames(false);
-    }
-  }, []);
 
   const handleConfigurationChange = useCallback(async (configId: number) => {
     const config = configurations.find(c => c.id === configId);
     setSelectedConfiguration(config || null);
-    setSelectedGameId(null);
-    setGames([]);
     setReport(null);
-    
-    if (configId) {
-      await fetchGamesFromConfiguration(configId);
-    }
-  }, [configurations, fetchGamesFromConfiguration]);
+  }, [configurations]);
 
 
   const fetchDetailedDrawAccounting = useCallback(async () => {
-    // Validate that either game_id or closing_date is provided
-    if (filterType === 'game' && !selectedGameId) return;
-    if (filterType === 'date' && !selectedClosingDate) return;
-    
+    // Validate that template_id and date are provided
+    if (!selectedConfiguration || !selectedDate) return;
+
     try {
       setLoading(true);
       setErrorMessage('');
-      
+
       const params = {
         skip: (currentPage - 1) * itemsPerPage,
         limit: itemsPerPage,
-        ...(filterType === 'game' ? { game_id: selectedGameId } : {}),
-        ...(filterType === 'date' ? { closing_date: selectedClosingDate } : {}),
+        template_id: selectedConfiguration.id,
+        date: selectedDate,
       };
 
       const data = await reportsAPI.getDetailedDrawAccounting(params);
@@ -109,17 +80,17 @@ export default function DetailedDrawAccountingPage() {
     } finally {
       setLoading(false);
     }
-  }, [filterType, selectedGameId, selectedClosingDate, currentPage, itemsPerPage]);
+  }, [selectedConfiguration, selectedDate, currentPage, itemsPerPage]);
 
   useEffect(() => {
     fetchConfigurations();
   }, [fetchConfigurations]);
 
   useEffect(() => {
-    if ((filterType === 'game' && selectedGameId) || (filterType === 'date' && selectedClosingDate)) {
+    if (selectedConfiguration && selectedDate) {
       fetchDetailedDrawAccounting();
     }
-  }, [selectedGameId, selectedClosingDate, filterType, currentPage, fetchDetailedDrawAccounting]);
+  }, [selectedConfiguration, selectedDate, currentPage, fetchDetailedDrawAccounting]);
 
 
   const getSalesChannelBadge = (channel: string) => {
@@ -243,13 +214,10 @@ export default function DetailedDrawAccountingPage() {
 
     setIsExporting(true);
     try {
-      const selectedGame = games.find(g => g.id === selectedGameId);
-      const reportTitle = filterType === 'game' && selectedGame 
-        ? `Detailed Draw Accounting Report - ${selectedGame.name}`
-        : filterType === 'date' 
-        ? `Detailed Draw Accounting Report - ${selectedClosingDate}`
+      const reportTitle = selectedConfiguration && selectedDate
+        ? `Detailed Draw Accounting Report - ${selectedConfiguration.name} (${selectedDate})`
         : 'Detailed Draw Accounting Report';
-      
+
       const title = reportTitle;
       const subtitle = `Generated on ${new Date().toLocaleString()}`;
 
@@ -323,10 +291,8 @@ export default function DetailedDrawAccountingPage() {
         { header: 'Lose Tickets', key: 'lose_tickets', width: 15 }
       ];
 
-      const filenameSuffix = filterType === 'game' && selectedGame 
-        ? selectedGame.name.replace(/[^a-zA-Z0-9]/g, '-')
-        : filterType === 'date' 
-        ? selectedClosingDate
+      const filenameSuffix = selectedConfiguration && selectedDate
+        ? `${selectedConfiguration.name.replace(/[^a-zA-Z0-9]/g, '-')}-${selectedDate}`
         : 'report';
 
       if (type === 'excel') {
@@ -408,7 +374,7 @@ export default function DetailedDrawAccountingPage() {
         <div className="mt-4 sm:mt-0 flex items-center space-x-3">
           <button
             onClick={handleCSVExport}
-            disabled={isExporting || (!selectedGameId && !selectedClosingDate)}
+            disabled={isExporting || !selectedConfiguration || !selectedDate}
             className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
           >
             {isExporting ? (
@@ -432,147 +398,86 @@ export default function DetailedDrawAccountingPage() {
 
       {/* Filter Selection */}
       <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Filter Options</h3>
-        
-        {/* Filter Type Selection */}
-        <div className="mb-4">
-          <div className="flex space-x-4">
-            <label className="inline-flex items-center">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Select Report Criteria</h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Step 1: Configuration Selection */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Game Configuration *
+            </label>
+            <select
+              value={selectedConfiguration?.id || ''}
+              onChange={(e) => handleConfigurationChange(Number(e.target.value))}
+              disabled={loadingConfigurations}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            >
+              <option value="">Select a configuration...</option>
+              {configurations.map((config) => (
+                <option key={config.id} value={config.id}>
+                  {config.name}
+                </option>
+              ))}
+            </select>
+            {loadingConfigurations && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading configurations...</p>
+            )}
+            {configurations.length === 0 && !loadingConfigurations && (
+              <p className="text-xs text-red-500 dark:text-red-400 mt-1">No configurations available</p>
+            )}
+          </div>
+
+          {/* Step 2: Date Selection */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Date *
+            </label>
+            <div className="relative">
               <input
-                type="radio"
-                className="form-radio"
-                name="filterType"
-                value="game"
-                checked={filterType === 'game'}
+                type="date"
+                value={selectedDate}
                 onChange={(e) => {
-                  setFilterType(e.target.value as 'game' | 'date');
+                  setSelectedDate(e.target.value);
                   setCurrentPage(1);
                 }}
-              />
-              <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Filter by Game</span>
-            </label>
-            <label className="inline-flex items-center">
-              <input
-                type="radio"
-                className="form-radio"
-                name="filterType"
-                value="date"
-                checked={filterType === 'date'}
-                onChange={(e) => {
-                  setFilterType(e.target.value as 'game' | 'date');
-                  setCurrentPage(1);
+                onClick={(e) => {
+                  // Force the date picker to open on click
+                  const input = e.currentTarget;
+                  if (input.showPicker) {
+                    input.showPicker();
+                  }
+                }}
+                disabled={!selectedConfiguration}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50 cursor-pointer"
+                style={{
+                  colorScheme: 'light dark',
                 }}
               />
-              <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Filter by Closing Date</span>
-            </label>
+              <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+            </div>
+            {!selectedConfiguration && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select configuration first</p>
+            )}
+            {selectedConfiguration && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Click to select a date to view accounting data</p>
+            )}
           </div>
         </div>
-
-        {/* Game Filter */}
-        {filterType === 'game' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Step 1: Configuration Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Game Configuration
-              </label>
-              <select
-                value={selectedConfiguration?.id || ''}
-                onChange={(e) => handleConfigurationChange(Number(e.target.value))}
-                disabled={loadingConfigurations}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              >
-                <option value="">Select a configuration...</option>
-                {configurations.map((config) => (
-                  <option key={config.id} value={config.id}>
-                    {config.name}
-                  </option>
-                ))}
-              </select>
-              {loadingConfigurations && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading configurations...</p>
-              )}
-              {configurations.length === 0 && !loadingConfigurations && (
-                <p className="text-xs text-red-500 dark:text-red-400 mt-1">No configurations available</p>
-              )}
-            </div>
-
-            {/* Step 2: Game Selection (Closing Time) */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Game (Closing Time)
-              </label>
-              <select
-                value={selectedGameId || ''}
-                onChange={(e) => {
-                  setSelectedGameId(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                disabled={loadingGames || !selectedConfiguration}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white disabled:opacity-50"
-              >
-                <option value="">
-                  {!selectedConfiguration ? "Select configuration first..." : "Select a game..."}
-                </option>
-                {games.map((game) => (
-                  <option key={game.id} value={game.id}>
-                    {game.name} - {game.draw_id} | Start: {new Date(game.start_time).toLocaleString()} | End: {new Date(game.end_time).toLocaleString()} ({game.status})
-                  </option>
-                ))}
-              </select>
-              {loadingGames && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading games...</p>
-              )}
-              {!selectedConfiguration && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select configuration first</p>
-              )}
-              {selectedConfiguration && games.length === 0 && !loadingGames && (
-                <p className="text-xs text-orange-500 dark:text-orange-400 mt-1">No eligible games found</p>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* Load Button */}
         {selectedConfiguration && (
           <div className="mt-6 flex justify-end">
             <button
               onClick={fetchDetailedDrawAccounting}
-              disabled={loading || !selectedGameId}
+              disabled={loading || !selectedDate}
               className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
             >
               {loading ? 'Loading...' : 'Load Report'}
             </button>
-          </div>
-        )}
-
-        {/* Date Filter */}
-        {filterType === 'date' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Closing Date
-              </label>
-              <input
-                type="date"
-                value={selectedClosingDate}
-                onChange={(e) => {
-                  setSelectedClosingDate(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-              />
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select a closing date to view draws</p>
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={fetchDetailedDrawAccounting}
-                disabled={loading || !selectedClosingDate}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
-              >
-                {loading ? 'Loading...' : 'Load Accounting Data'}
-              </button>
-            </div>
           </div>
         )}
       </div>
@@ -580,29 +485,15 @@ export default function DetailedDrawAccountingPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Filter Type</div>
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Configuration & Date</div>
           <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
-            {filterType === 'game'
-              ? (selectedGameId
-                  ? games.find(g => g.id === selectedGameId)?.name || `Game ${selectedGameId}`
-                  : 'No Game Selected'
-                )
-              : (selectedClosingDate || 'No Date Selected')
-            }
+            {selectedConfiguration?.name || 'No Configuration Selected'}
           </div>
-          {filterType === 'game' && selectedGameId && (() => {
-            const selectedGame = games.find(g => g.id === selectedGameId);
-            return selectedGame ? (
-              <div className="mt-2 space-y-1">
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  Start: {new Date(selectedGame.start_time).toLocaleString()}
-                </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  End: {new Date(selectedGame.end_time).toLocaleString()}
-                </div>
-              </div>
-            ) : null;
-          })()}
+          {selectedDate && (
+            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+              {new Date(selectedDate).toLocaleDateString()}
+            </div>
+          )}
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
@@ -927,29 +818,26 @@ export default function DetailedDrawAccountingPage() {
               </tbody>
             </table>
 
-            {(!report?.items || report.items.length === 0) && !loading && ((filterType === 'game' && selectedGameId) || (filterType === 'date' && selectedClosingDate)) && (
+            {(!report?.items || report.items.length === 0) && !loading && selectedConfiguration && selectedDate && (
               <div className="text-center py-12">
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No accounting data</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  No ticket sales records found for the selected {filterType === 'game' ? 'game' : 'closing date'}.
+                  No ticket sales records found for the selected configuration and date.
                 </p>
               </div>
             )}
-            
-            {((filterType === 'game' && !selectedGameId) || (filterType === 'date' && !selectedClosingDate)) && !loading && (
+
+            {(!selectedConfiguration || !selectedDate) && !loading && (
               <div className="text-center py-12">
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">Select filter criteria</h3>
+                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">Select report criteria</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {filterType === 'game' 
-                    ? 'Choose a template and then select a game to view its detailed accounting data.'
-                    : 'Select a closing date to view detailed accounting data for draws on that date.'
-                  }
+                  Choose a configuration and select a date to view detailed accounting data.
                 </p>
               </div>
             )}
