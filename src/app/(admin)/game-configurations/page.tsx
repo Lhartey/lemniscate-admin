@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { gameConfigurationAPI, GameConfiguration, gameAPI, Game, handleAPIError } from '../../../lib/api';
+import { gameConfigurationAPI, GameConfiguration, handleAPIError } from '../../../lib/api';
 import { PlusIcon, EyeIcon, TrashBinIcon } from '../../../icons';
 import { Modal } from '../../../components/ui/modal';
 import { useModal } from '../../../hooks/useModal';
@@ -12,7 +12,6 @@ import { getImageUrl } from '../../../utils/imageUtils';
 const GameConfigurations: React.FC = () => {
   const router = useRouter();
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
-  const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,13 +25,10 @@ const GameConfigurations: React.FC = () => {
   const fetchConfigurations = React.useCallback(async () => {
     try {
       setLoading(true);
-      // Fetch both configurations and games in parallel
-      const [configurationsData, gamesData] = await Promise.all([
-        gameConfigurationAPI.listConfigurations(),
-        gameAPI.listGames({})
-      ]);
+      const configurationsData = await gameConfigurationAPI.listConfigurations();
+      console.log('Fetched configurations:', configurationsData);
+      console.log('Configs with active games:', configurationsData.filter(c => c.has_active_game).map(c => ({ id: c.id, name: c.name, has_active_game: c.has_active_game })));
       setConfigurations(configurationsData);
-      setGames(gamesData);
       setError('');
     } catch (err) {
       setError(handleAPIError(err));
@@ -40,14 +36,6 @@ const GameConfigurations: React.FC = () => {
       setLoading(false);
     }
   }, []);
-
-  // Check if a configuration has an active or scheduled game
-  const hasActiveGame = (configId: number): boolean => {
-    return games.some(game =>
-      game.launched_from_config_id === configId &&
-      (game.status === 'active' || game.status === 'scheduled')
-    );
-  };
 
   useEffect(() => {
     fetchConfigurations();
@@ -190,10 +178,17 @@ const GameConfigurations: React.FC = () => {
               {/* Configuration Details */}
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                      {config.name}
-                    </h3>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        {config.name}
+                      </h3>
+                      {config.has_active_game && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                          Active Game
+                        </span>
+                      )}
+                    </div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">
                       Template: {config.template.name}
                     </p>
@@ -231,17 +226,23 @@ const GameConfigurations: React.FC = () => {
                 {/* Actions */}
                 <div className="flex gap-2">
                   <button
-                    onClick={() => handleLaunchGame(config)}
-                    disabled={launchingId === config.id || deletingId === config.id || hasActiveGame(config.id)}
-                    title={hasActiveGame(config.id) ? "This configuration already has an active game" : ""}
-                    className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors duration-200 flex items-center justify-center"
+                    onClick={() => !config.has_active_game && handleLaunchGame(config)}
+                    disabled={launchingId === config.id || deletingId === config.id || config.has_active_game}
+                    title={config.has_active_game ? "This configuration already has an active game - cannot launch another" : "Launch a new game instance"}
+                    className={`flex-1 px-4 py-2 font-medium rounded-lg transition-colors duration-200 flex items-center justify-center ${
+                      config.has_active_game
+                        ? 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400 cursor-not-allowed opacity-60'
+                        : 'bg-green-600 hover:bg-green-700 text-white cursor-pointer'
+                    } ${(launchingId === config.id || deletingId === config.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
                     {launchingId === config.id ? (
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    ) : hasActiveGame(config.id) ? (
+                    ) : config.has_active_game ? (
                       <>
-                        <EyeIcon className="w-4 h-4 mr-2" />
-                        Game Active
+                        <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z" clipRule="evenodd" />
+                        </svg>
+                        Game Active - Cannot Launch
                       </>
                     ) : (
                       <>

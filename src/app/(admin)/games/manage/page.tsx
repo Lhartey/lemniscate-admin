@@ -41,6 +41,9 @@ const ManageGames: React.FC = () => {
         gameAPI.listGames(params),
         gameConfigurationAPI.listConfigurations()
       ]);
+      console.log('Fetched configurations in manage games:', configurationsData);
+      console.log('Available configs (no active game):', configurationsData.filter(c => !c.has_active_game).map(c => c.name));
+      console.log('Blocked configs (has active game):', configurationsData.filter(c => c.has_active_game).map(c => c.name));
       setGames(gamesData);
       setConfigurations(configurationsData);
       setError('');
@@ -51,13 +54,6 @@ const ManageGames: React.FC = () => {
     }
   }, [filterActive]);
 
-  // Check if a configuration has an active or scheduled game
-  const hasActiveGame = (configId: number): boolean => {
-    return games.some(game =>
-      game.launched_from_config_id === configId &&
-      (game.status === 'active' || game.status === 'scheduled')
-    );
-  };
 
   useEffect(() => {
     fetchGames();
@@ -713,16 +709,9 @@ const LaunchGameFromConfigModal: React.FC<LaunchGameFromConfigModalProps> = ({
   const [drawId, setDrawId] = useState('');
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-  // Check if a configuration has an active or scheduled game
-  const hasActiveGame = (configId: number): boolean => {
-    return games.some(game =>
-      game.launched_from_config_id === configId &&
-      (game.status === 'active' || game.status === 'scheduled')
-    );
-  };
 
   // Filter configurations to show only those without active games
-  const availableConfigurations = configurations.filter(config => !hasActiveGame(config.id));
+  const availableConfigurations = configurations.filter(config => !config.has_active_game);
 
   // Auto-generate draw ID and set default end time when configuration is selected
   useEffect(() => {
@@ -807,10 +796,15 @@ const LaunchGameFromConfigModal: React.FC<LaunchGameFromConfigModalProps> = ({
               <option value="">-- Select a configuration --</option>
               {availableConfigurations.map(config => (
                 <option key={config.id} value={config.id}>
-                  {config.name} - {config.template.name}
+                  {config.name} - {config.template.name} {config.has_active_game ? '(Game Active)' : ''}
                 </option>
               ))}
             </select>
+            {/* {availableConfigurations.length < configurations.length && (
+              <p className="mt-2 text-xs text-orange-600 dark:text-orange-400">
+                {configurations.length - availableConfigurations.length} configuration(s) hidden because they have active games
+              </p>
+            )} */}
             {errors.configuration && (
               <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.configuration}</p>
             )}

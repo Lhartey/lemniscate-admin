@@ -183,6 +183,8 @@ export interface GameConfiguration {
   name: string;
   template_id: number;
   image_url: string;
+  is_active: boolean;
+  has_active_game: boolean;
   template: GameTemplate;
   created_at: string;
   updated_at: string;
