@@ -1737,6 +1737,11 @@ export interface UpdateRolePermissionsPayload {
   permission_names: string[];
 }
 
+export interface CreatePermissionPayload {
+  name: string;
+  description: string;
+}
+
 // System Settings API Functions
 export const systemSettingsAPI = {
   // Get current system settings
@@ -1774,6 +1779,12 @@ export const accessControlAPI = {
   // List all available permissions
   listPermissions: async (): Promise<Permission[]> => {
     const response: AxiosResponse<Permission[]> = await apiClient.get('/super-admin/access-control/permissions');
+    return response.data;
+  },
+
+  // Create a new custom permission
+  createPermission: async (payload: CreatePermissionPayload): Promise<Permission> => {
+    const response: AxiosResponse<Permission> = await apiClient.post('/super-admin/access-control/permissions', payload);
     return response.data;
   },
 

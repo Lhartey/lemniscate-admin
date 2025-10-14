@@ -119,6 +119,7 @@ const superAdminNavItems: NavItem[] = [
     ),
     subItems: [
       { name: "Manage Roles", path: "/access-control/roles", pro: false },
+      { name: "Manage Permissions", path: "/access-control/permissions", pro: false },
     ],
   },
   {

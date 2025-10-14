@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { userAPI, handleAPIError, CreateAdminPayload, CreateSuperAdminPayload, CreateSupportPayload } from '@/lib/api';
+import React, { useState, useEffect } from 'react';
+import { userAPI, handleAPIError, CreateAdminPayload, accessControlAPI, Role } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import Form from '@/components/form/Form';
 import Input from '@/components/form/input/InputField';
@@ -9,20 +9,12 @@ import Label from '@/components/form/Label';
 import Select from '@/components/form/Select';
 import { ChevronDownIcon, EyeIcon, EyeCloseIcon } from '@/icons';
 
-type UserType = 'admin' | 'super_admin' | 'support';
-
 interface CreateUserForm {
   email: string;
   phone_number: string;
   password: string;
-  user_type: UserType;
+  role_name: string;
 }
-
-const USER_TYPE_OPTIONS = [
-  { value: 'admin', label: 'Admin User' },
-  { value: 'super_admin', label: 'Super Admin User' },
-  { value: 'support', label: 'Support User' },
-];
 
 export default function CreateAdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -30,13 +22,36 @@ export default function CreateAdminUsersPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [loadingRoles, setLoadingRoles] = useState(true);
+
   const [form, setForm] = useState<CreateUserForm>({
     email: '',
     phone_number: '',
     password: '',
-    user_type: 'admin',
+    role_name: '',
   });
+
+  // Fetch roles on mount
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const fetchedRoles = await accessControlAPI.listRoles();
+        setRoles(fetchedRoles);
+        // Set default role to first role if available
+        if (fetchedRoles.length > 0 && !form.role_name) {
+          setForm(prev => ({ ...prev, role_name: fetchedRoles[0].name }));
+        }
+      } catch (error) {
+        console.error('Error fetching roles:', error);
+        setErrorMessage('Failed to load user roles');
+      } finally {
+        setLoadingRoles(false);
+      }
+    };
+
+    fetchRoles();
+  }, []);
 
   // Only super admins can access this page
   if (currentUser?.role !== 'super_admin') {
@@ -57,12 +72,18 @@ export default function CreateAdminUsersPage() {
     }));
   };
 
-  const handleUserTypeChange = (value: string) => {
+  const handleRoleChange = (value: string) => {
     setForm(prev => ({
       ...prev,
-      user_type: value as UserType
+      role_name: value
     }));
   };
+
+  // Convert roles to select options
+  const roleOptions = roles.map(role => ({
+    value: role.name,
+    label: role.name
+  }));
 
   const validateForm = (): string | null => {
     if (!form.email.trim()) return 'Email is required';
@@ -103,33 +124,19 @@ export default function CreateAdminUsersPage() {
 
       const newUser = await userAPI.createSystemUser(
         payload as CreateAdminPayload,
-        form.user_type
+        form.role_name
       );
-      
-      // switch (form.user_type) {
-      //   case 'admin':
-      //     newUser = await userAPI.createAdmin(payload as CreateAdminPayload);
-      //     break;
-      //   case 'super_admin':
-      //     newUser = await userAPI.createSuperAdmin(payload as CreateSuperAdminPayload);
-      //     break;
-      //   case 'support':
-      //     newUser = await userAPI.createSupport(payload as CreateSupportPayload);
-      //     break;
-      //   default:
-      //     throw new Error('Invalid user type');
-      // }
 
       setSuccessMessage(
-        `${USER_TYPE_OPTIONS.find(opt => opt.value === form.user_type)?.label} created successfully! User ID: ${newUser.id || ""}`
+        `User with role '${form.role_name}' created successfully! User ID: ${newUser.id || ""}`
       );
-      
+
       // Reset form
       setForm({
         email: '',
         phone_number: '',
         password: '',
-        user_type: 'admin',
+        role_name: roles[0]?.name || '',
       });
       
     } catch (error) {
@@ -140,17 +147,9 @@ export default function CreateAdminUsersPage() {
     }
   };
 
-  const getUserTypeDescription = (userType: UserType): string => {
-    switch (userType) {
-      case 'admin':
-        return 'Admin users can manage game schedules, view reports, and send broadcast messages. They have limited access compared to Super Admins.';
-      case 'super_admin':
-        return 'Super Admin users have full system access including user management, game creation, financial operations, and all administrative functions.';
-      case 'support':
-        return 'Support users can assist with customer inquiries and basic system operations. They have read-only access to most features.';
-      default:
-        return '';
-    }
+  const getRoleDescription = (roleName: string): string => {
+    const role = roles.find(r => r.name === roleName);
+    return role?.description || '';
   };
 
   return (
@@ -162,7 +161,7 @@ export default function CreateAdminUsersPage() {
             Create System Users
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Create new Admin, Super Admin, or Support users for the system
+            Create new system users with specific roles and permissions
           </p>
         </div>
       </div>
@@ -223,26 +222,40 @@ export default function CreateAdminUsersPage() {
         <div className="px-4 py-5 sm:p-6">
           <Form onSubmit={handleSubmit} className="space-y-6">
             
-            {/* User Type Selection */}
+            {/* Role Selection */}
             <div>
-              <Label>User Type *</Label>
-              <div className="relative">
-                <Select
-                  options={USER_TYPE_OPTIONS}
-                  placeholder="Select user type"
-                  onChange={handleUserTypeChange}
-                  defaultValue={form.user_type}
-                  className="dark:bg-gray-700"
-                />
-                <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
-                  <ChevronDownIcon />
-                </span>
-              </div>
-              
-              {/* User Type Description */}
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                {getUserTypeDescription(form.user_type)}
-              </p>
+              <Label>User Role *</Label>
+              {loadingRoles ? (
+                <div className="flex items-center justify-center py-3">
+                  <svg className="animate-spin h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span className="ml-2 text-sm text-gray-500">Loading roles...</span>
+                </div>
+              ) : (
+                <>
+                  <div className="relative">
+                    <Select
+                      options={roleOptions}
+                      placeholder="Select user role"
+                      onChange={handleRoleChange}
+                      defaultValue={form.role_name}
+                      className="dark:bg-gray-700"
+                    />
+                    <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                      <ChevronDownIcon />
+                    </span>
+                  </div>
+
+                  {/* Role Description */}
+                  {form.role_name && (
+                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                      {getRoleDescription(form.role_name)}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
 
             {/* Email */}
@@ -302,7 +315,7 @@ export default function CreateAdminUsersPage() {
                     email: '',
                     phone_number: '',
                     password: '',
-                    user_type: 'admin',
+                    role_name: roles[0]?.name || '',
                   });
                   setErrorMessage('');
                   setSuccessMessage('');
@@ -313,7 +326,7 @@ export default function CreateAdminUsersPage() {
               </button>
               <button
                 type="submit"
-                disabled={creating}
+                disabled={creating || loadingRoles}
                 className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {creating ? (
@@ -325,7 +338,7 @@ export default function CreateAdminUsersPage() {
                     Creating User...
                   </div>
                 ) : (
-                  `Create ${USER_TYPE_OPTIONS.find(opt => opt.value === form.user_type)?.label}`
+                  `Create User${form.role_name ? ` (${form.role_name})` : ''}`
                 )}
               </button>
             </div>
@@ -334,7 +347,7 @@ export default function CreateAdminUsersPage() {
       </div>
 
       {/* Information Card */}
-      <div className="bg-blue-50 border border-blue-200 rounded-md p-4 dark:bg-blue-900 dark:border-blue-700">
+      {/* <div className="bg-blue-50 border border-blue-200 rounded-md p-4 dark:bg-blue-900 dark:border-blue-700">
         <div className="flex">
           <div className="flex-shrink-0">
             <svg className="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
@@ -355,7 +368,7 @@ export default function CreateAdminUsersPage() {
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
