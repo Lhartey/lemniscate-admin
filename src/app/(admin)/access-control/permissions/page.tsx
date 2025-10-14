@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { accessControlAPI, handleAPIError, Permission, CreatePermissionPayload } from "@/lib/api";
+import { accessControlAPI, handleAPIError, Permission, CreatePermissionPayload, APIAction } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import toast from "react-hot-toast";
@@ -44,6 +44,7 @@ const AVAILABLE_ROUTES = [
 const PermissionsManagementPage: React.FC = () => {
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [apiActions, setApiActions] = useState<APIAction[]>([]);
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -58,6 +59,7 @@ const PermissionsManagementPage: React.FC = () => {
 
   useEffect(() => {
     fetchPermissions();
+    fetchApiActions();
   }, []);
 
   const fetchPermissions = async () => {
@@ -69,6 +71,15 @@ const PermissionsManagementPage: React.FC = () => {
       toast.error(`Failed to fetch permissions: ${handleAPIError(err)}`);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchApiActions = async () => {
+    try {
+      const data = await accessControlAPI.getActions();
+      setApiActions(data);
+    } catch (err) {
+      toast.error(`Failed to fetch API actions: ${handleAPIError(err)}`);
     }
   };
 
@@ -210,16 +221,19 @@ const PermissionsManagementPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Permission Name *
               </label>
-              <input
-                type="text"
+              <select
                 value={newPermission.name}
                 onChange={(e) => setNewPermission({ ...newPermission, name: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="e.g., action:view_reports"
-              />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Use format: action:endpoint_name (e.g., action:create_game, action:delete_user)
-              </p>
+              >
+                <option value="">Select a permission</option>
+                {apiActions.map((action, index) => (
+                  <option key={index} value={action.required_permission}>
+                    {action.required_permission}
+                  </option>
+                ))}
+              </select>
+
             </div>
 
             <div>

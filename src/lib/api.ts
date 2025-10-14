@@ -1714,6 +1714,14 @@ export interface UpdateSystemSettingsPayload {
 }
 
 // Access Control API Types
+export interface APIAction {
+  name: string;
+  path: string;
+  method: string;
+  summary: string;
+  required_permission: string;
+}
+
 export interface Permission {
   id: number;
   name: string;
@@ -1781,6 +1789,12 @@ export const accessControlAPI = {
   // List all available permissions
   listPermissions: async (): Promise<Permission[]> => {
     const response: AxiosResponse<Permission[]> = await apiClient.get('/super-admin/access-control/permissions');
+    return response.data;
+  },
+
+  // Get all securable API actions
+  getActions: async (): Promise<APIAction[]> => {
+    const response: AxiosResponse<APIAction[]> = await apiClient.get('/super-admin/access-control/actions');
     return response.data;
   },
 
