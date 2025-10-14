@@ -137,6 +137,7 @@ const superAdminNavItems: NavItem[] = [
       { name: "Detailed Draw Accounting", path: "/reports/detailed-draw-accounting", pro: false },
       { name: "Active Retailers", path: "/reports/active-retailers", pro: false },
       { name: "Game Statistics", path: "/reports/games", pro: false },
+      { name: "Winning Numbers", path: "/reports/winning-numbers", pro: false },
     ],
   },
 ];
@@ -182,6 +183,7 @@ const adminNavItems: NavItem[] = [
       { name: "Live Game Sales", path: "/reports/live-game-sales", pro: false },
       { name: "Detailed Draw Info", path: "/reports/detailed-draw-info", pro: false },
       { name: "Game Statistics", path: "/reports/games", pro: false },
+      { name: "Winning Numbers", path: "/reports/winning-numbers", pro: false },
     ],
   },
 ];

@@ -1433,8 +1433,8 @@ export const reportsAPI = {
     return response.data;
   },
 
-  getLiveGameSales: async (gameId: number, params?: PaginationParams): Promise<LiveGameSalesReport> => {
-    const response: AxiosResponse<LiveGameSalesReport> = await apiClient.get(`/admin/reports/live-game-sales/${gameId}`, {
+  getLiveGameSales: async (params?: PaginationParams): Promise<LiveGameSalesReport> => {
+    const response: AxiosResponse<LiveGameSalesReport> = await apiClient.get('/admin/reports/live-game-sales', {
       params,
     });
     return response.data;

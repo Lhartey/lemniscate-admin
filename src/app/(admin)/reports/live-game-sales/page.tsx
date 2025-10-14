@@ -2,45 +2,24 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError, Game, gameAPI } from '@/lib/api';
+import { reportsAPI, LiveGameSalesReport, LiveGameSalesItem, handleAPIError } from '@/lib/api';
 
 export default function LiveGameSalesPage() {
   const [report, setReport] = useState<LiveGameSalesReport | null>(null);
-  const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingGames, setLoadingGames] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
-  const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
-
-  const fetchActiveGames = useCallback(async () => {
-    try {
-      setLoadingGames(true);
-      const activeGames = await gameAPI.getActiveGames();
-      setGames(activeGames);
-      if (activeGames.length > 0 && !selectedGameId) {
-        setSelectedGameId(activeGames[0].id);
-      }
-    } catch (error) {
-      console.error('Error fetching active games:', error);
-    } finally {
-      setLoadingGames(false);
-    }
-  }, [selectedGameId]);
-
 
   const fetchLiveGameSales = useCallback(async () => {
-    if (!selectedGameId) return;
-    
     try {
       setLoading(true);
       setErrorMessage('');
-      
+
       const params = {
         skip: 0,
         limit: 100,
       };
 
-      const data = await reportsAPI.getLiveGameSales(selectedGameId, params);
+      const data = await reportsAPI.getLiveGameSales(params);
       setReport(data);
     } catch (error) {
       console.error('Error fetching live game sales:', error);
@@ -48,17 +27,11 @@ export default function LiveGameSalesPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedGameId]);
+  }, []);
 
   useEffect(() => {
-    fetchActiveGames();
-  }, [fetchActiveGames]);
-
-  useEffect(() => {
-    if (selectedGameId) {
-      fetchLiveGameSales();
-    }
-  }, [selectedGameId, fetchLiveGameSales]);
+    fetchLiveGameSales();
+  }, [fetchLiveGameSales]);
 
   const getSalesChannelBadge = (channel: string) => {
     const baseClasses = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
@@ -97,61 +70,25 @@ export default function LiveGameSalesPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Monitor real-time game sales activity and performance
+            Monitor real-time game sales activity across all active games
           </p>
         </div>
-      </div>
-
-      {/* Game Selection Filter */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Select Active Game</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Active Game
-            </label>
-            <select
-              value={selectedGameId || ''}
-              onChange={(e) => setSelectedGameId(Number(e.target.value))}
-              disabled={loadingGames}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            >
-              <option value="">Select a game...</option>
-              {games.map((game) => (
-                <option key={game.id} value={game.id}>
-                  {game.name} (ID: {game.id})
-                </option>
-              ))}
-            </select>
-            {loadingGames && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Loading active games...</p>
-            )}
-            {games.length === 0 && !loadingGames && (
-              <p className="text-xs text-red-500 dark:text-red-400 mt-1">No active games available</p>
-            )}
-          </div>
-          <div className="flex items-end">
-            <button
-              onClick={fetchLiveGameSales}
-              disabled={loading || !selectedGameId}
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
-            >
-              {loading ? 'Loading...' : 'Load Sales Data'}
-            </button>
-          </div>
-        </div>
+        <button
+          onClick={fetchLiveGameSales}
+          disabled={loading}
+          className="mt-4 sm:mt-0 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200 flex items-center space-x-2"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+        </button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Selected Game</div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
-            {selectedGameId ? `Game ${selectedGameId}` : 'None'}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Sales</div>
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
             {totalSales.toLocaleString()}
           </div>
@@ -290,26 +227,14 @@ export default function LiveGameSalesPage() {
               </tbody>
             </table>
 
-            {(!report?.items || report.items.length === 0) && !loading && selectedGameId && (
+            {(!report?.items || report.items.length === 0) && !loading && (
               <div className="text-center py-12">
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No live sales</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  No live game sales records found for Game {selectedGameId}.
-                </p>
-              </div>
-            )}
-            
-            {!selectedGameId && !loading && (
-              <div className="text-center py-12">
-                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">Select a game</h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Choose an active game to view its live sales data.
+                  No live game sales records found at the moment.
                 </p>
               </div>
             )}
