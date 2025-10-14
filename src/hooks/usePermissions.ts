@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export interface Permission {
   id: number;
@@ -15,13 +15,10 @@ export const usePermissions = () => {
     const loadPermissions = () => {
       try {
         const storedPermissions = localStorage.getItem('user-permissions');
-        console.log('Loading permissions from localStorage:', storedPermissions);
         if (storedPermissions) {
           const parsedPermissions = JSON.parse(storedPermissions);
-          console.log('Parsed permissions:', parsedPermissions);
           setPermissions(parsedPermissions);
         } else {
-          console.log('No permissions found in localStorage');
           setPermissions([]);
         }
       } catch (error) {
@@ -37,7 +34,6 @@ export const usePermissions = () => {
     // Listen for storage changes (e.g., when permissions are updated after login)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'user-permissions') {
-        console.log('Permissions changed in localStorage, reloading...');
         loadPermissions();
       }
     };
@@ -46,7 +42,6 @@ export const usePermissions = () => {
 
     // Also create a custom event listener for same-window updates
     const handleCustomPermissionUpdate = () => {
-      console.log('Custom permission update event received');
       loadPermissions();
     };
 
@@ -58,11 +53,11 @@ export const usePermissions = () => {
     };
   }, []);
 
-  const hasPermission = (permissionName: string): boolean => {
+  const hasPermission = useCallback((permissionName: string): boolean => {
     return permissions.some(p => p.name === permissionName);
-  };
+  }, [permissions]);
 
-  const hasRouteAccess = (route: string): boolean => {
+  const hasRouteAccess = useCallback((route: string): boolean => {
     // Super admin has access to everything
     const storedUser = localStorage.getItem('auth_user');
     if (storedUser) {
@@ -77,24 +72,12 @@ export const usePermissions = () => {
     }
 
     // Check if user has permission for this route
-    const hasAccess = permissions.some(p => {
-      const match = p.route === route;
-      if (match) {
-        console.log(`✓ Route match found: ${route}`);
-      }
-      return match;
-    });
+    return permissions.some(p => p.route === route);
+  }, [permissions]);
 
-    if (!hasAccess) {
-      console.log(`✗ No permission for route: ${route}. Available routes:`, permissions.map(p => p.route));
-    }
-
-    return hasAccess;
-  };
-
-  const hasAnyPermission = (permissionNames: string[]): boolean => {
+  const hasAnyPermission = useCallback((permissionNames: string[]): boolean => {
     return permissionNames.some(name => hasPermission(name));
-  };
+  }, [hasPermission]);
 
   return {
     permissions,

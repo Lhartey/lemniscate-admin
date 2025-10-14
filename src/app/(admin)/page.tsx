@@ -189,19 +189,9 @@ export default function Dashboard() {
 
   return (
     <PermissionGuard requiredRoute="/">
-      <div className="space-y-6">
-      {/* Welcome Section */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Welcome back, {user?.username || 'Admin'}! 👋
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Welcome to your Lottery Administration Panel. Here&apos;s your overview for today.
-        </p>
-      </div>
-
+      <div className="space-y-8">
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 lg:gap-6">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
@@ -326,14 +316,17 @@ export default function Dashboard() {
 
       {/* Analytics Section */}
       <div className="space-y-6">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Analytics</h2>
-            <div className="flex items-center flex-wrap gap-4">
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2">
-                  <label htmlFor="start-date" className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                    From:
+        {/* Analytics Header with Filters */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Analytics Overview</h2>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              {/* Date Range Inputs */}
+              <div className="flex items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <label htmlFor="start-date" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                    From
                   </label>
                   <input
                     id="start-date"
@@ -341,12 +334,14 @@ export default function Dashboard() {
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     max={endDate}
-                    className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
+                    style={{ colorScheme: 'light dark' }}
                   />
                 </div>
-                <div className="flex items-center space-x-2">
-                  <label htmlFor="end-date" className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                    To:
+                <span className="hidden sm:block text-gray-400">—</span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <label htmlFor="end-date" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                    To
                   </label>
                   <input
                     id="end-date"
@@ -355,39 +350,42 @@ export default function Dashboard() {
                     onChange={(e) => setEndDate(e.target.value)}
                     min={startDate}
                     max={new Date().toISOString().split('T')[0]}
-                    className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
+                    style={{ colorScheme: 'light dark' }}
                   />
                 </div>
-                <button
-                  onClick={loadDashboardData}
-                  disabled={loading}
-                  className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200 text-sm whitespace-nowrap"
-                >
-                  {loading ? 'Loading...' : 'Apply Filter'}
-                </button>
               </div>
+
+              {/* Apply Button */}
+              <button
+                onClick={loadDashboardData}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all whitespace-nowrap"
+              >
+                {loading ? 'Loading...' : 'Apply'}
+              </button>
             </div>
           </div>
-          
+
           {/* Quick Date Range Presets */}
-          <div className="flex items-center justify-end flex-wrap gap-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Quick select:</span>
-            <div className="flex items-center space-x-2">
+          <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Quick select:</span>
               <button
                 onClick={() => setDateRange(7)}
-                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+                className="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
               >
                 Last 7 days
               </button>
               <button
                 onClick={() => setDateRange(30)}
-                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+                className="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
               >
                 Last 30 days
               </button>
               <button
                 onClick={() => setDateRange(90)}
-                className="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
+                className="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-200"
               >
                 Last 90 days
               </button>
@@ -416,7 +414,7 @@ export default function Dashboard() {
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
           <div className="p-6 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Retailer Locations</h2>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Retailer Locations</h2>
               <div className="flex items-center space-x-2">
                 <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                 <span className="text-sm text-gray-500 dark:text-gray-400">
@@ -439,7 +437,7 @@ export default function Dashboard() {
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
         <div className="p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Top Performing Games</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Top Performing Games</h2>
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
               <span className="text-sm text-gray-500 dark:text-gray-400">By Revenue</span>
@@ -507,7 +505,7 @@ export default function Dashboard() {
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
         <div className="p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Admin Activities</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Recent Activities</h2>
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               <span className="text-sm text-gray-500 dark:text-gray-400">Live</span>

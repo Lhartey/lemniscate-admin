@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import React, { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -198,8 +198,8 @@ const AppSidebar: React.FC = () => {
   const { hasRouteAccess, loading: permissionsLoading } = usePermissions();
   const pathname = usePathname();
 
-  // Filter navigation items based on user permissions
-  const getNavItems = (): NavItem[] => {
+  // Memoize filtered navigation items to prevent constant re-rendering
+  const navItems = useMemo(() => {
     // Super admin sees everything
     if (user?.role === 'super_admin') {
       return superAdminNavItems;
@@ -214,13 +214,9 @@ const AppSidebar: React.FC = () => {
     const filtered = superAdminNavItems.map(item => {
       // If item has subItems, filter them
       if (item.subItems) {
-        const filteredSubItems = item.subItems.filter(subItem => {
-          const hasAccess = hasRouteAccess(subItem.path);
-          console.log(`Checking access for ${subItem.path}:`, hasAccess);
-          return hasAccess;
-        });
-
-        console.log(`${item.name} has ${filteredSubItems.length} accessible subitems`);
+        const filteredSubItems = item.subItems.filter(subItem =>
+          hasRouteAccess(subItem.path)
+        );
 
         // Only return the parent item if it has accessible sub-items
         if (filteredSubItems.length > 0) {
@@ -237,11 +233,8 @@ const AppSidebar: React.FC = () => {
       return item;
     }).filter((item): item is NavItem => item !== null);
 
-    console.log('Filtered nav items:', filtered);
     return filtered;
-  };
-
-  const navItems = getNavItems();
+  }, [user?.role, permissionsLoading, hasRouteAccess]);
 
   const renderMenuItems = (
     navItems: NavItem[],
