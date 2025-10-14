@@ -13,7 +13,7 @@ interface WinningNumbersResult {
 
 export default function WinningNumbersPage() {
   const [gameConfigurations, setGameConfigurations] = useState<GameConfiguration[]>([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
+  const [selectedConfigId, setSelectedConfigId] = useState<number | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [winningResult, setWinningResult] = useState<WinningNumbersResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,12 +44,19 @@ export default function WinningNumbersPage() {
   }, []);
 
   const handleSearch = async () => {
-    if (!selectedTemplateId) {
-      setError('Please select a game template');
+    if (!selectedConfigId) {
+      setError('Please select a game configuration');
       return;
     }
     if (!selectedDate) {
       setError('Please select a date');
+      return;
+    }
+
+    // Find the selected configuration to get its template_id
+    const selectedConfig = gameConfigurations.find(config => config.id === selectedConfigId);
+    if (!selectedConfig) {
+      setError('Selected game configuration not found');
       return;
     }
 
@@ -60,7 +67,7 @@ export default function WinningNumbersPage() {
 
       const response = await axios.get<WinningNumbersResult>('/api/public/result', {
         params: {
-          template_id: selectedTemplateId,
+          template_id: selectedConfig.template_id,
           date: selectedDate,
         },
       });
@@ -103,27 +110,27 @@ export default function WinningNumbersPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Game Template Selection */}
+            {/* Game Configuration Selection */}
             <div>
               <label
-                htmlFor="template"
+                htmlFor="config"
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
               >
-                Select Game Template
+                Select Game Configuration
               </label>
               {configurationsLoading ? (
                 <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-10 rounded-md"></div>
               ) : (
                 <select
-                  id="template"
-                  value={selectedTemplateId || ''}
-                  onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
+                  id="config"
+                  value={selectedConfigId || ''}
+                  onChange={(e) => setSelectedConfigId(Number(e.target.value))}
                   className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  <option value="">-- Select a game --</option>
+                  <option value="">-- Select a game configuration --</option>
                   {gameConfigurations.map((config) => (
-                    <option key={config.id} value={config.template_id}>
-                      {config.name} - {config.template.name}
+                    <option key={config.id} value={config.id}>
+                      {config.name}
                     </option>
                   ))}
                 </select>
@@ -152,7 +159,7 @@ export default function WinningNumbersPage() {
           <div className="flex justify-end">
             <button
               onClick={handleSearch}
-              disabled={loading || !selectedTemplateId || !selectedDate}
+              disabled={loading || !selectedConfigId || !selectedDate}
               className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               {loading ? 'Searching...' : 'Search'}
@@ -190,7 +197,13 @@ export default function WinningNumbersPage() {
 
           <div className="space-y-4">
             {/* Game Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+              <div>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Game Configuration</p>
+                <p className="text-lg font-medium text-gray-900 dark:text-white">
+                  {gameConfigurations.find(c => c.id === selectedConfigId)?.name || 'N/A'}
+                </p>
+              </div>
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">Game ID</p>
                 <p className="text-lg font-medium text-gray-900 dark:text-white">
@@ -242,7 +255,7 @@ export default function WinningNumbersPage() {
             />
           </svg>
           <p className="text-gray-500 dark:text-gray-400">
-            Select a game template and date to view winning numbers
+            Select a game configuration and date to view winning numbers
           </p>
         </div>
       )}
