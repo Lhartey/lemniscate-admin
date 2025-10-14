@@ -1309,6 +1309,12 @@ export const userAPI = {
     return response.data;
   },
 
+  // Create a new system user
+  createSystemUser: async (payload: CreateSupportPayload, role_name: string): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/super-admin/users?role_name=${role_name}`, payload);
+    return response.data;
+  },
+
   // Get unapproved users
   getUnapprovedUsers: async (params?: { skip?: number; limit?: number }): Promise<User[]> => {
     const response: AxiosResponse<User[]> = await apiClient.get('/admin/unapproved-users', {

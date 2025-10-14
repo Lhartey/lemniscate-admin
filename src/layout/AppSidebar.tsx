@@ -197,13 +197,14 @@ const AppSidebar: React.FC = () => {
 
   // Determine which navigation items to show based on user role
   const getNavItems = (): NavItem[] => {
-    if (user?.role === 'super_admin') {
-      return superAdminNavItems;
-    } else if (user?.role === 'admin') {
-      return adminNavItems;
-    }
+    // if (user?.role === 'super_admin') {
+    //   return superAdminNavItems;
+    // } else if (user?.role === 'admin') {
+    //   return adminNavItems;
+    // }
     // Default to admin items if role is unclear
-    return adminNavItems;
+    // return adminNavItems;
+    return superAdminNavItems;
   };
 
   const navItems = getNavItems();

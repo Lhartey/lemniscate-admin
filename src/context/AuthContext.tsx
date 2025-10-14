@@ -139,7 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (storedTokens) {
           const parsedTokens = JSON.parse(storedTokens);
           setTokens(parsedTokens);
-          
+
           // Also set as cookie for middleware
           document.cookie = `auth_tokens=${JSON.stringify(parsedTokens)}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=strict`;
         }
@@ -195,13 +195,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       setTokens(authTokens);
       localStorage.setItem("auth_tokens", JSON.stringify(authTokens));
-      
+
       // Set cookie for middleware
       document.cookie = `auth_tokens=${JSON.stringify(authTokens)}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=strict`;
 
       // Temporarily set tokens to make fetchUserDetails work
       const tempTokens = authTokens;
-      
+
       // Fetch user details and validate access
       try {
         const response = await fetch(`${API_BASE_URL}/auth/me`, {
@@ -217,7 +217,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         const userData: User = await response.json();
-        
+
+        await getRolesPermissions(userData?.role, tempTokens)
+
+        // return
+
         // Check if user has admin role
         if (!checkAdminRole(userData.role)) {
           toast.error("Access denied. Admin privileges required.", {
@@ -240,8 +244,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         // Check if user is banned
         if (userData.is_banned) {
-          const banMessage = userData.ban_reason 
-            ? `Account banned: ${userData.ban_reason}` 
+          const banMessage = userData.ban_reason
+            ? `Account banned: ${userData.ban_reason}`
             : "Your account has been banned";
           toast.error(banMessage, {
             duration: 5000,
@@ -325,16 +329,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
+  const getRolesPermissions = async (roleIdentifier: string, tempTokens: AuthTokens) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/super-admin/access-control/roles/${roleIdentifier}/permissions`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `${tempTokens.token_type} ${tempTokens.access_token}`,
+        },
+      });
+
+      const data2 = await response?.json()
+      localStorage.setItem('user-permissions', JSON.stringify(data2))
+      // console.log('Roles Permissions', data2)
+    } catch (error) {
+      console.log("Err: ", error)
+    }
+  }
+
   // Logout function
   const logout = useCallback(() => {
     setUser(null);
     setTokens(null);
     localStorage.removeItem("auth_tokens");
     localStorage.removeItem("auth_user");
-    
+
     // Clear cookie
     document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-    
+
     router.push("/signin");
   }, [router]);
 
@@ -356,7 +378,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const userData: User = await response.json();
-      
+
       // Check if user has admin role
       if (!checkAdminRole(userData.role)) {
         toast.error("Access denied. Admin privileges required.", {
@@ -374,8 +396,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Check if user is banned
       if (userData.is_banned) {
-        const banMessage = userData.ban_reason 
-          ? `Account banned: ${userData.ban_reason}` 
+        const banMessage = userData.ban_reason
+          ? `Account banned: ${userData.ban_reason}`
           : "Your account has been banned";
         toast.error(banMessage, {
           duration: 5000,
@@ -443,10 +465,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const data: AuthTokens = await response.json();
-      
+
       setTokens(data);
       localStorage.setItem("auth_tokens", JSON.stringify(data));
-      
+
       // Update cookie
       document.cookie = `auth_tokens=${JSON.stringify(data)}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=strict`;
 

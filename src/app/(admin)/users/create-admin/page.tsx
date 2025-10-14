@@ -101,24 +101,27 @@ export default function CreateAdminUsersPage() {
         password: form.password,
       };
 
-      let newUser;
+      const newUser = await userAPI.createSystemUser(
+        payload as CreateAdminPayload,
+        form.user_type
+      );
       
-      switch (form.user_type) {
-        case 'admin':
-          newUser = await userAPI.createAdmin(payload as CreateAdminPayload);
-          break;
-        case 'super_admin':
-          newUser = await userAPI.createSuperAdmin(payload as CreateSuperAdminPayload);
-          break;
-        case 'support':
-          newUser = await userAPI.createSupport(payload as CreateSupportPayload);
-          break;
-        default:
-          throw new Error('Invalid user type');
-      }
+      // switch (form.user_type) {
+      //   case 'admin':
+      //     newUser = await userAPI.createAdmin(payload as CreateAdminPayload);
+      //     break;
+      //   case 'super_admin':
+      //     newUser = await userAPI.createSuperAdmin(payload as CreateSuperAdminPayload);
+      //     break;
+      //   case 'support':
+      //     newUser = await userAPI.createSupport(payload as CreateSupportPayload);
+      //     break;
+      //   default:
+      //     throw new Error('Invalid user type');
+      // }
 
       setSuccessMessage(
-        `${USER_TYPE_OPTIONS.find(opt => opt.value === form.user_type)?.label} created successfully! User ID: ${newUser.id}`
+        `${USER_TYPE_OPTIONS.find(opt => opt.value === form.user_type)?.label} created successfully! User ID: ${newUser.id || ""}`
       );
       
       // Reset form
