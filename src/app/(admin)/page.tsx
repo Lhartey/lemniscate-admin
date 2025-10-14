@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { dashboardAPI, userAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics, User } from "@/lib/api";
 import DashboardChart from "@/components/charts/DashboardChart";
 import RetailerMap from "@/components/maps/RetailerMap";
+import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCediSign, faTrophy } from '@fortawesome/free-solid-svg-icons';
 
@@ -187,7 +188,8 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <PermissionGuard requiredRoute="/">
+      <div className="space-y-6">
       {/* Welcome Section */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
@@ -561,5 +563,6 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+    </PermissionGuard>
   );
 }

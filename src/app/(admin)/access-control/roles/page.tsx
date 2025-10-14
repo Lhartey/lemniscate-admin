@@ -3,13 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { accessControlAPI, handleAPIError, Role, Permission, CreateRolePayload } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
+import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import toast from "react-hot-toast";
 
 const RolesManagementPage: React.FC = () => {
   const [roles, setRoles] = useState<Role[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string>("");
-  const [success, setSuccess] = useState<string>("");
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -33,7 +33,6 @@ const RolesManagementPage: React.FC = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      setError("");
       const [rolesData, permissionsData] = await Promise.all([
         accessControlAPI.listRoles(),
         accessControlAPI.listPermissions()
@@ -41,7 +40,7 @@ const RolesManagementPage: React.FC = () => {
       setRoles(rolesData);
       setPermissions(permissionsData);
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to fetch data: ${handleAPIError(err)}`);
     } finally {
       setIsLoading(false);
     }
@@ -50,15 +49,13 @@ const RolesManagementPage: React.FC = () => {
   const handleCreateRole = async () => {
     try {
       setIsSubmitting(true);
-      setError("");
       const createdRole = await accessControlAPI.createRole(newRole);
       setRoles([...roles, createdRole]);
-      setSuccess("Role created successfully!");
+      toast.success("Role created successfully!");
       setShowCreateModal(false);
       setNewRole({ name: "", description: "", permissions: [] });
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to create role: ${handleAPIError(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -69,18 +66,16 @@ const RolesManagementPage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      setError("");
       const updatedRole = await accessControlAPI.updateRolePermissions(selectedRole.id, {
         permission_names: editPermissions
       });
       setRoles(roles.map(r => r.id === selectedRole.id ? updatedRole : r));
-      setSuccess("Role permissions updated successfully!");
+      toast.success("Role permissions updated successfully!");
       setShowEditModal(false);
       setSelectedRole(null);
       setEditPermissions([]);
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to update permissions: ${handleAPIError(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -91,15 +86,13 @@ const RolesManagementPage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      setError("");
       await accessControlAPI.deleteRole(selectedRole.id);
       setRoles(roles.filter(r => r.id !== selectedRole.id));
-      setSuccess("Role deleted successfully!");
+      toast.success("Role deleted successfully!");
       setShowDeleteModal(false);
       setSelectedRole(null);
-      setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to delete role: ${handleAPIError(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -146,7 +139,8 @@ const RolesManagementPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <PermissionGuard requiredRoute="/access-control/roles">
+      <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -164,30 +158,6 @@ const RolesManagementPage: React.FC = () => {
           Create New Role
         </button>
       </div>
-
-      {/* Success Message */}
-      {success && (
-        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-          <div className="flex items-center">
-            <svg className="h-5 w-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <p className="text-green-800 dark:text-green-200">{success}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Error Message */}
-      {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-          <div className="flex items-center">
-            <svg className="h-5 w-5 text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-            </svg>
-            <p className="text-red-800 dark:text-red-200">{error}</p>
-          </div>
-        </div>
-      )}
 
       {/* Roles List */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -460,6 +430,7 @@ const RolesManagementPage: React.FC = () => {
         </div>
       </Modal>
     </div>
+    </PermissionGuard>
   );
 };
 

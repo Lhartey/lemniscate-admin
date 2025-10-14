@@ -1718,6 +1718,7 @@ export interface Permission {
   id: number;
   name: string;
   description: string;
+  route?: string;
 }
 
 export interface Role {
@@ -1740,6 +1741,7 @@ export interface UpdateRolePermissionsPayload {
 export interface CreatePermissionPayload {
   name: string;
   description: string;
+  route: string;
 }
 
 // System Settings API Functions

@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 import toast from 'react-hot-toast';
 
 // Types
+interface Permission {
+  route?: string;
+  [key: string]: unknown;
+}
+
 interface LMCProfile {
   business_name: string;
   lmc_contact_number: string;
@@ -122,13 +127,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const isAuthenticated = !!tokens?.access_token;
 
-  // Check if user has admin role
-  const checkAdminRole = (userRole: string): boolean => {
-    return userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'super_admin';
-  };
-
-  // Fetch user details from /auth/me endpoint - moved after logout function
-
   // Initialize auth state from localStorage
   useEffect(() => {
     const initializeAuth = () => {
@@ -153,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // Clear corrupted data
         localStorage.removeItem("auth_tokens");
         localStorage.removeItem("auth_user");
+        localStorage.removeItem("user-permissions");
         document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
       } finally {
         setIsLoading(false);
@@ -218,29 +217,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         const userData: User = await response.json();
 
-        await getRolesPermissions(userData?.role, tempTokens)
-
-        // return
-
-        // Check if user has admin role
-        if (!checkAdminRole(userData.role)) {
-          toast.error("Access denied. Admin privileges required.", {
-            duration: 4000,
-            position: 'top-center',
-            style: {
-              background: '#FEE2E2',
-              color: '#DC2626',
-              fontWeight: '500',
-            },
-          });
-          // Clear stored tokens
-          localStorage.removeItem("auth_tokens");
-          localStorage.removeItem("auth_user");
-          document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-          setTokens(null);
-          setUser(null);
-          return { success: false, error: "Access denied. Admin privileges required." };
-        }
+        // Fetch user permissions
+        const userPermissions = await getRolesPermissions(userData?.role, tempTokens);
 
         // Check if user is banned
         if (userData.is_banned) {
@@ -259,6 +237,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           // Clear stored tokens
           localStorage.removeItem("auth_tokens");
           localStorage.removeItem("auth_user");
+          localStorage.removeItem("user-permissions");
           document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
           setTokens(null);
           setUser(null);
@@ -279,6 +258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           // Clear stored tokens
           localStorage.removeItem("auth_tokens");
           localStorage.removeItem("auth_user");
+          localStorage.removeItem("user-permissions");
           document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
           setTokens(null);
           setUser(null);
@@ -299,22 +279,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           },
         });
 
+        // Check if password change is required
+        if (data.password_change_required) {
+          router.push("/change-password");
+        } else {
+          // Determine where to redirect based on permissions
+          let redirectPath = "/";
+
+          console.log('=== REDIRECT LOGIC DEBUG ===');
+          console.log('User role:', userData.role);
+          console.log('User permissions:', userPermissions);
+
+          // If not super admin, check if user has access to dashboard
+          if (userData.role !== 'super_admin') {
+            if (userPermissions && Array.isArray(userPermissions) && userPermissions.length > 0) {
+              console.log('Checking permissions array:', userPermissions);
+
+              const hasDashboardAccess = userPermissions.some((p: Permission) => {
+                console.log('Checking permission:', p, 'Route:', p.route);
+                return p.route === '/';
+              });
+
+              console.log('Has dashboard access:', hasDashboardAccess);
+
+              // If no dashboard access, redirect to first available route
+              if (!hasDashboardAccess) {
+                const firstRoute = userPermissions.find((p: Permission) => p.route && p.route !== '/');
+                console.log('First available route:', firstRoute);
+                if (firstRoute?.route) {
+                  redirectPath = firstRoute.route;
+                  console.log(`✓ User doesn't have dashboard access. Redirecting to: ${redirectPath}`);
+                } else {
+                  console.warn('⚠ User has no accessible routes. Redirecting to dashboard anyway.');
+                }
+              } else {
+                console.log('✓ User has dashboard access. Redirecting to dashboard.');
+              }
+            } else {
+              console.warn('⚠ No permissions found for user:', userPermissions, 'Type:', typeof userPermissions);
+              console.warn('Redirecting to dashboard by default.');
+            }
+          } else {
+            console.log('✓ Super admin user. Redirecting to dashboard.');
+          }
+
+          console.log('Final redirect path:', redirectPath);
+          console.log('=== END REDIRECT DEBUG ===');
+
+          router.push(redirectPath);
+        }
+
       } catch (userError) {
         console.error("Error fetching user details:", userError);
         // Clear stored tokens on error
         localStorage.removeItem("auth_tokens");
         localStorage.removeItem("auth_user");
+        localStorage.removeItem("user-permissions");
         document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
         setTokens(null);
         setUser(null);
         return { success: false, error: "Failed to validate user access" };
-      }
-
-      // Check if password change is required
-      if (data.password_change_required) {
-        router.push("/change-password");
-      } else {
-        router.push("/");
       }
 
       return { success: true };
@@ -339,11 +363,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         },
       });
 
-      const data2 = await response?.json()
-      localStorage.setItem('user-permissions', JSON.stringify(data2))
-      // console.log('Roles Permissions', data2)
+      if (!response.ok) {
+        throw new Error("Failed to fetch role permissions");
+      }
+
+      const permissions = await response.json();
+      localStorage.setItem('user-permissions', JSON.stringify(permissions));
+      console.log('User permissions loaded:', permissions);
+
+      // Dispatch custom event to notify components that permissions have been updated
+      window.dispatchEvent(new Event('permissions-updated'));
+
+      return permissions;
     } catch (error) {
-      console.log("Err: ", error)
+      console.error("Error fetching role permissions:", error);
+      // Store empty array if fetch fails
+      localStorage.setItem('user-permissions', JSON.stringify([]));
+      return [];
     }
   }
 
@@ -353,6 +389,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setTokens(null);
     localStorage.removeItem("auth_tokens");
     localStorage.removeItem("auth_user");
+    localStorage.removeItem("user-permissions");
 
     // Clear cookie
     document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
@@ -378,21 +415,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       const userData: User = await response.json();
-
-      // Check if user has admin role
-      if (!checkAdminRole(userData.role)) {
-        toast.error("Access denied. Admin privileges required.", {
-          duration: 4000,
-          position: 'top-center',
-          style: {
-            background: '#FEE2E2',
-            color: '#DC2626',
-            fontWeight: '500',
-          },
-        });
-        logout();
-        return;
-      }
 
       // Check if user is banned
       if (userData.is_banned) {

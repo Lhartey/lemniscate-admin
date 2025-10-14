@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
+import { usePermissions } from "../hooks/usePermissions";
 import {
   ChevronDownIcon,
   GridIcon,
@@ -194,18 +195,50 @@ const othersItems: NavItem[] = [];
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const { user, isLoading } = useAuth();
+  const { hasRouteAccess, loading: permissionsLoading } = usePermissions();
   const pathname = usePathname();
 
-  // Determine which navigation items to show based on user role
+  // Filter navigation items based on user permissions
   const getNavItems = (): NavItem[] => {
-    // if (user?.role === 'super_admin') {
-    //   return superAdminNavItems;
-    // } else if (user?.role === 'admin') {
-    //   return adminNavItems;
-    // }
-    // Default to admin items if role is unclear
-    // return adminNavItems;
-    return superAdminNavItems;
+    // Super admin sees everything
+    if (user?.role === 'super_admin') {
+      return superAdminNavItems;
+    }
+
+    // If permissions are still loading, return empty array to prevent showing incorrect menu
+    if (permissionsLoading) {
+      return [];
+    }
+
+    // For other users, filter based on permissions
+    const filtered = superAdminNavItems.map(item => {
+      // If item has subItems, filter them
+      if (item.subItems) {
+        const filteredSubItems = item.subItems.filter(subItem => {
+          const hasAccess = hasRouteAccess(subItem.path);
+          console.log(`Checking access for ${subItem.path}:`, hasAccess);
+          return hasAccess;
+        });
+
+        console.log(`${item.name} has ${filteredSubItems.length} accessible subitems`);
+
+        // Only return the parent item if it has accessible sub-items
+        if (filteredSubItems.length > 0) {
+          return { ...item, subItems: filteredSubItems };
+        }
+        return null;
+      }
+
+      // For items with direct paths, check permission
+      if (item.path && !hasRouteAccess(item.path)) {
+        return null;
+      }
+
+      return item;
+    }).filter((item): item is NavItem => item !== null);
+
+    console.log('Filtered nav items:', filtered);
+    return filtered;
   };
 
   const navItems = getNavItems();

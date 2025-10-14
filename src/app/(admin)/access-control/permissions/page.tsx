@@ -3,12 +3,47 @@
 import React, { useState, useEffect } from "react";
 import { accessControlAPI, handleAPIError, Permission, CreatePermissionPayload } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
+import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import toast from "react-hot-toast";
+
+// Define available routes from super admin menu
+const AVAILABLE_ROUTES = [
+  { path: "/", label: "Dashboard" },
+  // Game Management
+  { path: "/games/templates", label: "Game Management > Templates" },
+  { path: "/game-configurations", label: "Game Management > Games" },
+  { path: "/games/manage", label: "Game Management > View Games Closing Time" },
+  { path: "/draws/winning-numbers", label: "Game Management > Enter Winning Numbers" },
+  // User Management
+  { path: "/users", label: "User Management > All Users" },
+  { path: "/users/pending-approval", label: "User Management > Pending Approvals" },
+  { path: "/users/create-admin", label: "User Management > Create System Users" },
+  { path: "/users/lmc", label: "User Management > LMC Management" },
+  // Financial Management
+  { path: "/financial/topup", label: "Financial Management > Top-Up Wallet" },
+  { path: "/financial/payouts", label: "Financial Management > Commission Payouts" },
+  // Broadcast Messages
+  { path: "/broadcasts/send", label: "Broadcast Messages > Send Broadcast" },
+  { path: "/broadcasts/view", label: "Broadcast Messages > View Messages" },
+  // APK Management
+  { path: "/apk-management", label: "APK Management > Manage APKs" },
+  { path: "/apk-management/upload", label: "APK Management > Upload New APK" },
+  // System Settings
+  { path: "/system-settings", label: "System Settings" },
+  // Access Control
+  { path: "/access-control/roles", label: "Access Control > Manage Roles" },
+  { path: "/access-control/permissions", label: "Access Control > Manage Permissions" },
+  // Reports
+  { path: "/reports/live-game-sales-report", label: "Reports > Live Game Sales Report" },
+  { path: "/reports/detailed-draw-accounting", label: "Reports > Detailed Draw Accounting" },
+  { path: "/reports/active-retailers", label: "Reports > Active Retailers" },
+  { path: "/reports/games", label: "Reports > Game Statistics" },
+  { path: "/reports/winning-numbers", label: "Reports > Winning Numbers" },
+];
 
 const PermissionsManagementPage: React.FC = () => {
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string>("");
-  const [success, setSuccess] = useState<string>("");
 
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -17,6 +52,7 @@ const PermissionsManagementPage: React.FC = () => {
   const [newPermission, setNewPermission] = useState<CreatePermissionPayload>({
     name: "",
     description: "",
+    route: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -27,11 +63,10 @@ const PermissionsManagementPage: React.FC = () => {
   const fetchPermissions = async () => {
     try {
       setIsLoading(true);
-      setError("");
       const data = await accessControlAPI.listPermissions();
       setPermissions(data);
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to fetch permissions: ${handleAPIError(err)}`);
     } finally {
       setIsLoading(false);
     }
@@ -40,15 +75,13 @@ const PermissionsManagementPage: React.FC = () => {
   const handleCreatePermission = async () => {
     try {
       setIsSubmitting(true);
-      setError("");
       const createdPermission = await accessControlAPI.createPermission(newPermission);
       setPermissions([...permissions, createdPermission]);
-      setSuccess("Permission created successfully!");
+      toast.success("Permission created successfully!");
       setShowCreateModal(false);
-      setNewPermission({ name: "", description: "" });
-      setTimeout(() => setSuccess(""), 3000);
+      setNewPermission({ name: "", description: "", route: "" });
     } catch (err) {
-      setError(handleAPIError(err));
+      toast.error(`Failed to create permission: ${handleAPIError(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -63,7 +96,8 @@ const PermissionsManagementPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <PermissionGuard requiredRoute="/access-control/permissions">
+      <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -82,30 +116,6 @@ const PermissionsManagementPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Success Message */}
-      {success && (
-        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-          <div className="flex items-center">
-            <svg className="h-5 w-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <p className="text-green-800 dark:text-green-200">{success}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Error Message */}
-      {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-          <div className="flex items-center">
-            <svg className="h-5 w-5 text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-            </svg>
-            <p className="text-red-800 dark:text-red-200">{error}</p>
-          </div>
-        </div>
-      )}
-
       {/* Permissions List */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
         <div className="overflow-x-auto">
@@ -117,6 +127,9 @@ const PermissionsManagementPage: React.FC = () => {
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Route
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Description
@@ -133,6 +146,11 @@ const PermissionsManagementPage: React.FC = () => {
                     <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
                       {permission.name}
                     </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                    <code className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">
+                      {permission.route || 'N/A'}
+                    </code>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
                     {permission.description}
@@ -156,7 +174,7 @@ const PermissionsManagementPage: React.FC = () => {
       {/* Create Permission Modal */}
       <Modal isOpen={showCreateModal} onClose={() => {
         setShowCreateModal(false);
-        setNewPermission({ name: "", description: "" });
+        setNewPermission({ name: "", description: "", route: "" });
       }}>
         <div className="p-6 sm:p-8">
           <div className="mb-6">
@@ -167,6 +185,27 @@ const PermissionsManagementPage: React.FC = () => {
           </div>
 
           <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Route *
+              </label>
+              <select
+                value={newPermission.route}
+                onChange={(e) => setNewPermission({ ...newPermission, route: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">Select a route</option>
+                {AVAILABLE_ROUTES.map((route) => (
+                  <option key={route.path} value={route.path}>
+                    {route.label} ({route.path})
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Select the page/route this permission controls access to
+              </p>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Permission Name *
@@ -201,7 +240,7 @@ const PermissionsManagementPage: React.FC = () => {
             <button
               onClick={() => {
                 setShowCreateModal(false);
-                setNewPermission({ name: "", description: "" });
+                setNewPermission({ name: "", description: "", route: "" });
               }}
               disabled={isSubmitting}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors duration-200"
@@ -210,7 +249,7 @@ const PermissionsManagementPage: React.FC = () => {
             </button>
             <button
               onClick={handleCreatePermission}
-              disabled={isSubmitting || !newPermission.name || !newPermission.description}
+              disabled={isSubmitting || !newPermission.name || !newPermission.description || !newPermission.route}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? "Creating..." : "Create Permission"}
@@ -219,6 +258,7 @@ const PermissionsManagementPage: React.FC = () => {
         </div>
       </Modal>
     </div>
+    </PermissionGuard>
   );
 };
 
