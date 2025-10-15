@@ -1729,20 +1729,38 @@ export interface Permission {
   route?: string;
 }
 
+export interface Privilege {
+  id: number;
+  key: string;
+  display_name: string;
+  description: string | null;
+  frontend_route: string;
+  permissions: Permission[];
+}
+
 export interface Role {
   id: number;
   name: string;
   description: string;
   permissions: string[] | Permission[];
+  privileges?: Privilege[];
 }
 
 export interface CreateRolePayload {
   name: string;
   description: string;
-  permissions: string[];
+  privilege_keys: string[];
+}
+
+export interface UpdateRolePrivilegesPayload {
+  privilege_keys: string[];
 }
 
 export interface UpdateRolePermissionsPayload {
+  permission_names: string[];
+}
+
+export interface UpdatePrivilegePermissionsPayload {
   permission_names: string[];
 }
 
@@ -1769,15 +1787,35 @@ export const systemSettingsAPI = {
 
 // Access Control API Functions
 export const accessControlAPI = {
+  // ========== Privilege Management ==========
+  // List all available privileges
+  listPrivileges: async (): Promise<Privilege[]> => {
+    const response: AxiosResponse<Privilege[]> = await apiClient.get('/super-admin/access-control/privileges');
+    return response.data;
+  },
+
+  // Update permissions for a specific privilege (Super Admin only)
+  updatePrivilegePermissions: async (privilegeId: number, payload: UpdatePrivilegePermissionsPayload): Promise<Privilege> => {
+    const response: AxiosResponse<Privilege> = await apiClient.put(`/super-admin/access-control/privileges/${privilegeId}/permissions`, payload);
+    return response.data;
+  },
+
+  // ========== Role Management ==========
   // List all roles
   listRoles: async (): Promise<Role[]> => {
     const response: AxiosResponse<Role[]> = await apiClient.get('/super-admin/access-control/roles');
     return response.data;
   },
 
-  // Create a new role
+  // Create a new role with privileges
   createRole: async (payload: CreateRolePayload): Promise<Role> => {
     const response: AxiosResponse<Role> = await apiClient.post('/super-admin/access-control/roles', payload);
+    return response.data;
+  },
+
+  // Update privileges for a role
+  updateRolePrivileges: async (roleIdentifier: number | string, payload: UpdateRolePrivilegesPayload): Promise<Role> => {
+    const response: AxiosResponse<Role> = await apiClient.put(`/super-admin/access-control/roles/${roleIdentifier}/privileges`, payload);
     return response.data;
   },
 
@@ -1786,6 +1824,7 @@ export const accessControlAPI = {
     await apiClient.delete(`/super-admin/access-control/roles/${roleId}`);
   },
 
+  // ========== Permission Management ==========
   // List all available permissions
   listPermissions: async (): Promise<Permission[]> => {
     const response: AxiosResponse<Permission[]> = await apiClient.get('/super-admin/access-control/permissions');
@@ -1804,7 +1843,8 @@ export const accessControlAPI = {
     return response.data;
   },
 
-  // Update permissions for a role
+  // ========== Legacy Methods (for backward compatibility) ==========
+  // Update permissions for a role (old method - deprecated)
   updateRolePermissions: async (roleId: number, payload: UpdateRolePermissionsPayload): Promise<Role> => {
     const response: AxiosResponse<Role> = await apiClient.put(`/super-admin/access-control/roles/${roleId}/permissions`, payload);
     return response.data;

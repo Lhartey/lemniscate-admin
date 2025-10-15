@@ -5,17 +5,10 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
-import { usePermissions } from "../hooks/usePermissions";
+import { generateMenuFromPrivileges } from "../config/privilegeMenuMapping";
 import {
   ChevronDownIcon,
-  GridIcon,
   HorizontaLDots,
-  PieChartIcon,
-  // UserCircleIcon,
-  // CedisLineIcon,
-  TaskIcon,
-  GroupIcon,
-  DownloadIcon,
 } from "../icons/index";
 
 type NavItem = {
@@ -25,216 +18,39 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-// Super admin menu items (everything including admin-only items)
-const superAdminNavItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/",
-  },
-  {
-    name: "Game Management",
-    icon: <TaskIcon />,
-    subItems: [
-      // { name: "Create Game", path: "/games/create", pro: false }, // Games are now created from templates
-      { name: "Templates", path: "/games/templates", pro: false },
-      { name: "Games", path: "/game-configurations", pro: false },
-      { name: "View Games Closing Time", path: "/games/manage", pro: false },
-      { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
-      // { name: "Clone Game", path: "/games/clone", pro: false }, // Replaced by template system
-      // { name: "Set Closing Times", path: "/games/schedule", pro: false },
-      // { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
-    ],
-  },
-  // {
-  //   name: "Game Setup",
-  //   icon: <TaskIcon />,
-  //   subItems: [
-  //     { name: "Set Closing Times", path: "/games/schedule", pro: false },
-  //     { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
-  //   ],
-  // },
-  // {
-  //   name: "Draw Management",
-  //   icon: <CalenderIcon />,
-  //   subItems: [
-  //     // { name: "Manage Draws", path: "/draws", pro: false },
-  //     { name: "View All Draws", path: "/draws/list", pro: false },
-  //     { name: "Create Draw ID", path: "/draws/create", pro: false },
-  //     { name: "Enter Winning Numbers", path: "/draws/winning-numbers", pro: false },
-  //   ],
-  // },
-  {
-    name: "User Management",
-    icon: <GroupIcon />,
-    subItems: [
-      { name: "All Users", path: "/users", pro: false },
-      { name: "Pending Approvals", path: "/users/pending-approval", pro: false },
-      { name: "Create System Users", path: "/users/create-admin", pro: false },
-      { name: "LMC Management", path: "/users/lmc", pro: false },
-    ],
-  },
-  {
-    name: "Financial Management",
-    icon: <PieChartIcon />,
-    subItems: [
-      { name: "Top-Up Wallet", path: "/financial/topup", pro: false },
-      { name: "Commission Payouts", path: "/financial/payouts", pro: false },
-    ],
-  },
-  {
-    name: "Broadcast Messages",
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
-      </svg>
-    ),
-    subItems: [
-      { name: "Send Broadcast", path: "/broadcasts/send", pro: false },
-      { name: "View Messages", path: "/broadcasts/view", pro: false },
-    ],
-  },
-  {
-    name: "APK Management",
-    icon: <DownloadIcon />,
-    subItems: [
-      { name: "Manage APKs", path: "/apk-management", pro: false },
-      { name: "Upload New APK", path: "/apk-management/upload", pro: false },
-    ],
-  },
-  {
-    name: "System Settings",
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
-      </svg>
-    ),
-    path: "/system-settings",
-  },
-  {
-    name: "Access Control",
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
-      </svg>
-    ),
-    subItems: [
-      { name: "Manage Roles", path: "/access-control/roles", pro: false },
-      { name: "Manage Permissions", path: "/access-control/permissions", pro: false },
-    ],
-  },
-  {
-    name: "Reports",
-    icon: <PieChartIcon />,
-    subItems: [
-      // { name: "Reports Dashboard", path: "/reports", pro: false },
-      // { name: "Game Activity", path: "/reports/game-activity", pro: false },
-      // { name: "LMC Performance", path: "/reports/lmc-performance", pro: false },
-      // { name: "Financial Activity", path: "/reports/financial-activity", pro: false },
-      // { name: "Banned Tickets", path: "/reports/banned-tickets", pro: false },
-      // { name: "Monetary Transactions", path: "/reports/monetary-transactions", pro: false },
-      // { name: "Payout Reconciliation", path: "/reports/payout-reconciliation", pro: false },
-      // { name: "Cash Top-ups", path: "/reports/cash-topups", pro: false },
-      { name: "Live Game Sales Report", path: "/reports/live-game-sales-report", pro: false },
-      { name: "Detailed Draw Accounting", path: "/reports/detailed-draw-accounting", pro: false },
-      { name: "Active Retailers", path: "/reports/active-retailers", pro: false },
-      { name: "Game Statistics", path: "/reports/games", pro: false },
-      { name: "Winning Numbers", path: "/reports/winning-numbers", pro: false },
-    ],
-  },
-];
-
-// Admin menu items (only Set Closing Times and View Games Closing Time under "Game Setup")
-const adminNavItems: NavItem[] = [
-  {
-    icon: <GridIcon />,
-    name: "Dashboard",
-    path: "/",
-  },
-  {
-    name: "Game Setup",
-    icon: <TaskIcon />,
-    subItems: [
-      { name: "Set Closing Times", path: "/games/schedule", pro: false },
-      { name: "View Games Closing Time", path: "/games/closing-times", pro: false },
-    ],
-  },
-  {
-    name: "Broadcast Messages",
-    icon: (
-      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-        <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
-      </svg>
-    ),
-    subItems: [
-      { name: "View Messages", path: "/broadcasts/view", pro: false },
-    ],
-  },
-  {
-    name: "Reports",
-    icon: <PieChartIcon />,
-    subItems: [
-      { name: "Reports Dashboard", path: "/reports", pro: false },
-      { name: "Game Activity", path: "/reports/game-activity", pro: false },
-      { name: "LMC Performance", path: "/reports/lmc-performance", pro: false },
-      { name: "Financial Activity", path: "/reports/financial-activity", pro: false },
-      { name: "Banned Tickets", path: "/reports/banned-tickets", pro: false },
-      { name: "Monetary Transactions", path: "/reports/monetary-transactions", pro: false },
-      { name: "Payout Reconciliation", path: "/reports/payout-reconciliation", pro: false },
-      { name: "Cash Top-ups", path: "/reports/cash-topups", pro: false },
-      { name: "Live Game Sales", path: "/reports/live-game-sales", pro: false },
-      { name: "Detailed Draw Info", path: "/reports/detailed-draw-info", pro: false },
-      { name: "Game Statistics", path: "/reports/games", pro: false },
-      { name: "Winning Numbers", path: "/reports/winning-numbers", pro: false },
-    ],
-  },
-];
-
 const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const { user, isLoading } = useAuth();
-  const { hasRouteAccess, loading: permissionsLoading } = usePermissions();
   const pathname = usePathname();
 
   // Memoize filtered navigation items to prevent constant re-rendering
   const navItems = useMemo(() => {
-    // Super admin sees everything
-    if (user?.role === 'super_admin') {
-      return superAdminNavItems;
-    }
-
-    // If permissions are still loading, return empty array to prevent showing incorrect menu
-    if (permissionsLoading) {
+    // If auth is still loading, return empty array
+    if (isLoading || !user) {
       return [];
     }
 
-    // For other users, filter based on permissions
-    const filtered = superAdminNavItems.map(item => {
-      // If item has subItems, filter them
-      if (item.subItems) {
-        const filteredSubItems = item.subItems.filter(subItem =>
-          hasRouteAccess(subItem.path)
-        );
+    // Generate menu items from user's privileges
+    if (user.privileges && user.privileges.length > 0) {
+      const privilegeMenuItems = generateMenuFromPrivileges(user.privileges);
 
-        // Only return the parent item if it has accessible sub-items
-        if (filteredSubItems.length > 0) {
-          return { ...item, subItems: filteredSubItems };
-        }
-        return null;
-      }
+      // Convert MenuItem[] to NavItem[] format
+      const convertedItems: NavItem[] = privilegeMenuItems.map(item => ({
+        name: item.name,
+        icon: item.icon,
+        path: item.path,
+        subItems: item.subItems,
+      }));
 
-      // For items with direct paths, check permission
-      if (item.path && !hasRouteAccess(item.path)) {
-        return null;
-      }
+      return convertedItems;
+    }
 
-      return item;
-    }).filter((item): item is NavItem => item !== null);
-
-    return filtered;
-  }, [user?.role, permissionsLoading, hasRouteAccess]);
+    // Fallback: If no privileges, return empty array
+    // Super admins should also have privileges assigned
+    return [];
+  }, [user, isLoading]);
 
   const renderMenuItems = (
     navItems: NavItem[],

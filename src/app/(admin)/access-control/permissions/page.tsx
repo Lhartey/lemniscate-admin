@@ -113,17 +113,20 @@ const PermissionsManagementPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Permission Management
+            Permission Management (Legacy)
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Manage system permissions that can be assigned to roles
+            View all low-level system permissions
+          </p>
+          <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
+            Note: Permissions are now managed through Privileges. This page is for reference and custom permission creation only.
           </p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
           className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200"
         >
-          Create New Permission
+          Create Custom Permission
         </button>
       </div>
 

@@ -2,11 +2,23 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from "next/navigation";
 import toast from 'react-hot-toast';
+import { getFirstAccessibleRoute } from '@/utils/privilegeRoutes';
 
 // Types
-interface Permission {
-  route?: string;
-  [key: string]: unknown;
+export interface Permission {
+  id: number;
+  name: string;
+  description: string | null;
+  route: string | null;
+}
+
+export interface Privilege {
+  id: number;
+  key: string;
+  display_name: string;
+  description: string | null;
+  frontend_route: string | null;
+  permissions: Permission[];
 }
 
 interface LMCProfile {
@@ -79,6 +91,7 @@ interface User {
   banned_until: string | null;
   role: string;
   last_login_at: string | null;
+  privileges?: Privilege[];
   lmc_profile?: LMCProfile;
   retailer_profile?: RetailerProfile;
   wallet?: Wallet;
@@ -217,8 +230,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         const userData: User = await response.json();
 
-        // Fetch user permissions
-        const userPermissions = await getRolesPermissions(userData?.role, tempTokens);
+        console.log('=== USER DATA FROM /api/auth/me ===');
+        console.log('Full user data:', JSON.stringify(userData, null, 2));
+        console.log('Privileges:', userData.privileges);
+        console.log('Number of privileges:', userData.privileges?.length || 0);
+        console.log('=== END USER DATA ===');
 
         // Check if user is banned
         if (userData.is_banned) {
@@ -283,45 +299,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (data.password_change_required) {
           router.push("/change-password");
         } else {
-          // Determine where to redirect based on permissions
-          let redirectPath = "/";
-
+          // Determine where to redirect based on privileges
           console.log('=== REDIRECT LOGIC DEBUG ===');
           console.log('User role:', userData.role);
-          console.log('User permissions:', userPermissions);
+          console.log('User privileges:', userData.privileges);
 
-          // If not super admin, check if user has access to dashboard
-          if (userData.role !== 'super_admin') {
-            if (userPermissions && Array.isArray(userPermissions) && userPermissions.length > 0) {
-              console.log('Checking permissions array:', userPermissions);
-
-              const hasDashboardAccess = userPermissions.some((p: Permission) => {
-                console.log('Checking permission:', p, 'Route:', p.route);
-                return p.route === '/';
-              });
-
-              console.log('Has dashboard access:', hasDashboardAccess);
-
-              // If no dashboard access, redirect to first available route
-              if (!hasDashboardAccess) {
-                const firstRoute = userPermissions.find((p: Permission) => p.route && p.route !== '/');
-                console.log('First available route:', firstRoute);
-                if (firstRoute?.route) {
-                  redirectPath = firstRoute.route;
-                  console.log(`✓ User doesn't have dashboard access. Redirecting to: ${redirectPath}`);
-                } else {
-                  console.warn('⚠ User has no accessible routes. Redirecting to dashboard anyway.');
-                }
-              } else {
-                console.log('✓ User has dashboard access. Redirecting to dashboard.');
-              }
-            } else {
-              console.warn('⚠ No permissions found for user:', userPermissions, 'Type:', typeof userPermissions);
-              console.warn('Redirecting to dashboard by default.');
-            }
-          } else {
-            console.log('✓ Super admin user. Redirecting to dashboard.');
-          }
+          const redirectPath = getFirstAccessibleRoute(userData.privileges);
 
           console.log('Final redirect path:', redirectPath);
           console.log('=== END REDIRECT DEBUG ===');
@@ -352,36 +335,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsLoading(false);
     }
   };
-
-  const getRolesPermissions = async (roleIdentifier: string, tempTokens: AuthTokens) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/super-admin/access-control/roles/${roleIdentifier}/permissions`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `${tempTokens.token_type} ${tempTokens.access_token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch role permissions");
-      }
-
-      const permissions = await response.json();
-      localStorage.setItem('user-permissions', JSON.stringify(permissions));
-      console.log('User permissions loaded:', permissions);
-
-      // Dispatch custom event to notify components that permissions have been updated
-      window.dispatchEvent(new Event('permissions-updated'));
-
-      return permissions;
-    } catch (error) {
-      console.error("Error fetching role permissions:", error);
-      // Store empty array if fetch fails
-      localStorage.setItem('user-permissions', JSON.stringify([]));
-      return [];
-    }
-  }
 
   // Logout function
   const logout = useCallback(() => {

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { userAPI, handleAPIError, CreateAdminPayload, accessControlAPI, Role } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import Form from '@/components/form/Form';
 import Input from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
@@ -18,7 +18,7 @@ interface CreateUserForm {
 }
 
 export default function CreateAdminUsersPage() {
-  const { user: currentUser } = useAuth();
+  const { hasPrivilege, loading: permissionsLoading } = usePermissions();
   const [creating, setCreating] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
@@ -55,13 +55,21 @@ export default function CreateAdminUsersPage() {
     fetchRoles();
   }, []);
 
-  // Only super admins can access this page
-  if (currentUser?.role !== 'super_admin') {
+  // Check if user has user management privilege
+  if (permissionsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!hasPrivilege('user_management')) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600">Only Super Admins can create system users.</p>
+          <p className="text-gray-600">You don&apos;t have permission to create system users.</p>
         </div>
       </div>
     );

@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { accessControlAPI, handleAPIError, Role, Permission, CreateRolePayload } from "@/lib/api";
+import { accessControlAPI, handleAPIError, Role, Privilege, CreateRolePayload } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import toast from "react-hot-toast";
 
 const RolesManagementPage: React.FC = () => {
   const [roles, setRoles] = useState<Role[]>([]);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [privileges, setPrivileges] = useState<Privilege[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Modal states
@@ -21,9 +21,9 @@ const RolesManagementPage: React.FC = () => {
   const [newRole, setNewRole] = useState<CreateRolePayload>({
     name: "",
     description: "",
-    permissions: [],
+    privilege_keys: [],
   });
-  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [editPrivilegeKeys, setEditPrivilegeKeys] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -33,12 +33,12 @@ const RolesManagementPage: React.FC = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [rolesData, permissionsData] = await Promise.all([
+      const [rolesData, privilegesData] = await Promise.all([
         accessControlAPI.listRoles(),
-        accessControlAPI.listPermissions()
+        accessControlAPI.listPrivileges()
       ]);
       setRoles(rolesData);
-      setPermissions(permissionsData);
+      setPrivileges(privilegesData);
     } catch (err) {
       toast.error(`Failed to fetch data: ${handleAPIError(err)}`);
     } finally {
@@ -53,7 +53,7 @@ const RolesManagementPage: React.FC = () => {
       setRoles([...roles, createdRole]);
       toast.success("Role created successfully!");
       setShowCreateModal(false);
-      setNewRole({ name: "", description: "", permissions: [] });
+      setNewRole({ name: "", description: "", privilege_keys: [] });
     } catch (err) {
       toast.error(`Failed to create role: ${handleAPIError(err)}`);
     } finally {
@@ -61,21 +61,21 @@ const RolesManagementPage: React.FC = () => {
     }
   };
 
-  const handleUpdatePermissions = async () => {
+  const handleUpdatePrivileges = async () => {
     if (!selectedRole) return;
 
     try {
       setIsSubmitting(true);
-      const updatedRole = await accessControlAPI.updateRolePermissions(selectedRole.id, {
-        permission_names: editPermissions
+      const updatedRole = await accessControlAPI.updateRolePrivileges(selectedRole.id, {
+        privilege_keys: editPrivilegeKeys
       });
       setRoles(roles.map(r => r.id === selectedRole.id ? updatedRole : r));
-      toast.success("Role permissions updated successfully!");
+      toast.success("Role privileges updated successfully!");
       setShowEditModal(false);
       setSelectedRole(null);
-      setEditPermissions([]);
+      setEditPrivilegeKeys([]);
     } catch (err) {
-      toast.error(`Failed to update permissions: ${handleAPIError(err)}`);
+      toast.error(`Failed to update privileges: ${handleAPIError(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -100,11 +100,9 @@ const RolesManagementPage: React.FC = () => {
 
   const openEditModal = (role: Role) => {
     setSelectedRole(role);
-    // Handle both string[] and Permission[] formats
-    const permissionNames = role.permissions.map(p =>
-      typeof p === 'string' ? p : p.name
-    );
-    setEditPermissions(permissionNames);
+    // Extract privilege keys from role's privileges
+    const privilegeKeys = role.privileges?.map(p => p.key) || [];
+    setEditPrivilegeKeys(privilegeKeys);
     setShowEditModal(true);
   };
 
@@ -113,20 +111,20 @@ const RolesManagementPage: React.FC = () => {
     setShowDeleteModal(true);
   };
 
-  const togglePermissionInNewRole = (permissionName: string) => {
+  const togglePrivilegeInNewRole = (privilegeKey: string) => {
     setNewRole(prev => ({
       ...prev,
-      permissions: prev.permissions.includes(permissionName)
-        ? prev.permissions.filter(p => p !== permissionName)
-        : [...prev.permissions, permissionName]
+      privilege_keys: prev.privilege_keys.includes(privilegeKey)
+        ? prev.privilege_keys.filter(p => p !== privilegeKey)
+        : [...prev.privilege_keys, privilegeKey]
     }));
   };
 
-  const togglePermissionInEdit = (permissionName: string) => {
-    setEditPermissions(prev =>
-      prev.includes(permissionName)
-        ? prev.filter(p => p !== permissionName)
-        : [...prev, permissionName]
+  const togglePrivilegeInEdit = (privilegeKey: string) => {
+    setEditPrivilegeKeys(prev =>
+      prev.includes(privilegeKey)
+        ? prev.filter(p => p !== privilegeKey)
+        : [...prev, privilegeKey]
     );
   };
 
@@ -176,30 +174,28 @@ const RolesManagementPage: React.FC = () => {
                 </p>
               </div>
               <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs font-medium rounded-full">
-                {role.permissions.length} permissions
+                {role.privileges?.length || 0} privileges
               </span>
             </div>
 
             <div className="mb-4">
               <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Permissions:
+                Privileges:
               </h4>
-              {role.permissions.length > 0 ? (
+              {role.privileges && role.privileges.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
-                  {role.permissions.map((permission, idx) => {
-                    const permissionName = typeof permission === 'string' ? permission : permission.name;
-                    return (
-                      <span
-                        key={idx}
-                        className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded"
-                      >
-                        {permissionName}
-                      </span>
-                    );
-                  })}
+                  {role.privileges.map((privilege) => (
+                    <span
+                      key={privilege.id}
+                      className="px-2 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs rounded"
+                      title={privilege.description || undefined}
+                    >
+                      {privilege.display_name}
+                    </span>
+                  ))}
                 </div>
               ) : (
-                <p className="text-sm text-gray-500 dark:text-gray-400">No permissions assigned</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">No privileges assigned</p>
               )}
             </div>
 
@@ -208,7 +204,7 @@ const RolesManagementPage: React.FC = () => {
                 onClick={() => openEditModal(role)}
                 className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200 text-sm"
               >
-                Edit Permissions
+                Edit Privileges
               </button>
               <button
                 onClick={() => openDeleteModal(role)}
@@ -233,13 +229,13 @@ const RolesManagementPage: React.FC = () => {
       {/* Create Role Modal */}
       <Modal isOpen={showCreateModal} onClose={() => {
         setShowCreateModal(false);
-        setNewRole({ name: "", description: "", permissions: [] });
+        setNewRole({ name: "", description: "", privilege_keys: [] });
       }}>
         <div className="p-6 sm:p-8">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Create New Role</h2>
             <p className="text-gray-600 dark:text-gray-400">
-              Create a new role and assign permissions
+              Create a new role and assign high-level privileges
             </p>
           </div>
 
@@ -253,7 +249,7 @@ const RolesManagementPage: React.FC = () => {
                   value={newRole.name}
                   onChange={(e) => setNewRole({ ...newRole, name: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="e.g., moderator"
+                  placeholder="e.g., Game Manager"
                 />
               </div>
 
@@ -272,23 +268,26 @@ const RolesManagementPage: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Permissions
+                  Privileges
                 </label>
                 <div className="space-y-2 max-h-64 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                  {permissions.map((permission) => (
-                    <label key={permission.id} className="flex items-start space-x-3 cursor-pointer">
+                  {privileges.map((privilege) => (
+                    <label key={privilege.id} className="flex items-start space-x-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 p-2 rounded">
                       <input
                         type="checkbox"
-                        checked={newRole.permissions.includes(permission.name)}
-                        onChange={() => togglePermissionInNewRole(permission.name)}
+                        checked={newRole.privilege_keys.includes(privilege.key)}
+                        onChange={() => togglePrivilegeInNewRole(privilege.key)}
                         className="mt-1 h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
                       />
-                      <div>
+                      <div className="flex-1">
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {permission.name}
+                          {privilege.display_name}
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {permission.description}
+                          {privilege.description || `Route: ${privilege.frontend_route}`}
+                        </div>
+                        <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                          {privilege.permissions.length} permission(s) included
                         </div>
                       </div>
                     </label>
@@ -301,7 +300,7 @@ const RolesManagementPage: React.FC = () => {
             <button
               onClick={() => {
                 setShowCreateModal(false);
-                setNewRole({ name: "", description: "", permissions: [] });
+                setNewRole({ name: "", description: "", privilege_keys: [] });
               }}
               disabled={isSubmitting}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors duration-200"
@@ -319,16 +318,16 @@ const RolesManagementPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Edit Permissions Modal */}
+      {/* Edit Privileges Modal */}
       <Modal isOpen={showEditModal && selectedRole !== null} onClose={() => {
         setShowEditModal(false);
         setSelectedRole(null);
-        setEditPermissions([]);
+        setEditPrivilegeKeys([]);
       }}>
         <div className="p-6 sm:p-8">
           <div className="mb-6">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-              Edit Permissions: {selectedRole?.name}
+              Edit Privileges: {selectedRole?.name}
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
               {selectedRole?.description}
@@ -337,20 +336,23 @@ const RolesManagementPage: React.FC = () => {
 
           <div>
               <div className="space-y-2 max-h-96 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                {permissions.map((permission) => (
-                  <label key={permission.id} className="flex items-start space-x-3 cursor-pointer">
+                {privileges.map((privilege) => (
+                  <label key={privilege.id} className="flex items-start space-x-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 p-2 rounded">
                     <input
                       type="checkbox"
-                      checked={editPermissions.includes(permission.name)}
-                      onChange={() => togglePermissionInEdit(permission.name)}
+                      checked={editPrivilegeKeys.includes(privilege.key)}
+                      onChange={() => togglePrivilegeInEdit(privilege.key)}
                       className="mt-1 h-4 w-4 text-blue-600 rounded focus:ring-blue-500"
                     />
-                    <div>
+                    <div className="flex-1">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {permission.name}
+                        {privilege.display_name}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {permission.description}
+                        {privilege.description || `Route: ${privilege.frontend_route}`}
+                      </div>
+                      <div className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                        {privilege.permissions.length} permission(s) included
                       </div>
                     </div>
                   </label>
@@ -363,7 +365,7 @@ const RolesManagementPage: React.FC = () => {
               onClick={() => {
                 setShowEditModal(false);
                 setSelectedRole(null);
-                setEditPermissions([]);
+                setEditPrivilegeKeys([]);
               }}
               disabled={isSubmitting}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors duration-200"
@@ -371,11 +373,11 @@ const RolesManagementPage: React.FC = () => {
               Cancel
             </button>
             <button
-              onClick={handleUpdatePermissions}
+              onClick={handleUpdatePrivileges}
               disabled={isSubmitting}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? "Updating..." : "Update Permissions"}
+              {isSubmitting ? "Updating..." : "Update Privileges"}
             </button>
           </div>
         </div>
@@ -401,9 +403,9 @@ const RolesManagementPage: React.FC = () => {
           </h3>
           <p className="text-gray-600 dark:text-gray-400 text-center mb-6">
             Are you sure you want to delete the role <strong>{selectedRole?.name}</strong>? This action cannot be undone.
-            {selectedRole && selectedRole.permissions.length > 0 && (
+            {selectedRole && selectedRole.privileges && selectedRole.privileges.length > 0 && (
               <span className="block mt-2 text-sm text-red-600 dark:text-red-400">
-                This role has {selectedRole.permissions.length} permission(s) assigned.
+                This role has {selectedRole.privileges.length} privilege(s) assigned.
               </span>
             )}
           </p>

@@ -3,10 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { APKVersion, apkAPI, handleAPIError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { usePermissions } from '@/hooks/usePermissions';
 import Link from 'next/link';
 
 export default function APKManagementPage() {
   const { user: currentUser } = useAuth();
+  const { hasPrivilege, loading: permissionsLoading } = usePermissions();
   const [apkVersions, setApkVersions] = useState<APKVersion[]>([]);
   const [loading, setLoading] = useState(true);
   const [settingActive, setSettingActive] = useState<number | null>(null);
@@ -78,8 +80,16 @@ export default function APKManagementPage() {
 
   // Removed unused formatFileSize function
 
-  // Only allow super admins to access this page
-  if (currentUser?.role !== 'super_admin') {
+  // Check if user has APK management privilege
+  if (permissionsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!hasPrivilege('apk_management')) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">

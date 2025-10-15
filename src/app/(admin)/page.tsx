@@ -1,6 +1,9 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
+import { getFirstAccessibleRoute } from "@/utils/privilegeRoutes";
 import { dashboardAPI, userAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics, User } from "@/lib/api";
 import DashboardChart from "@/components/charts/DashboardChart";
 import RetailerMap from "@/components/maps/RetailerMap";
@@ -18,6 +21,8 @@ interface DashboardStats {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const router = useRouter();
+  const { hasPrivilege, loading: permissionsLoading } = usePermissions();
   const [stats, setStats] = useState<DashboardStats>({
     activeGames: '-',
     totalUsers: '-',
@@ -105,6 +110,27 @@ export default function Dashboard() {
     loadDashboardData();
   }, [startDate, endDate, loadDashboardData]);
 
+  // Check if user has dashboard privilege, redirect to first available page if not
+  useEffect(() => {
+    if (permissionsLoading || !user) return;
+
+    console.log('=== DASHBOARD PAGE CHECK ===');
+    console.log('User:', user);
+    console.log('User privileges:', user.privileges);
+    console.log('hasPrivilege(dashboard):', hasPrivilege('dashboard'));
+
+    // Check if user has dashboard privilege
+    if (!hasPrivilege('dashboard')) {
+      console.log('❌ User does NOT have dashboard privilege, redirecting...');
+      const redirectPath = getFirstAccessibleRoute(user.privileges);
+      console.log(`Redirecting to: ${redirectPath}`);
+      router.push(redirectPath);
+    } else {
+      console.log('✅ User HAS dashboard privilege, staying on dashboard');
+    }
+    console.log('=== END DASHBOARD CHECK ===');
+  }, [permissionsLoading, user, hasPrivilege, router]);
+
   const formatCurrency = (value: string) => {
     const numValue = parseFloat(value);
     if (isNaN(numValue)) return value;
@@ -160,6 +186,18 @@ export default function Dashboard() {
       </div>
     );
   };
+
+  // Show loading state while checking privileges
+  if (permissionsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (error) {
     return (

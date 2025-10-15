@@ -2,7 +2,9 @@
 
 import React, { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
+import { getFirstAccessibleRoute } from "@/utils/privilegeRoutes";
 
 interface PermissionGuardProps {
   children: React.ReactNode;
@@ -17,7 +19,8 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
 }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { hasRouteAccess, loading, permissions } = usePermissions();
+  const { user } = useAuth();
+  const { hasRouteAccess, loading } = usePermissions();
 
   useEffect(() => {
     if (loading) return;
@@ -27,18 +30,13 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     console.log(`PermissionGuard checking route: ${routeToCheck}`);
 
     if (!hasRouteAccess(routeToCheck)) {
-      // Smart fallback: if no fallbackPath specified, find first accessible route
+      // Smart fallback: use specified fallback or find first accessible route based on privileges
       let redirectTo = fallbackPath;
 
       if (!redirectTo) {
-        const firstAccessibleRoute = permissions.find(p => p.route && p.route !== routeToCheck);
-        if (firstAccessibleRoute?.route) {
-          redirectTo = firstAccessibleRoute.route;
-          console.log(`PermissionGuard: Using first accessible route as fallback: ${redirectTo}`);
-        } else {
-          redirectTo = "/"; // Default fallback
-          console.log(`PermissionGuard: No accessible routes found, using default fallback: ${redirectTo}`);
-        }
+        // Use the user's privileges to determine where to redirect
+        redirectTo = getFirstAccessibleRoute(user?.privileges);
+        console.log(`PermissionGuard: Using first accessible route from privileges: ${redirectTo}`);
       }
 
       console.log(`PermissionGuard: Access denied to ${routeToCheck}, redirecting to ${redirectTo}`);
@@ -46,7 +44,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
     } else {
       console.log(`PermissionGuard: Access granted to ${routeToCheck}`);
     }
-  }, [hasRouteAccess, loading, requiredRoute, pathname, router, fallbackPath, permissions]);
+  }, [hasRouteAccess, loading, requiredRoute, pathname, router, fallbackPath, user]);
 
   if (loading) {
     return (
