@@ -10,6 +10,7 @@ import Select from '@/components/form/Select';
 import { ChevronDownIcon, EyeIcon, EyeCloseIcon } from '@/icons';
 
 interface CreateUserForm {
+  full_name: string;
   email: string;
   phone_number: string;
   password: string;
@@ -26,6 +27,7 @@ export default function CreateAdminUsersPage() {
   const [loadingRoles, setLoadingRoles] = useState(true);
 
   const [form, setForm] = useState<CreateUserForm>({
+    full_name: '',
     email: '',
     phone_number: '',
     password: '',
@@ -86,19 +88,20 @@ export default function CreateAdminUsersPage() {
   }));
 
   const validateForm = (): string | null => {
+    if (!form.full_name.trim()) return 'Full name is required';
     if (!form.email.trim()) return 'Email is required';
     if (!form.phone_number.trim()) return 'Phone number is required';
     if (!form.password.trim()) return 'Password is required';
     if (form.password.length < 8) return 'Password must be at least 8 characters';
-    
+
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(form.email)) return 'Please enter a valid email address';
-    
+
     // Phone number validation (basic)
     const phoneRegex = /^\+?[\d\s\-\(\)]{10,}$/;
     if (!phoneRegex.test(form.phone_number)) return 'Please enter a valid phone number';
-    
+
     return null;
   };
 
@@ -117,6 +120,7 @@ export default function CreateAdminUsersPage() {
 
     try {
       const payload = {
+        full_name: form.full_name.trim(),
         email: form.email.trim(),
         phone_number: form.phone_number.trim(),
         password: form.password,
@@ -133,6 +137,7 @@ export default function CreateAdminUsersPage() {
 
       // Reset form
       setForm({
+        full_name: '',
         email: '',
         phone_number: '',
         password: '',
@@ -155,71 +160,58 @@ export default function CreateAdminUsersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Create System Users
-          </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Create new system users with specific roles and permissions
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          Create System User
+        </h1>
       </div>
 
       {/* Success/Error Messages */}
       {successMessage && (
-        <div className="bg-green-50 border border-green-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <svg className="h-5 w-5 text-green-500 dark:text-green-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
               </svg>
+              <p className="text-sm font-medium text-green-800 dark:text-green-200">{successMessage}</p>
             </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-green-800">{successMessage}</p>
-            </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setSuccessMessage('')}
-                className="inline-flex text-green-400 hover:text-green-600"
-              >
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
+            <button
+              onClick={() => setSuccessMessage('')}
+              className="text-green-400 hover:text-green-600 dark:hover:text-green-300 transition-colors"
+            >
+              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              </svg>
+            </button>
           </div>
         </div>
       )}
 
       {errorMessage && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg className="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <svg className="h-5 w-5 text-red-500 dark:text-red-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
               </svg>
+              <p className="text-sm font-medium text-red-800 dark:text-red-200">{errorMessage}</p>
             </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-red-800">{errorMessage}</p>
-            </div>
-            <div className="ml-auto pl-3">
-              <button
-                onClick={() => setErrorMessage('')}
-                className="inline-flex text-red-400 hover:text-red-600"
-              >
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
+            <button
+              onClick={() => setErrorMessage('')}
+              className="text-red-400 hover:text-red-600 dark:hover:text-red-300 transition-colors"
+            >
+              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              </svg>
+            </button>
           </div>
         </div>
       )}
 
       {/* Create User Form */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded-lg">
-        <div className="px-4 py-5 sm:p-6">
+      <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl">
+        <div className="px-6 py-5">
           <Form onSubmit={handleSubmit} className="space-y-6">
             
             {/* Role Selection */}
@@ -256,6 +248,18 @@ export default function CreateAdminUsersPage() {
                   )}
                 </>
               )}
+            </div>
+
+            {/* Full Name */}
+            <div>
+              <Label>Full Name *</Label>
+              <Input
+                type="text"
+                placeholder="Enter full name"
+                defaultValue={form.full_name}
+                onChange={(e) => handleInputChange('full_name', e.target.value)}
+                className="dark:bg-gray-700"
+              />
             </div>
 
             {/* Email */}
@@ -307,11 +311,12 @@ export default function CreateAdminUsersPage() {
             </div>
 
             {/* Submit Button */}
-            <div className="flex justify-end space-x-3">
+            <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {
                   setForm({
+                    full_name: '',
                     email: '',
                     phone_number: '',
                     password: '',
@@ -320,22 +325,22 @@ export default function CreateAdminUsersPage() {
                   setErrorMessage('');
                   setSuccessMessage('');
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
+                className="px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
               >
                 Reset
               </button>
               <button
                 type="submit"
                 disabled={creating || loadingRoles}
-                className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
               >
                 {creating ? (
-                  <div className="flex items-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <div className="flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
-                    Creating User...
+                    <span>Creating User...</span>
                   </div>
                 ) : (
                   `Create User${form.role_name ? ` (${form.role_name})` : ''}`

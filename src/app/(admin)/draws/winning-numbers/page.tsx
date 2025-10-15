@@ -370,64 +370,55 @@ const EnterWinningNumbers: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-4">
           <button
             onClick={() => router.back()}
-            className="mb-4 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+            className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             Back
           </button>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Enter Winning Numbers</h1>
-          <p className="mt-2 text-lg text-gray-600 dark:text-gray-400">
-            Enter winning numbers for a lottery game. Select a configuration and choose a game end date to get started.
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Enter Winning Numbers</h1>
         </div>
+      </div>
 
-        {/* Success Message */}
-        {successMessage && (
-          <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 border-l-4 border-green-400 rounded-lg shadow-sm">
-            <div className="flex items-center">
-              <CheckCircleIcon className="w-5 h-5 text-green-400 mr-3" />
-              <p className="text-green-700 dark:text-green-300 font-medium">{successMessage}</p>
-            </div>
+      {/* Success Message */}
+      {successMessage && (
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <CheckCircleIcon className="w-5 h-5 text-green-500 dark:text-green-400 flex-shrink-0" />
+            <p className="text-green-700 dark:text-green-300 font-medium">{successMessage}</p>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Error Message */}
-        {errors.general && (
-          <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 rounded-lg shadow-sm">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 text-red-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-              </svg>
-              <p className="text-red-700 dark:text-red-300 font-medium">{errors.general}</p>
-            </div>
+      {/* Error Message */}
+      {errors.general && (
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <svg className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
+            <p className="text-red-700 dark:text-red-300 font-medium">{errors.general}</p>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Main Form Card */}
-        <div className="bg-white dark:bg-gray-800 shadow-xl rounded-2xl overflow-hidden">
-          <form onSubmit={handleSubmit} className="divide-y divide-gray-200 dark:divide-gray-700">
-            
-            {/* Game Selection Section */}
-            <div className="p-8">
-              <div className="flex items-center mb-6">
-                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mr-4">
-                  <svg className="w-5 h-5 text-blue-600 dark:text-blue-300" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Game Selection</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Choose a configuration and select a game end date for winning numbers entry</p>
-                </div>
-              </div>
+      {/* Main Form Card */}
+      <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+        <form onSubmit={handleSubmit} className="divide-y divide-gray-200 dark:divide-gray-700">
+
+          {/* Game Selection Section */}
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Game Selection</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Choose a configuration and select a game that has ended</p>
+            </div>
 
               <div className="grid grid-cols-1 gap-6">
                 {/* Configuration Selection */}
@@ -764,21 +755,14 @@ const EnterWinningNumbers: React.FC = () => {
               )}
             </div>
 
-            {/* Winning Numbers Entry Section */}
-            <div className="p-8">
-              <div className="flex items-center mb-6">
-                <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mr-4">
-                  <svg className="w-5 h-5 text-green-600 dark:text-green-300" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Winning Numbers</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Enter the winning numbers in the boxes below
-                  </p>
-                </div>
-              </div>
+          {/* Winning Numbers Entry Section */}
+          <div className="p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Winning Numbers</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Enter the winning numbers in the boxes below
+              </p>
+            </div>
 
               <div className="grid grid-cols-1 gap-6">
                 {/* Winning Numbers Input */}
@@ -841,27 +825,27 @@ const EnterWinningNumbers: React.FC = () => {
               </div>
             </div>
 
-            {/* Submit Section */}
-            <div className="px-8 py-6 bg-gray-50 dark:bg-gray-800/50">
-              <div className="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0 sm:space-x-4">
-                <div className="text-sm text-gray-500 dark:text-gray-400">
-                  <span className="text-red-500">*</span> Required fields
-                </div>
-                <div className="flex items-center space-x-4">
-                  <button
-                    type="button"
-                    onClick={() => router.back()}
-                    className="px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 font-medium transition-colors duration-200"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || !selectedGame || !selectedEndDate || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false) || winningNumbersStatus?.is_confirmed || hasCurrentUserAlreadyEntered()}
-                    className={`px-8 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      isSubmitting ? "cursor-not-allowed" : ""
-                    }`}
-                  >
+          {/* Submit Section */}
+          <div className="px-6 py-5 bg-gray-50 dark:bg-gray-800/50">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                <span className="text-red-500">*</span> Required fields
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="px-5 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 font-medium transition-colors text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !selectedGame || !selectedEndDate || (selectedGame?.end_time ? !hasGameEnded(selectedGame.end_time) : false) || winningNumbersStatus?.is_confirmed || hasCurrentUserAlreadyEntered()}
+                  className={`px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm ${
+                    isSubmitting ? "cursor-not-allowed" : ""
+                  }`}
+                >
                     {isSubmitting ? (
                       <div className="flex items-center">
                         <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
@@ -890,12 +874,11 @@ const EnterWinningNumbers: React.FC = () => {
                         Enter Winning Numbers
                       </>
                     )}
-                  </button>
-                </div>
+                </button>
               </div>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
     </div>
   );

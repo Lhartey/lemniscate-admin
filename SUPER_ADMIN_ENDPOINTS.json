@@ -1,0 +1,527 @@
+{
+  "base_url": "https://infinity.nla-fidelity.org/api",
+  "version": "1.0",
+  "last_updated": "2025-10-15",
+  "sections": [
+    {
+      "id": 1,
+      "name": "Dashboard",
+      "pages": [
+        {
+          "name": "Dashboard Page",
+          "path": "/",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/active-games-count"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/total-users-count"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/pending-draws-count"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/revenue-this-month"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/total-winnings"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/user-registration-analytics"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/revenue-analytics"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/game-performance-analytics"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/dashboard/recent-activities"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/users?role=retailer&limit=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Game Management",
+      "pages": [
+        {
+          "name": "Templates List Page",
+          "path": "/games/templates",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/templates/"
+            },
+            {
+              "method": "DELETE",
+              "endpoint": "/admin/templates/{templateId}"
+            }
+          ]
+        },
+        {
+          "name": "Create Template Page",
+          "path": "/games/templates/create",
+          "endpoints": [
+            {
+              "method": "POST",
+              "endpoint": "/admin/templates/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/templates/{templateId}/upload-image"
+            }
+          ]
+        },
+        {
+          "name": "Edit Template Page",
+          "path": "/games/templates/edit/{id}",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/templates/{templateId}"
+            },
+            {
+              "method": "PUT",
+              "endpoint": "/admin/templates/{templateId}"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/templates/{templateId}/upload-image"
+            }
+          ]
+        },
+        {
+          "name": "Game Configurations List Page",
+          "path": "/game-configurations",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/game-configurations/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/game-configurations/{configId}/launch"
+            },
+            {
+              "method": "DELETE",
+              "endpoint": "/admin/game-configurations/{configId}"
+            }
+          ]
+        },
+        {
+          "name": "Create Game Configuration Page",
+          "path": "/game-configurations/create",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/templates/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/game-configurations/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/game-configurations/{configId}/upload-image"
+            }
+          ]
+        },
+        {
+          "name": "Manage Games Page",
+          "path": "/games/manage",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/games/"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/game-configurations/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/game-configurations/{configId}/launch"
+            },
+            {
+              "method": "PUT",
+              "endpoint": "/admin/games/{gameId}"
+            },
+            {
+              "method": "DELETE",
+              "endpoint": "/admin/games/{gameId}"
+            }
+          ]
+        },
+        {
+          "name": "Winning Numbers Entry Page",
+          "path": "/draws/winning-numbers",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/games/active"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/games/{gameId}/winning-numbers-status"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/games/{gameId}/winning-numbers/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "User Management",
+      "pages": [
+        {
+          "name": "All Users Page",
+          "path": "/users",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/users"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/ban"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/unban"
+            },
+            {
+              "method": "PUT",
+              "endpoint": "/admin/users/{userId}/status"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/users/{userId}"
+            }
+          ]
+        },
+        {
+          "name": "Pending Approval Page",
+          "path": "/users/pending-approval",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/unapproved-users"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/approve"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/reject"
+            }
+          ]
+        },
+        {
+          "name": "Create Admin Page",
+          "path": "/users/create-admin",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/access-control/roles"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/super-admin/users?role_name={role_name}"
+            }
+          ]
+        },
+        {
+          "name": "LMC Management Page",
+          "path": "/users/lmc",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/users?role=lmc"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/users?role=retailer"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/auth/signup/lmc"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/lmc/{lmcProfileId}/retailers"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/wallet/topup"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Financial Management",
+      "pages": [
+        {
+          "name": "Top-Up Wallet Page",
+          "path": "/financial/topup",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/users?limit=1000"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/users/{userId}/wallet/topup"
+            }
+          ]
+        },
+        {
+          "name": "Commission Payouts Page",
+          "path": "/financial/payouts",
+          "endpoints": [
+            {
+              "method": "POST",
+              "endpoint": "/admin/commissions/trigger-payout-job"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/reports/lmc-commissions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Broadcast Messages",
+      "pages": [
+        {
+          "name": "Send Broadcast Page",
+          "path": "/broadcasts/send",
+          "endpoints": [
+            {
+              "method": "POST",
+              "endpoint": "/super-admin/broadcasts"
+            }
+          ]
+        },
+        {
+          "name": "View Broadcasts Page",
+          "path": "/broadcasts/view",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/broadcasts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "APK Management",
+      "pages": [
+        {
+          "name": "APK Management Page",
+          "path": "/apk-management",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/pos-apks/"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/admin/pos-apks/{versionId}/set-active"
+            },
+            {
+              "method": "DELETE",
+              "endpoint": "/admin/pos-apks/{versionId}"
+            }
+          ]
+        },
+        {
+          "name": "Upload APK Page",
+          "path": "/apk-management/upload",
+          "endpoints": [
+            {
+              "method": "POST",
+              "endpoint": "/admin/pos-apks/upload"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "System Settings",
+      "pages": [
+        {
+          "name": "System Settings Page",
+          "path": "/system-settings",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/system-settings"
+            },
+            {
+              "method": "PUT",
+              "endpoint": "/super-admin/system-settings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Access Control",
+      "pages": [
+        {
+          "name": "Roles Management Page",
+          "path": "/access-control/roles",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/access-control/roles"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/access-control/permissions"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/super-admin/access-control/roles"
+            },
+            {
+              "method": "PUT",
+              "endpoint": "/super-admin/access-control/roles/{roleId}/permissions"
+            },
+            {
+              "method": "DELETE",
+              "endpoint": "/super-admin/access-control/roles/{roleId}"
+            }
+          ]
+        },
+        {
+          "name": "Permissions Management Page",
+          "path": "/access-control/permissions",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/access-control/permissions"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/super-admin/access-control/actions"
+            },
+            {
+              "method": "POST",
+              "endpoint": "/super-admin/access-control/permissions"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Reports",
+      "pages": [
+        {
+          "name": "Live Game Sales Page",
+          "path": "/reports/live-game-sales-report",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/reports/live-game-sales"
+            }
+          ]
+        },
+        {
+          "name": "Detailed Draw Accounting Page",
+          "path": "/reports/detailed-draw-accounting",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/game-configurations/"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/admin/reports/detailed-draw-accounting"
+            }
+          ]
+        },
+        {
+          "name": "Active Retailers Page",
+          "path": "/reports/active-retailers",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/reports/active-retailers"
+            }
+          ]
+        },
+        {
+          "name": "Game Statistics Page",
+          "path": "/reports/games",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/admin/reports/games/{gameId}/statistics"
+            }
+          ]
+        },
+        {
+          "name": "Winning Numbers Report Page",
+          "path": "/reports/winning-numbers",
+          "endpoints": [
+            {
+              "method": "GET",
+              "endpoint": "/api/public/game-configurations"
+            },
+            {
+              "method": "GET",
+              "endpoint": "/api/public/result"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "authentication": {
+    "type": "Bearer Token",
+    "header": "Authorization: Bearer {access_token}",
+    "endpoints": [
+      {
+        "method": "POST",
+        "endpoint": "/auth/login"
+      },
+      {
+        "method": "POST",
+        "endpoint": "/auth/refresh"
+      },
+      {
+        "method": "POST",
+        "endpoint": "/auth/logout"
+      }
+    ]
+  }
+}
