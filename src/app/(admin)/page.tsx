@@ -117,10 +117,10 @@ export default function Dashboard() {
     console.log('=== DASHBOARD PAGE CHECK ===');
     console.log('User:', user);
     console.log('User privileges:', user.privileges);
-    console.log('hasPrivilege(dashboard):', hasPrivilege('dashboard'));
+    console.log('hasPrivilege(dashboard_page):', hasPrivilege('dashboard_page'));
 
     // Check if user has dashboard privilege
-    if (!hasPrivilege('dashboard')) {
+    if (!hasPrivilege('dashboard_page')) {
       console.log('❌ User does NOT have dashboard privilege, redirecting...');
       const redirectPath = getFirstAccessibleRoute(user.privileges);
       console.log(`Redirecting to: ${redirectPath}`);

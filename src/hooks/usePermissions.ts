@@ -97,33 +97,52 @@ export const usePermissions = () => {
       }
     }
 
-    // Map routes to required privileges
-    // This determines which privilege is needed for each route pattern
+    // Map routes to required privileges (now page-specific)
+    // This determines which privilege is needed for each route
     const routePrivilegeMap: Record<string, string> = {
-      '/': 'dashboard',
-      '/games/templates': 'game_management',
-      '/game-configurations': 'game_management',
-      '/games/manage': 'game_management',
-      '/draws/winning-numbers': 'game_management',
-      '/users': 'user_management',
-      '/users/pending-approval': 'user_management',
-      '/users/create-admin': 'user_management',
-      '/users/lmc': 'user_management',
-      '/financial/topup': 'financial_management',
-      '/financial/payouts': 'financial_management',
-      '/broadcasts/send': 'broadcast_messages',
-      '/broadcasts/view': 'broadcast_messages',
-      '/apk-management': 'apk_management',
-      '/apk-management/upload': 'apk_management',
-      '/system-settings': 'system_settings',
-      '/access-control/roles': 'access_control',
-      '/access-control/privileges': 'access_control',
-      '/access-control/permissions': 'access_control',
-      '/reports/live-game-sales-report': 'reports',
-      '/reports/detailed-draw-accounting': 'reports',
-      '/reports/active-retailers': 'reports',
-      '/reports/games': 'reports',
-      '/reports/winning-numbers': 'reports',
+      // Dashboard
+      '/': 'dashboard_page',
+
+      // Game Management - each page has its own privilege
+      '/games/templates': 'games_templates',
+      '/games/templates/create': 'games_templates_create',
+      '/games/templates/edit': 'games_templates_edit_id',
+      '/game-configurations': 'game-configurations',
+      '/game-configurations/create': 'game-configurations_create',
+      '/games/manage': 'games_manage',
+      '/draws/winning-numbers': 'draws_winning-numbers',
+
+      // User Management - each page has its own privilege
+      '/users': 'users',
+      '/users/pending-approval': 'users_pending-approval',
+      '/users/create-admin': 'users_create-admin',
+      '/users/lmc': 'users_lmc',
+
+      // Financial Management - each page has its own privilege
+      '/financial/topup': 'financial_topup',
+      '/financial/payouts': 'financial_payouts',
+
+      // Broadcast Messages - each page has its own privilege
+      '/broadcasts/send': 'broadcasts_send',
+      '/broadcasts/view': 'broadcasts_view',
+
+      // APK Management - each page has its own privilege
+      '/apk-management': 'apk-management',
+      '/apk-management/upload': 'apk-management_upload',
+
+      // System Settings
+      '/system-settings': 'system-settings',
+
+      // Access Control - each page has its own privilege
+      '/access-control/roles': 'access-control_roles',
+      '/access-control/permissions': 'access-control_permissions',
+
+      // Reports - each page has its own privilege
+      '/reports/live-game-sales-report': 'reports_live-game-sales-report',
+      '/reports/detailed-draw-accounting': 'reports_detailed-draw-accounting',
+      '/reports/active-retailers': 'reports_active-retailers',
+      '/reports/games': 'reports_games',
+      '/reports/winning-numbers': 'reports_winning-numbers',
     };
 
     // Check if user has the required privilege for this route

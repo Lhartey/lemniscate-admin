@@ -89,7 +89,7 @@ export default function APKManagementPage() {
     );
   }
 
-  if (!hasPrivilege('apk_management')) {
+  if (!hasPrivilege('apk-management')) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">

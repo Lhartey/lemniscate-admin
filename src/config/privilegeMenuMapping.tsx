@@ -25,52 +25,121 @@ export interface MenuItem {
 /**
  * Maps privilege keys to menu items with their icons and structure
  * This centralizes the mapping between backend privileges and frontend menu display
+ *
+ * NOTE: Privileges are now page-specific. Each page has its own privilege key.
+ * Menu grouping is handled by the generateMenuFromPrivileges function.
  */
 export const privilegeMenuMapping: Record<string, MenuItem> = {
-  dashboard: {
-    privilegeKey: "dashboard",
+  // Dashboard
+  dashboard_page: {
+    privilegeKey: "dashboard_page",
     name: "Dashboard",
     icon: <GridIcon />,
     path: "/",
     order: 1,
   },
-  game_management: {
-    privilegeKey: "game_management",
-    name: "Game Management",
+
+  // Game Management - Individual page privileges
+  games_templates: {
+    privilegeKey: "games_templates",
+    name: "Templates",
     icon: <TaskIcon />,
+    path: "/games/templates",
     order: 2,
-    subItems: [
-      { name: "Templates", path: "/games/templates" },
-      { name: "Games", path: "/game-configurations" },
-      { name: "View Games Closing Time", path: "/games/manage" },
-      { name: "Enter Winning Numbers", path: "/draws/winning-numbers" },
-    ],
   },
-  user_management: {
-    privilegeKey: "user_management",
-    name: "User Management",
-    icon: <GroupIcon />,
+  games_templates_create: {
+    privilegeKey: "games_templates_create",
+    name: "Create Template",
+    icon: <TaskIcon />,
+    path: "/games/templates/create",
     order: 3,
-    subItems: [
-      { name: "All Users", path: "/users" },
-      { name: "Pending Approvals", path: "/users/pending-approval" },
-      { name: "Create System Users", path: "/users/create-admin" },
-      { name: "LMC Management", path: "/users/lmc" },
-    ],
   },
-  financial_management: {
-    privilegeKey: "financial_management",
-    name: "Financial Management",
+  // games_templates_edit_id: {
+  //   privilegeKey: "games_templates_edit_id",
+  //   name: "Edit Template",
+  //   icon: <TaskIcon />,
+  //   path: "/games/templates/edit",
+  //   order: 4,
+  // },
+  "game-configurations": {
+    privilegeKey: "game-configurations",
+    name: "Games",
+    icon: <TaskIcon />,
+    path: "/game-configurations",
+    order: 5,
+  },
+  "game-configurations_create": {
+    privilegeKey: "game-configurations_create",
+    name: "Create Game Configuration",
+    icon: <TaskIcon />,
+    path: "/game-configurations/create",
+    order: 6,
+  },
+  games_manage: {
+    privilegeKey: "games_manage",
+    name: "View Games Closing Time",
+    icon: <TaskIcon />,
+    path: "/games/manage",
+    order: 7,
+  },
+  "draws_winning-numbers": {
+    privilegeKey: "draws_winning-numbers",
+    name: "Enter Winning Numbers",
+    icon: <TaskIcon />,
+    path: "/draws/winning-numbers",
+    order: 8,
+  },
+
+  // User Management - Individual page privileges
+  users: {
+    privilegeKey: "users",
+    name: "All Users",
+    icon: <GroupIcon />,
+    path: "/users",
+    order: 9,
+  },
+  "users_pending-approval": {
+    privilegeKey: "users_pending-approval",
+    name: "Pending Approvals",
+    icon: <GroupIcon />,
+    path: "/users/pending-approval",
+    order: 10,
+  },
+  "users_create-admin": {
+    privilegeKey: "users_create-admin",
+    name: "Create System Users",
+    icon: <GroupIcon />,
+    path: "/users/create-admin",
+    order: 11,
+  },
+  users_lmc: {
+    privilegeKey: "users_lmc",
+    name: "LMC Management",
+    icon: <GroupIcon />,
+    path: "/users/lmc",
+    order: 12,
+  },
+
+  // Financial Management - Individual page privileges
+  financial_topup: {
+    privilegeKey: "financial_topup",
+    name: "Top-Up Wallet",
     icon: <PieChartIcon />,
-    order: 4,
-    subItems: [
-      { name: "Top-Up Wallet", path: "/financial/topup" },
-      { name: "Commission Payouts", path: "/financial/payouts" },
-    ],
+    path: "/financial/topup",
+    order: 13,
   },
-  broadcast_messages: {
-    privilegeKey: "broadcast_messages",
-    name: "Broadcast Messages",
+  financial_payouts: {
+    privilegeKey: "financial_payouts",
+    name: "Commission Payouts",
+    icon: <PieChartIcon />,
+    path: "/financial/payouts",
+    order: 14,
+  },
+
+  // Broadcast Messages - Individual page privileges
+  broadcasts_send: {
+    privilegeKey: "broadcasts_send",
+    name: "Send Broadcast",
     icon: (
       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
         <path
@@ -80,24 +149,44 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
         />
       </svg>
     ),
-    order: 5,
-    subItems: [
-      { name: "Send Broadcast", path: "/broadcasts/send" },
-      { name: "View Messages", path: "/broadcasts/view" },
-    ],
+    path: "/broadcasts/send",
+    order: 15,
   },
-  apk_management: {
-    privilegeKey: "apk_management",
-    name: "APK Management",
+  broadcasts_view: {
+    privilegeKey: "broadcasts_view",
+    name: "View Messages",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path
+          fillRule="evenodd"
+          d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z"
+          clipRule="evenodd"
+        />
+      </svg>
+    ),
+    path: "/broadcasts/view",
+    order: 16,
+  },
+
+  // APK Management - Individual page privileges
+  "apk-management": {
+    privilegeKey: "apk-management",
+    name: "Manage APKs",
     icon: <DownloadIcon />,
-    order: 6,
-    subItems: [
-      { name: "Manage APKs", path: "/apk-management" },
-      { name: "Upload New APK", path: "/apk-management/upload" },
-    ],
+    path: "/apk-management",
+    order: 17,
   },
-  system_settings: {
-    privilegeKey: "system_settings",
+  "apk-management_upload": {
+    privilegeKey: "apk-management_upload",
+    name: "Upload New APK",
+    icon: <DownloadIcon />,
+    path: "/apk-management/upload",
+    order: 18,
+  },
+
+  // System Settings
+  "system-settings": {
+    privilegeKey: "system-settings",
     name: "System Settings",
     icon: (
       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -109,10 +198,122 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
       </svg>
     ),
     path: "/system-settings",
-    order: 7,
+    order: 19,
+  },
+
+  // Access Control - Individual page privileges
+  "access-control_roles": {
+    privilegeKey: "access-control_roles",
+    name: "Manage Roles",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path
+          fillRule="evenodd"
+          d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+          clipRule="evenodd"
+        />
+      </svg>
+    ),
+    path: "/access-control/roles",
+    order: 20,
+  },
+  "access-control_permissions": {
+    privilegeKey: "access-control_permissions",
+    name: "Manage Permissions",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path
+          fillRule="evenodd"
+          d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+          clipRule="evenodd"
+        />
+      </svg>
+    ),
+    path: "/access-control/permissions",
+    order: 21,
+  },
+
+  // Reports - Individual page privileges
+  "reports_live-game-sales-report": {
+    privilegeKey: "reports_live-game-sales-report",
+    name: "Live Game Sales Report",
+    icon: <PieChartIcon />,
+    path: "/reports/live-game-sales-report",
+    order: 22,
+  },
+  "reports_detailed-draw-accounting": {
+    privilegeKey: "reports_detailed-draw-accounting",
+    name: "Detailed Draw Accounting",
+    icon: <PieChartIcon />,
+    path: "/reports/detailed-draw-accounting",
+    order: 23,
+  },
+  "reports_active-retailers": {
+    privilegeKey: "reports_active-retailers",
+    name: "Active Retailers",
+    icon: <PieChartIcon />,
+    path: "/reports/active-retailers",
+    order: 24,
+  },
+  reports_games: {
+    privilegeKey: "reports_games",
+    name: "Game Statistics",
+    icon: <PieChartIcon />,
+    path: "/reports/games",
+    order: 25,
+  },
+  "reports_winning-numbers": {
+    privilegeKey: "reports_winning-numbers",
+    name: "Winning Numbers",
+    icon: <PieChartIcon />,
+    path: "/reports/winning-numbers",
+    order: 26,
+  },
+};
+
+/**
+ * Category definitions for grouping related privileges into submenus
+ */
+const privilegeCategories = {
+  game_management: {
+    name: "Game Management",
+    icon: <TaskIcon />,
+    order: 2,
+    prefixes: ["games_", "game-", "draws_"],
+  },
+  user_management: {
+    name: "User Management",
+    icon: <GroupIcon />,
+    order: 9,
+    prefixes: ["users"],
+  },
+  financial_management: {
+    name: "Financial Management",
+    icon: <PieChartIcon />,
+    order: 13,
+    prefixes: ["financial_"],
+  },
+  broadcasts: {
+    name: "Broadcast Messages",
+    icon: (
+      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+        <path
+          fillRule="evenodd"
+          d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z"
+          clipRule="evenodd"
+        />
+      </svg>
+    ),
+    order: 15,
+    prefixes: ["broadcasts_"],
+  },
+  apk_management: {
+    name: "APK Management",
+    icon: <DownloadIcon />,
+    order: 17,
+    prefixes: ["apk-"],
   },
   access_control: {
-    privilegeKey: "access_control",
     name: "Access Control",
     icon: (
       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -123,32 +324,38 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
         />
       </svg>
     ),
-    order: 8,
-    subItems: [
-      { name: "Manage Roles", path: "/access-control/roles" },
-      { name: "Manage Privileges", path: "/access-control/privileges" },
-      // { name: "Manage Permissions", path: "/access-control/permissions" },
-    ],
+    order: 20,
+    prefixes: ["access-control_"],
   },
   reports: {
-    privilegeKey: "reports",
     name: "Reports",
     icon: <PieChartIcon />,
-    order: 9,
-    subItems: [
-      { name: "Live Game Sales Report", path: "/reports/live-game-sales-report" },
-      { name: "Detailed Draw Accounting", path: "/reports/detailed-draw-accounting" },
-      { name: "Active Retailers", path: "/reports/active-retailers" },
-      { name: "Game Statistics", path: "/reports/games" },
-      { name: "Winning Numbers", path: "/reports/winning-numbers" },
-    ],
+    order: 22,
+    prefixes: ["reports_"],
   },
 };
 
 /**
- * Converts user privileges into menu items
+ * Determines which category a privilege belongs to based on its key
+ */
+const getCategoryForPrivilege = (privilegeKey: string): string | null => {
+  for (const [categoryKey, category] of Object.entries(privilegeCategories)) {
+    if (category.prefixes.some(prefix => privilegeKey.startsWith(prefix))) {
+      return categoryKey;
+    }
+  }
+  return null;
+};
+
+/**
+ * Converts user privileges into menu items with intelligent grouping
  * @param privileges - Array of privileges from user object
  * @returns Sorted array of menu items that the user has access to
+ *
+ * Behavior:
+ * - Single privileges appear as top-level menu items
+ * - Multiple related privileges are grouped under a parent section with subItems
+ * - Categories with only one privilege show as top-level item (no submenu)
  */
 export const generateMenuFromPrivileges = (
   privileges: Array<{ key: string; display_name: string }> | undefined
@@ -158,12 +365,52 @@ export const generateMenuFromPrivileges = (
   }
 
   const menuItems: MenuItem[] = [];
+  const categorizedPrivileges: Record<string, MenuItem[]> = {};
+  const standalonePrivileges: MenuItem[] = [];
 
-  // Map each privilege to its corresponding menu item
+  // First pass: categorize all privileges
   for (const privilege of privileges) {
     const menuItem = privilegeMenuMapping[privilege.key];
-    if (menuItem) {
-      menuItems.push(menuItem);
+    if (!menuItem) continue;
+
+    const category = getCategoryForPrivilege(privilege.key);
+
+    if (category) {
+      if (!categorizedPrivileges[category]) {
+        categorizedPrivileges[category] = [];
+      }
+      categorizedPrivileges[category].push(menuItem);
+    } else {
+      // Standalone privileges (like dashboard, system_settings)
+      standalonePrivileges.push(menuItem);
+    }
+  }
+
+  // Second pass: create menu structure
+  // Add standalone items as-is
+  menuItems.push(...standalonePrivileges);
+
+  // Process categorized items
+  for (const [categoryKey, items] of Object.entries(categorizedPrivileges)) {
+    const category = privilegeCategories[categoryKey as keyof typeof privilegeCategories];
+
+    if (items.length === 1) {
+      // Single item in category - show as top-level menu item
+      menuItems.push(items[0]);
+    } else {
+      // Multiple items - create parent menu with subitems
+      const parentMenuItem: MenuItem = {
+        privilegeKey: categoryKey,
+        name: category.name,
+        icon: category.icon,
+        order: category.order,
+        subItems: items.map(item => ({
+          name: item.name,
+          path: item.path || "",
+          privilegeKey: item.privilegeKey,
+        })),
+      };
+      menuItems.push(parentMenuItem);
     }
   }
 

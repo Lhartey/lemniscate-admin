@@ -64,7 +64,7 @@ export default function CreateAdminUsersPage() {
     );
   }
 
-  if (!hasPrivilege('user_management')) {
+  if (!hasPrivilege('users_create-admin')) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

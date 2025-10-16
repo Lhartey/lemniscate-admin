@@ -1,17 +1,54 @@
 /**
  * Centralized mapping of privilege keys to their default routes
  * Used for login redirects and privilege-based navigation
+ *
+ * NOTE: Each privilege now maps to a specific page/route
+ * Update this mapping when new privileges are added in the backend
  */
 export const privilegeRouteMap: Record<string, string> = {
-  'dashboard': '/',
-  'game_management': '/games/templates',
-  'user_management': '/users',
-  'financial_management': '/financial/topup',
-  'broadcast_messages': '/broadcasts/send',
-  'apk_management': '/apk-management',
-  'system_settings': '/system-settings',
-  'access_control': '/access-control/roles',
-  'reports': '/reports/live-game-sales-report',
+  // Dashboard
+  'dashboard_page': '/',
+
+  // Game Management - page-specific
+  'games_templates': '/games/templates',
+  'games_templates_create': '/games/templates/create',
+  'games_templates_edit_id': '/games/templates/edit',
+  'game-configurations': '/game-configurations',
+  'game-configurations_create': '/game-configurations/create',
+  'games_manage': '/games/manage',
+  'draws_winning-numbers': '/draws/winning-numbers',
+
+  // User Management - page-specific
+  'users': '/users',
+  'users_pending-approval': '/users/pending-approval',
+  'users_create-admin': '/users/create-admin',
+  'users_lmc': '/users/lmc',
+
+  // Financial Management - page-specific
+  'financial_topup': '/financial/topup',
+  'financial_payouts': '/financial/payouts',
+
+  // Broadcast Messages - page-specific
+  'broadcasts_send': '/broadcasts/send',
+  'broadcasts_view': '/broadcasts/view',
+
+  // APK Management - page-specific
+  'apk-management': '/apk-management',
+  'apk-management_upload': '/apk-management/upload',
+
+  // System Settings
+  'system-settings': '/system-settings',
+
+  // Access Control - page-specific
+  'access-control_roles': '/access-control/roles',
+  'access-control_permissions': '/access-control/permissions',
+
+  // Reports - page-specific
+  'reports_live-game-sales-report': '/reports/live-game-sales-report',
+  'reports_detailed-draw-accounting': '/reports/detailed-draw-accounting',
+  'reports_active-retailers': '/reports/active-retailers',
+  'reports_games': '/reports/games',
+  'reports_winning-numbers': '/reports/winning-numbers',
 };
 
 /**
@@ -39,7 +76,7 @@ export function getFirstAccessibleRoute(
   console.log('📍 Getting first accessible route from privileges:', privileges);
 
   // Check if user has dashboard privilege first
-  const hasDashboard = privileges.some(p => p.key === 'dashboard');
+  const hasDashboard = privileges.some(p => p.key === 'dashboard_page');
   if (hasDashboard) {
     console.log('✅ User has dashboard privilege, redirecting to /');
     return '/';
