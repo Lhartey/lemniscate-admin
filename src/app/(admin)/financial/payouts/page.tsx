@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { financialAPI, reportsAPI, handleAPIError, CommissionPayoutResponse, LMCCommissionPayoutReport } from '@/lib/api';
+import { CedisLineIcon } from '@/icons';
+import DatePicker from "@/components/form/date-picker";
 
 export default function CommissionPayoutsPage() {
   const [loading, setLoading] = useState(false);
@@ -39,10 +41,7 @@ export default function CommissionPayoutsPage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-GH', {
-      style: 'currency',
-      currency: 'GHS',
-    }).format(amount);
+    return `₵${amount.toFixed(2)}`;
   };
 
   const getTotalPaidOut = () => {
@@ -169,11 +168,7 @@ export default function CommissionPayoutsPage() {
 
           <div className="p-6">
             <div className="text-center">
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900/30">
-                <svg className="h-6 w-6 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                </svg>
-              </div>
+  
               <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">
                 Commission Payout Job
               </h3>
@@ -287,38 +282,42 @@ export default function CommissionPayoutsPage() {
         </div>
 
         {/* LMC Commission Report Card */}
-        <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden xl:col-span-3 lg:col-span-2">
+        <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl xl:col-span-3 lg:col-span-2">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
               LMC Commission Payout Report
             </h2>
           </div>
 
-          <div className="p-6">
+          <div className="p-6 overflow-visible">
             {/* Filters */}
             <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
-                  style={{ colorScheme: 'light dark' }}
+                <DatePicker
+                  id="payout-start-date"
+                  label="Start Date"
+                  placeholder="Select start date"
+                  onChange={(selectedDates) => {
+                    if (selectedDates.length > 0) {
+                      const date = selectedDates[0];
+                      const formattedDate = date.toISOString().split('T')[0];
+                      setStartDate(formattedDate);
+                    }
+                  }}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  End Date
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
-                  style={{ colorScheme: 'light dark' }}
+                <DatePicker
+                  id="payout-end-date"
+                  label="End Date"
+                  placeholder="Select end date"
+                  onChange={(selectedDates) => {
+                    if (selectedDates.length > 0) {
+                      const date = selectedDates[0];
+                      const formattedDate = date.toISOString().split('T')[0];
+                      setEndDate(formattedDate);
+                    }
+                  }}
                 />
               </div>
               <div className="flex items-end">
