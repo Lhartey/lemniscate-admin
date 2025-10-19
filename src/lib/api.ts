@@ -227,6 +227,11 @@ export interface User {
   roles?: string[];
 }
 
+export interface PaginatedUsers {
+  total: number;
+  items: User[];
+}
+
 export interface LMCProfile {
   id: number;
   public_id: string;
@@ -1169,8 +1174,8 @@ export const gameConfigurationAPI = {
 // User Management API Functions
 export const userAPI = {
   // List users with optional filters
-  listUsers: async (params?: ListUsersParams): Promise<User[]> => {
-    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+  listUsers: async (params?: ListUsersParams): Promise<PaginatedUsers> => {
+    const response: AxiosResponse<PaginatedUsers> = await apiClient.get('/admin/users', {
       params: params || {},
     });
     return response.data;
@@ -1260,27 +1265,27 @@ export const userAPI = {
   // Legacy methods for backward compatibility
   // Get LMCs specifically
   getLMCs: async (params?: Omit<ListUsersParams, 'role'>): Promise<User[]> => {
-    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+    const response: AxiosResponse<PaginatedUsers> = await apiClient.get('/admin/users', {
       params: { ...params, role: 'lmc' },
     });
-    return response.data;
+    return response.data.items;
   },
 
   // Get all retailers
   getAllRetailers: async (params?: Omit<ListUsersParams, 'role'>): Promise<User[]> => {
-    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+    const response: AxiosResponse<PaginatedUsers> = await apiClient.get('/admin/users', {
       params: { ...params, role: 'retailer' },
     });
-    return response.data;
+    return response.data.items;
   },
 
   // Get retailers for a specific LMC
   getLMCRetailers: async (lmcId: number): Promise<User[]> => {
-    const response: AxiosResponse<User[]> = await apiClient.get('/admin/users', {
+    const response: AxiosResponse<PaginatedUsers> = await apiClient.get('/admin/users', {
       params: { role: 'retailer' },
     });
     // Filter retailers that belong to the specific LMC
-    return response.data.filter((user: User) => 
+    return response.data.items.filter((user: User) =>
       user.retailer_profile?.lmc_id === lmcId
     );
   },

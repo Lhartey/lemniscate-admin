@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { User, userAPI, ListUsersParams, handleAPIError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import UserStats from '@/components/user-management/UserStats';
 import UserFilters from '@/components/user-management/UserFilters';
 import UserCard from '@/components/user-management/UserCard';
 import UserApprovalActions from '@/components/user-management/UserApprovalActions';
@@ -72,23 +71,11 @@ export default function UserManagementPage() {
     search: '',
   });
 
-  // Statistics
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    banned: 0,
-    inactive: 0,
-    lmcs: 0,
-    retailers: 0,
-    admins: 0,
-    pendingApprovals: 0,
-  });
-
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      
+
       const params: ListUsersParams = {
         skip: (currentPage - 1) * pageSize,
         limit: pageSize,
@@ -96,33 +83,13 @@ export default function UserManagementPage() {
         role: filters.role || undefined,
         search: filters.search || undefined,
       };
-      
-      const data = await userAPI.listUsers(params);
-      setUsers(data);
-      setTotalUsers(data.length); // Note: API doesn't return total count, using array length
 
-      // Fetch pending approvals count
-      let pendingApprovalsCount = 0;
-      try {
-        const pendingUsers = await userAPI.getUnapprovedUsers({ limit: 1000 });
-        pendingApprovalsCount = pendingUsers.length;
-      } catch (err) {
-        console.error('Error fetching pending approvals count:', err);
-      }
+      // Fetch paginated users
+      const paginatedData = await userAPI.listUsers(params);
 
-      // Calculate statistics
-      const newStats = {
-        total: data.length,
-        active: data.filter(u => u.is_active && !u.is_banned).length,
-        banned: data.filter(u => u.is_banned).length,
-        inactive: data.filter(u => !u.is_active).length,
-        lmcs: data.filter(u => u.role === 'lmc').length,
-        retailers: data.filter(u => u.role === 'retailer').length,
-        admins: data.filter(u => ['admin', 'super_admin'].includes(u.role)).length,
-        pendingApprovals: pendingApprovalsCount,
-      };
-      setStats(newStats);
-      
+      setUsers(paginatedData.items);
+      setTotalUsers(paginatedData.total);
+
     } catch (err) {
       console.error('Error fetching users:', err);
       const errorMessage = handleAPIError(err);
@@ -178,21 +145,7 @@ export default function UserManagementPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">User Management</h1>
-        {stats.pendingApprovals > 0 && (
-          <Link
-            href="/users/pending-approval"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm font-medium transition-colors shadow-sm"
-          >
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-            </svg>
-            {stats.pendingApprovals} Pending Approval{stats.pendingApprovals !== 1 ? 's' : ''}
-          </Link>
-        )}
       </div>
-
-      {/* Statistics Cards */}
-      {/* <UserStats stats={stats} /> */}
 
       {/* Filters and Search */}
       <UserFilters

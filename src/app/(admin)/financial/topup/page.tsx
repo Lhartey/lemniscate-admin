@@ -39,8 +39,8 @@ export default function TopUpWalletPage() {
       setLoading(true);
       setErrorMessage('');
       const data = await userAPI.listUsers({ limit: 1000 }); // Get all users
-      setUsers(data);
-      setFilteredUsers(data);
+      setUsers(data.items);
+      setFilteredUsers(data.items);
     } catch (error) {
       console.error('Error fetching users:', error);
       setErrorMessage(handleAPIError(error));
