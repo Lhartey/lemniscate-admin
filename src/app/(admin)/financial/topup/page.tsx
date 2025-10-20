@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { userAPI, financialAPI, handleAPIError, User, WalletTopupPayload, WalletTransaction } from '@/lib/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { userAPI, financialAPI, handleAPIError, User, WalletTopupPayload, WalletTransaction, ListUsersParams } from '@/lib/api';
+import { Modal } from '@/components/ui/modal';
+import Pagination from '@/components/user-management/Pagination';
 
 export default function TopUpWalletPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -19,34 +20,40 @@ export default function TopUpWalletPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [recentTopups, setRecentTopups] = useState<WalletTransaction[]>([]);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [pageSize] = useState(20);
 
-  useEffect(() => {
-    // Filter users based on search term
-    const filtered = users.filter(user => 
-      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.phone_number.includes(searchTerm) ||
-      (user.full_name && user.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (user.business_name && user.business_name.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-    setFilteredUsers(filtered);
-  }, [searchTerm, users]);
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
-      const data = await userAPI.listUsers({ limit: 1000 }); // Get all users
+
+      const params: ListUsersParams = {
+        skip: (currentPage - 1) * pageSize,
+        limit: pageSize,
+        search: searchTerm || undefined,
+      };
+
+      const data = await userAPI.listUsers(params);
       setUsers(data.items);
-      setFilteredUsers(data.items);
+      setTotalUsers(data.total);
     } catch (error) {
       console.error('Error fetching users:', error);
       setErrorMessage(handleAPIError(error));
     } finally {
       setLoading(false);
     }
+  }, [currentPage, pageSize, searchTerm]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const handleSearch = () => {
+    setCurrentPage(1); // Reset to first page on search
+    fetchUsers();
   };
 
   const openTopupModal = (user: User) => {
@@ -82,15 +89,18 @@ export default function TopUpWalletPage() {
       };
 
       const transaction = await financialAPI.topupWallet(selectedUser.id, payload);
-      
+
       setSuccessMessage(`Successfully topped up ${selectedUser.email}'s wallet with ₵${amount.toFixed(2)}`);
-      
+
       // Add to recent topups (ensure transaction is valid)
       if (transaction && typeof transaction === 'object') {
         setRecentTopups(prev => [transaction, ...prev.slice(0, 9)]); // Keep last 10 topups
       }
-      
+
       closeTopupModal();
+
+      // Refresh users list to update wallet balance
+      fetchUsers();
     } catch (error) {
       console.error('Error topping up wallet:', error);
       setErrorMessage(handleAPIError(error));
@@ -130,7 +140,9 @@ export default function TopUpWalletPage() {
     }
   };
 
-  if (loading) {
+  const totalPages = Math.ceil(totalUsers / pageSize);
+
+  if (loading && users.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
@@ -200,13 +212,23 @@ export default function TopUpWalletPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Search Users
             </label>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by email, phone, name, or business..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                placeholder="Search by email, phone, name, or business..."
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              />
+              <button
+                onClick={handleSearch}
+                disabled={loading}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Search
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -216,12 +238,27 @@ export default function TopUpWalletPage() {
         <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-              Users ({filteredUsers.length})
+              Users ({totalUsers})
             </h2>
           </div>
 
           <div className="max-h-96 overflow-y-auto">
-            {filteredUsers.map((user) => (
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              </div>
+            ) : users.length === 0 ? (
+              <div className="text-center py-12">
+                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+                </svg>
+                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No users found</h3>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Try adjusting your search term.
+                </p>
+              </div>
+            ) : (
+              users.map((user) => (
               <div key={user.id} className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                 <div className="flex items-center justify-between">
                   <div className="flex-1 min-w-0">
@@ -259,18 +296,7 @@ export default function TopUpWalletPage() {
                   </div>
                 </div>
               </div>
-            ))}
-
-            {filteredUsers.length === 0 && (
-              <div className="text-center py-12">
-                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No users found</h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Try adjusting your search term.
-                </p>
-              </div>
+              ))
             )}
           </div>
         </div>
@@ -290,7 +316,7 @@ export default function TopUpWalletPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        ₵{(topup.amount || 0).toFixed(2)}
+                        ₵{Number(topup.amount || 0).toFixed(2)}
                       </p>
                       <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
                         {topup.description || 'No description'}
@@ -301,7 +327,7 @@ export default function TopUpWalletPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-green-600">
-                        Balance: ₵{(topup.balance_after || 0).toFixed(2)}
+                        Balance: ₵{Number(topup.balance_after || 0).toFixed(2)}
                       </p>
                     </div>
                   </div>
@@ -322,123 +348,114 @@ export default function TopUpWalletPage() {
         </div>
       </div>
 
+      {/* Pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        totalItems={totalUsers}
+        pageSize={pageSize}
+      />
+
       {/* Top-up Modal */}
-      {showTopupModal && selectedUser && (
-        <div className="fixed inset-0 z-[9999] overflow-y-auto">
-          <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-            {/* Backdrop */}
-            <div 
-              className="fixed inset-0 bg-gray-900/50 backdrop-blur-sm transition-opacity"
-              onClick={closeTopupModal}
-            ></div>
-            
-            {/* Modal */}
-            <div className="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6">
-              <div className="absolute right-0 top-0 pr-4 pt-4">
-                <button
-                  onClick={closeTopupModal}
-                  className="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
-                  <span className="sr-only">Close</span>
-                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+      <Modal
+        isOpen={showTopupModal}
+        onClose={closeTopupModal}
+        className="max-w-lg"
+      >
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-6 text-gray-900 dark:text-white mb-6 flex items-center">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30 mr-3">
+              <svg className="h-5 w-5 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zM14 6a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h8zM6 8a2 2 0 012 2v2a2 2 0 01-2 2 2 2 0 01-2-2v-2a2 2 0 012-2z" />
+              </svg>
+            </div>
+            Top-Up Wallet
+          </h3>
+
+          {selectedUser && (
+            <>
+              <div className="mb-4 rounded-md bg-gray-50 dark:bg-gray-700 p-4">
+                <div className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                  <p><span className="font-medium">User:</span> {selectedUser.email}</p>
+                  <p><span className="font-medium">Name:</span> {selectedUser.full_name || 'N/A'}</p>
+                  <p><span className="font-medium">Role:</span> {selectedUser.role}</p>
+                  {selectedUser.wallet && (
+                    <p><span className="font-medium">Current Balance:</span> ₵{Number(selectedUser.wallet.balance).toFixed(2)}</p>
+                  )}
+                </div>
               </div>
 
-              <div className="sm:flex sm:items-start">
-                <div className="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30 sm:mx-0 sm:h-10 sm:w-10">
-                  <svg className="h-6 w-6 text-blue-600 dark:text-blue-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zM14 6a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h8zM6 8a2 2 0 012 2v2a2 2 0 01-2 2 2 2 0 01-2-2v-2a2 2 0 012-2z" />
-                  </svg>
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="topup-amount" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                    Amount (₵) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="mt-2">
+                    <input
+                      id="topup-amount"
+                      name="topup-amount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={topupForm.amount}
+                      onChange={(e) => setTopupForm(prev => ({ ...prev, amount: e.target.value }))}
+                      placeholder="0.00"
+                      required
+                      className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 dark:focus:ring-blue-500"
+                    />
+                  </div>
                 </div>
-                <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                  <h3 className="text-base font-semibold leading-6 text-gray-900 dark:text-white">
-                    Top-Up Wallet
-                  </h3>
-                  
-                  <div className="mt-4">
-                    <div className="mb-4 rounded-md bg-gray-50 dark:bg-gray-700 p-4">
-                      <div className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
-                        <p><span className="font-medium">User:</span> {selectedUser.email}</p>
-                        <p><span className="font-medium">Name:</span> {selectedUser.full_name || 'N/A'}</p>
-                        <p><span className="font-medium">Role:</span> {selectedUser.role}</p>
-                      </div>
-                    </div>
 
-                    <div className="space-y-4">
-                      <div>
-                        <label htmlFor="topup-amount" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Amount (₵) <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <input
-                            id="topup-amount"
-                            name="topup-amount"
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={topupForm.amount}
-                            onChange={(e) => setTopupForm(prev => ({ ...prev, amount: e.target.value }))}
-                            placeholder="0.00"
-                            required
-                            className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 dark:focus:ring-blue-500"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="topup-description" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Description <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <textarea
-                            id="topup-description"
-                            name="topup-description"
-                            rows={3}
-                            value={topupForm.description}
-                            onChange={(e) => setTopupForm(prev => ({ ...prev, description: e.target.value }))}
-                            placeholder="e.g., Promotional bonus for Q3..."
-                            required
-                            className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 dark:focus:ring-blue-500"
-                          />
-                          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                            This description will be recorded for auditing purposes
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {errorMessage && (
-                      <div className="mt-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
-                        <p className="text-sm text-red-800 dark:text-red-200">{errorMessage}</p>
-                      </div>
-                    )}
+                <div>
+                  <label htmlFor="topup-description" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                    Description <span className="text-red-500">*</span>
+                  </label>
+                  <div className="mt-2">
+                    <textarea
+                      id="topup-description"
+                      name="topup-description"
+                      rows={3}
+                      value={topupForm.description}
+                      onChange={(e) => setTopupForm(prev => ({ ...prev, description: e.target.value }))}
+                      placeholder="e.g., Promotional bonus for Q3..."
+                      required
+                      className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 dark:focus:ring-blue-500"
+                    />
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      This description will be recorded for auditing purposes
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 sm:mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={closeTopupModal}
-                  className="px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleTopup}
-                  disabled={!topupForm.amount.trim() || !topupForm.description.trim() || submitting}
-                  className="px-6 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-                >
-                  {submitting ? 'Processing...' : 'Top-Up Wallet'}
-                </button>
-              </div>
-            </div>
+              {errorMessage && (
+                <div className="mt-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+                  <p className="text-sm text-red-800 dark:text-red-200">{errorMessage}</p>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="mt-5 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+            <button
+              type="button"
+              onClick={closeTopupModal}
+              className="px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleTopup}
+              disabled={!topupForm.amount.trim() || !topupForm.description.trim() || submitting}
+              className="px-6 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+            >
+              {submitting ? 'Processing...' : 'Top-Up Wallet'}
+            </button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }
