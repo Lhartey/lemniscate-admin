@@ -36,7 +36,9 @@ export default function LMCManagementPage() {
     bank_name: '',
     bank_account_number: '',
     momo_number: '',
-    file_attachments: '',
+    momo_wallet_provider: '',
+    full_name: '',
+    department: '',
   });
 
   // Create Retailer form state
@@ -127,6 +129,9 @@ export default function LMCManagementPage() {
     if (!createForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
     if (!createForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
     if (!createForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
+    if (!createForm.momo_wallet_provider.trim()) errors.momo_wallet_provider = 'Mobile money wallet provider is required';
+    if (!createForm.full_name.trim()) errors.full_name = 'Full name is required';
+    if (!createForm.department.trim()) errors.department = 'Department is required';
 
     // Email validation
     if (createForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email)) {
@@ -206,7 +211,9 @@ export default function LMCManagementPage() {
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
-        file_attachments: '',
+        momo_wallet_provider: '',
+        full_name: '',
+        department: '',
       });
       setFormErrors({});
       setShowCreateModal(false);
@@ -328,7 +335,9 @@ export default function LMCManagementPage() {
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
-        file_attachments: '',
+        momo_wallet_provider: '',
+        full_name: '',
+        department: '',
       });
       setFormErrors({});
       
@@ -403,7 +412,9 @@ export default function LMCManagementPage() {
       bank_name: '',
       bank_account_number: '',
       momo_number: '',
-      file_attachments: '',
+      momo_wallet_provider: '',
+      full_name: '',
+      department: '',
     });
     setFormErrors({});
   };
@@ -888,22 +899,17 @@ export default function LMCManagementPage() {
                           Bank Name <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
-                          <select
+                          <input
                             id="bank_name"
                             name="bank_name"
+                            type="text"
                             value={createForm.bank_name}
                             onChange={(e) => handleInputChange('bank_name', e.target.value)}
+                            placeholder="Enter bank name"
                             className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.bank_name ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          >
-                            <option value="">Select a bank</option>
-                            {GHANA_BANKS.map((bank) => (
-                              <option key={bank} value={bank}>
-                                {bank}
-                              </option>
-                            ))}
-                          </select>
+                          />
                           {formErrors.bank_name && (
                             <p className="mt-1 text-sm text-red-600">{formErrors.bank_name}</p>
                           )}
@@ -953,19 +959,74 @@ export default function LMCManagementPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="file_attachments" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          File Attachments
+                        <label htmlFor="momo_wallet_provider" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          Mobile Money Wallet Provider <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
                           <input
-                            id="file_attachments"
-                            name="file_attachments"
+                            id="momo_wallet_provider"
+                            name="momo_wallet_provider"
                             type="text"
-                            value={createForm.file_attachments}
-                            onChange={(e) => handleInputChange('file_attachments', e.target.value)}
-                            placeholder="File URL or reference"
-                            className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400"
+                            value={createForm.momo_wallet_provider}
+                            onChange={(e) => handleInputChange('momo_wallet_provider', e.target.value)}
+                            placeholder="e.g., MTN, Vodafone, AirtelTigo"
+                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                              formErrors.momo_wallet_provider ? 'ring-red-300' : 'ring-gray-300'
+                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
+                          {formErrors.momo_wallet_provider && (
+                            <p className="mt-1 text-sm text-red-600">{formErrors.momo_wallet_provider}</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact Person Details */}
+                  <div className="space-y-4">
+                    <h4 className="text-lg font-medium text-gray-900 dark:text-white">Contact Person Details</h4>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="full_name" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          Full Name <span className="text-red-500">*</span>
+                        </label>
+                        <div className="mt-2">
+                          <input
+                            id="full_name"
+                            name="full_name"
+                            type="text"
+                            value={createForm.full_name}
+                            onChange={(e) => handleInputChange('full_name', e.target.value)}
+                            placeholder="Enter contact person's full name"
+                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                              formErrors.full_name ? 'ring-red-300' : 'ring-gray-300'
+                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                          />
+                          {formErrors.full_name && (
+                            <p className="mt-1 text-sm text-red-600">{formErrors.full_name}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="department" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          Department <span className="text-red-500">*</span>
+                        </label>
+                        <div className="mt-2">
+                          <input
+                            id="department"
+                            name="department"
+                            type="text"
+                            value={createForm.department}
+                            onChange={(e) => handleInputChange('department', e.target.value)}
+                            placeholder="e.g., Operations, Management, etc."
+                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                              formErrors.department ? 'ring-red-300' : 'ring-gray-300'
+                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                          />
+                          {formErrors.department && (
+                            <p className="mt-1 text-sm text-red-600">{formErrors.department}</p>
+                          )}
                         </div>
                       </div>
                     </div>

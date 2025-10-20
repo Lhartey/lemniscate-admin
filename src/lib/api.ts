@@ -821,7 +821,10 @@ export interface CreateLMCPayload {
   bank_name: string;
   bank_account_number: string;
   momo_number: string;
-  file_attachments: string;
+  momo_wallet_provider: string;
+  full_name: string;
+  department: string;
+  file_attachments?: string;
 }
 
 export interface CreateRetailerPayload {

@@ -40,8 +40,9 @@ export default function CommissionPayoutsPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return `₵${amount.toFixed(2)}`;
+  const formatCurrency = (amount: number | string | null | undefined) => {
+    const numAmount = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
+    return `₵${(isNaN(numAmount) ? 0 : numAmount).toFixed(2)}`;
   };
 
   const getTotalPaidOut = () => {
