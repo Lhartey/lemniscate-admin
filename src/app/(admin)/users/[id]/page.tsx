@@ -461,6 +461,10 @@ export default function UserDetailPage() {
                   <dd className="text-sm text-gray-900 dark:text-white">{user.role}</dd>
                 </div>
                 <div>
+                  <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Date Registered</dt>
+                  <dd className="text-sm text-gray-900 dark:text-white">{formatDate(user.created_at)}</dd>
+                </div>
+                <div>
                   <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Last Login</dt>
                   <dd className="text-sm text-gray-900 dark:text-white">{formatDate(user.last_login_at)}</dd>
                 </div>

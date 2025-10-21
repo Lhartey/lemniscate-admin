@@ -10,6 +10,7 @@ import RetailerMap from "@/components/maps/RetailerMap";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCediSign, faTrophy } from '@fortawesome/free-solid-svg-icons';
+import DatePicker from "@/components/form/date-picker";
 
 interface DashboardStats {
   activeGames: string;
@@ -371,31 +372,42 @@ export default function Dashboard() {
                   <label htmlFor="start-date" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
                     From
                   </label>
-                  <input
-                    id="start-date"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    max={endDate}
-                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
-                    style={{ colorScheme: 'light dark' }}
-                  />
+                  <div className="w-full sm:w-auto">
+                    <DatePicker
+                      id="start-date"
+                      mode="single"
+                      defaultDate={startDate}
+                      placeholder="Select start date"
+                      onChange={(selectedDates) => {
+                        if (selectedDates.length > 0) {
+                          const date = selectedDates[0];
+                          const formattedDate = new Date(date).toISOString().split('T')[0];
+                          setStartDate(formattedDate);
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
                 <span className="hidden sm:block text-gray-400">—</span>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <label htmlFor="end-date" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
                     To
                   </label>
-                  <input
-                    id="end-date"
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    min={startDate}
-                    max={new Date().toISOString().split('T')[0]}
-                    className="border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 outline-none transition-all [&::-webkit-calendar-picker-indicator]:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:block"
-                    style={{ colorScheme: 'light dark' }}
-                  />
+                  <div className="w-full sm:w-auto">
+                    <DatePicker
+                      id="end-date"
+                      mode="single"
+                      defaultDate={endDate}
+                      placeholder="Select end date"
+                      onChange={(selectedDates) => {
+                        if (selectedDates.length > 0) {
+                          const date = selectedDates[0];
+                          const formattedDate = new Date(date).toISOString().split('T')[0];
+                          setEndDate(formattedDate);
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
