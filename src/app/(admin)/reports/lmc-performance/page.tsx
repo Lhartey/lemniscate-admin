@@ -158,9 +158,9 @@ export default function LMCPerformanceReportPage() {
               LMC Performance Report
             </h1>
           </div>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {/* <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Performance metrics for Licensed Management Companies
-          </p>
+          </p> */}
         </div>
         <div className="mt-4 sm:mt-0 flex items-center space-x-3">
           <ExportButtons

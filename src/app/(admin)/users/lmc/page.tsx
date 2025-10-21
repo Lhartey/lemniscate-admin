@@ -71,6 +71,10 @@ export default function LMCManagementPage() {
   const [retailerFormErrors, setRetailerFormErrors] = useState<Record<string, string>>({});
   const [topupFormErrors, setTopupFormErrors] = useState<Record<string, string>>({});
 
+  // Password visibility
+  const [showLMCPassword, setShowLMCPassword] = useState(false);
+  const [showRetailerPassword, setShowRetailerPassword] = useState(false);
+
   // Statistics
   const totalLMCs = lmcs.length;
   const activeLMCs = lmcs.filter(lmc => lmc.is_active && !lmc.is_banned).length;
@@ -533,11 +537,11 @@ export default function LMCManagementPage() {
 
       {/* LMCs Table */}
       <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        {/* <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white">
             Licensed Management Companies ({totalLMCs})
           </h2>
-        </div>
+        </div> */}
 
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -714,7 +718,7 @@ export default function LMCManagementPage() {
                             type="email"
                             value={createForm.email}
                             onChange={(e) => handleInputChange('email', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.email ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -735,7 +739,7 @@ export default function LMCManagementPage() {
                             type="tel"
                             value={createForm.phone_number}
                             onChange={(e) => handleInputChange('phone_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.phone_number ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -749,17 +753,33 @@ export default function LMCManagementPage() {
                         <label htmlFor="password" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
                           Password <span className="text-red-500">*</span>
                         </label>
-                        <div className="mt-2">
+                        <div className="mt-2 relative">
                           <input
                             id="password"
                             name="password"
-                            type="password"
+                            type={showLMCPassword ? "text" : "password"}
                             value={createForm.password}
                             onChange={(e) => handleInputChange('password', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.password ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 pr-10`}
                           />
+                          <button
+                            type="button"
+                            onClick={() => setShowLMCPassword(!showLMCPassword)}
+                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                          >
+                            {showLMCPassword ? (
+                              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                              </svg>
+                            ) : (
+                              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
                           {formErrors.password && (
                             <p className="mt-1 text-sm text-red-600">{formErrors.password}</p>
                           )}
@@ -783,7 +803,7 @@ export default function LMCManagementPage() {
                             type="text"
                             value={createForm.business_name}
                             onChange={(e) => handleInputChange('business_name', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.business_name ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -804,7 +824,7 @@ export default function LMCManagementPage() {
                             type="tel"
                             value={createForm.lmc_contact_number}
                             onChange={(e) => handleInputChange('lmc_contact_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.lmc_contact_number ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -824,7 +844,7 @@ export default function LMCManagementPage() {
                             name="region"
                             value={createForm.region}
                             onChange={(e) => handleInputChange('region', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.region ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           >
@@ -852,7 +872,7 @@ export default function LMCManagementPage() {
                             rows={3}
                             value={createForm.address}
                             onChange={(e) => handleInputChange('address', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.address ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -873,7 +893,7 @@ export default function LMCManagementPage() {
                             type="text"
                             value={createForm.ghana_card_number}
                             onChange={(e) => handleInputChange('ghana_card_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.ghana_card_number ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -901,7 +921,7 @@ export default function LMCManagementPage() {
                             value={createForm.bank_name}
                             onChange={(e) => handleInputChange('bank_name', e.target.value)}
                             placeholder="Enter bank name"
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.bank_name ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -922,7 +942,7 @@ export default function LMCManagementPage() {
                             type="text"
                             value={createForm.bank_account_number}
                             onChange={(e) => handleInputChange('bank_account_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.bank_account_number ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -943,7 +963,7 @@ export default function LMCManagementPage() {
                             type="tel"
                             value={createForm.momo_number}
                             onChange={(e) => handleInputChange('momo_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.momo_number ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -965,7 +985,7 @@ export default function LMCManagementPage() {
                             value={createForm.momo_wallet_provider}
                             onChange={(e) => handleInputChange('momo_wallet_provider', e.target.value)}
                             placeholder="e.g., MTN, Vodafone, AirtelTigo"
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.momo_wallet_provider ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -993,7 +1013,7 @@ export default function LMCManagementPage() {
                             value={createForm.full_name}
                             onChange={(e) => handleInputChange('full_name', e.target.value)}
                             placeholder="Enter contact person's full name"
-                            className={`block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.full_name ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           />
@@ -1086,15 +1106,33 @@ export default function LMCManagementPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Password <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="password"
-                  value={retailerForm.password}
-                  onChange={(e) => handleRetailerInputChange('password', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.password ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="Enter password"
-                />
+                <div className="relative">
+                  <input
+                    type={showRetailerPassword ? "text" : "password"}
+                    value={retailerForm.password}
+                    onChange={(e) => handleRetailerInputChange('password', e.target.value)}
+                    className={`w-full px-3 py-2 pr-10 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                      retailerFormErrors.password ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="Enter password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRetailerPassword(!showRetailerPassword)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                  >
+                    {showRetailerPassword ? (
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                      </svg>
+                    ) : (
+                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
                 {retailerFormErrors.password && (
                   <p className="mt-1 text-xs text-red-600">{retailerFormErrors.password}</p>
                 )}
