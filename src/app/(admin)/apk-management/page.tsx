@@ -385,7 +385,7 @@ export default function APKManagementPage() {
                       )}
                       
                       <a
-                        href={"https://infinity.nla-fidelity.org" + version.file_path}
+                        href={`${process.env.NEXT_PUBLIC_API_URL || "https://infinity.nla-fidelity.org"}` + version.file_path}
                         // href={process.env.NEXT_PUBLIC_API_BASE_URL + version.file_path}
                         download
                         className="text-blue-600 hover:text-blue-900"

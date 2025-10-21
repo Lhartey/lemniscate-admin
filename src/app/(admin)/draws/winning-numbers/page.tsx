@@ -66,13 +66,13 @@ const EnterWinningNumbers: React.FC = () => {
     }
   };
 
-  // Function to fetch game by draw date and configuration
-  const fetchGameByDrawDate = async (drawDate: string, configId: number) => {
+  // Function to fetch game by end date and configuration
+  const fetchGameByEndDate = async (endDate: string, configId: number) => {
     try {
       setIsLoadingGames(true);
       setErrors({});
 
-      const game = await gameAPI.getGameAwaitingResults(configId, drawDate);
+      const game = await gameAPI.getGameByConfigAndDate(configId, endDate);
 
       // Automatically select the game
       setSelectedGame(game);
@@ -156,10 +156,10 @@ const EnterWinningNumbers: React.FC = () => {
     fetchAllConfigurations();
   }, []);
 
-  // Handle draw date selection
-  const handleDrawDateChange = (_selectedDates: Date[], dateStr: string) => {
-    const drawDate = dateStr;
-    setSelectedDrawDate(drawDate);
+  // Handle end date selection
+  const handleEndDateChange = (_selectedDates: Date[], dateStr: string) => {
+    const endDate = dateStr;
+    setSelectedDrawDate(endDate);
 
     // Clear previous game selections
     setSelectedGame(null);
@@ -167,9 +167,9 @@ const EnterWinningNumbers: React.FC = () => {
     setSelectedEndDate('');
     setWinningNumbersStatus(null);
 
-    // Fetch the game for this date and configuration
-    if (drawDate && selectedConfiguration) {
-      fetchGameByDrawDate(drawDate, selectedConfiguration.id);
+    // Fetch the game for this end date and configuration
+    if (endDate && selectedConfiguration) {
+      fetchGameByEndDate(endDate, selectedConfiguration.id);
     }
 
     // Clear error when user selects a date
@@ -462,17 +462,17 @@ const EnterWinningNumbers: React.FC = () => {
                 {selectedConfiguration && (
                   <div>
                     <DatePicker
-                      id="draw_date"
-                      label="Step 2: Select Draw Date"
+                      id="end_date"
+                      label="Step 2: Select End Date"
                       placeholder="Choose a date..."
-                      onChange={handleDrawDateChange}
+                      onChange={handleEndDateChange}
                       defaultDate={selectedDrawDate || undefined}
                     />
                     {errors.draw_date && (
                       <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.draw_date}</p>
                     )}
                     <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                      Select the date when games from &quot;{selectedConfiguration.name}&quot; ended
+                      Select the date when the game from &quot;{selectedConfiguration.name}&quot; ended
                     </p>
                   </div>
                 )}
@@ -499,7 +499,7 @@ const EnterWinningNumbers: React.FC = () => {
                               {errors.games}
                             </p>
                             <p className="text-red-600 dark:text-red-500 text-xs mt-2">
-                              No game from &quot;{selectedConfiguration.name}&quot; ended on {new Date(selectedDrawDate).toLocaleDateString()}. Please try a different date.
+                              No game from &quot;{selectedConfiguration.name}&quot; ended on {new Date(selectedDrawDate).toLocaleDateString()}. Please try a different end date.
                             </p>
                           </div>
                         </div>

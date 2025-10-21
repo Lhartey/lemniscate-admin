@@ -1067,13 +1067,13 @@ export const gameAPI = {
     return response.data;
   },
 
-  // Get game awaiting results (ended game ready for winning number entry)
-  // Finds a specific game by configuration and draw date
-  getGameAwaitingResults: async (configId: number, drawDate: string): Promise<Game> => {
-    const response: AxiosResponse<Game> = await apiClient.get('/admin/games/awaiting-results', {
+  // Get game by configuration and end date
+  // Finds a specific game by configuration ID and the date when the game ended
+  getGameByConfigAndDate: async (configId: number, endDate: string): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.get('/admin/games/by-config-and-date', {
       params: {
         config_id: configId,
-        draw_date: drawDate,
+        end_date: endDate,
       },
     });
     return response.data;
