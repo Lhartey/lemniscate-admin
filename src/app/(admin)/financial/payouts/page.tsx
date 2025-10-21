@@ -26,10 +26,11 @@ export default function CommissionPayoutsPage() {
       setSuccessMessage('');
 
       const result = await financialAPI.triggerCommissionPayout();
-      
+
       setLastPayout(result);
+      const payoutsCount = result.payouts?.length || 0;
       setSuccessMessage(
-        `Commission payout completed! Processed ${result.payouts.length} payouts, ` +
+        `Commission payout completed! Processed ${payoutsCount} payouts, ` +
         `paid to ${result.paid_to_retailer ? 'retailers' : 'LMCs'}.`
       );
     } catch (error) {
@@ -46,7 +47,7 @@ export default function CommissionPayoutsPage() {
   };
 
   const getTotalPaidOut = () => {
-    if (!lastPayout) return 0;
+    if (!lastPayout || !lastPayout.payouts) return 0;
     return lastPayout.payouts.reduce((total, payout) => total + payout.amount_paid, 0);
   };
 
@@ -222,7 +223,7 @@ export default function CommissionPayoutsPage() {
                         Total Payouts
                       </p>
                       <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {lastPayout.payouts.length}
+                        {lastPayout.payouts?.length || 0}
                       </p>
                     </div>
                     <div>
@@ -248,7 +249,7 @@ export default function CommissionPayoutsPage() {
                     Individual Payouts
                   </h3>
                   <div className="max-h-64 overflow-y-auto space-y-2">
-                    {lastPayout.payouts.map((payout, index) => (
+                    {lastPayout.payouts?.map((payout, index) => (
                       <div
                         key={index}
                         className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-md"
