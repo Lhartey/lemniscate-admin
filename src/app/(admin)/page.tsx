@@ -60,6 +60,11 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
 
+      // Prepare date parameters, only include them if they have values
+      const dateParams: Record<string, string> = {};
+      if (startDate) dateParams.start_date = startDate;
+      if (endDate) dateParams.end_date = endDate;
+
       // Load all dashboard data in parallel
       const [
         activeGamesData,
@@ -77,9 +82,9 @@ export default function Dashboard() {
         dashboardAPI.getTotalUsersCount(),
         dashboardAPI.getPendingDrawsCount(),
         dashboardAPI.getRevenueThisMonth(),
-        dashboardAPI.getTotalWinnings({ start_date: startDate, end_date: endDate }),
-        dashboardAPI.getUserRegistrationAnalytics({ start_date: startDate, end_date: endDate }),
-        dashboardAPI.getRevenueAnalytics({ start_date: startDate, end_date: endDate }),
+        dashboardAPI.getTotalWinnings(dateParams),
+        dashboardAPI.getUserRegistrationAnalytics(dateParams),
+        dashboardAPI.getRevenueAnalytics(dateParams),
         dashboardAPI.getGamePerformanceAnalytics({ limit: 5 }),
         dashboardAPI.getRecentActivities({ limit: 10 }),
         userAPI.getAllRetailers({ limit: 100 }),
