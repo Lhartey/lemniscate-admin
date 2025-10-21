@@ -1,16 +1,17 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { 
-  gameAPI, 
-  gameConfigurationAPI, 
-  handleAPIError, 
-  Game, 
+import {
+  gameAPI,
+  gameConfigurationAPI,
+  handleAPIError,
+  Game,
   GameConfiguration,
-  WinningNumbersStatus 
+  WinningNumbersStatus
 } from "../../../../lib/api";
 import { CheckCircleIcon } from "../../../../icons";
 import { useAuth } from "../../../../context/AuthContext";
+import DatePicker from "../../../../components/form/date-picker";
 
 const EnterWinningNumbers: React.FC = () => {
   const router = useRouter();
@@ -21,9 +22,9 @@ const EnterWinningNumbers: React.FC = () => {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [availableConfigurations, setAvailableConfigurations] = useState<GameConfiguration[]>([]);
   const [selectedConfiguration, setSelectedConfiguration] = useState<GameConfiguration | null>(null);
-  const [availableGames, setAvailableGames] = useState<Game[]>([]);
   const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
   const [selectedEndDate, setSelectedEndDate] = useState<string>('');
+  const [selectedDrawDate, setSelectedDrawDate] = useState<string>('');
   const [isLoadingConfigurations, setIsLoadingConfigurations] = useState(false);
   const [winningNumbers, setWinningNumbers] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,6 +63,34 @@ const EnterWinningNumbers: React.FC = () => {
       setWinningNumbersStatus(null);
     } finally {
       setIsLoadingStatus(false);
+    }
+  };
+
+  // Function to fetch game by draw date and configuration
+  const fetchGameByDrawDate = async (drawDate: string, configId: number) => {
+    try {
+      setIsLoadingGames(true);
+      setErrors({});
+
+      const game = await gameAPI.getGameAwaitingResults(configId, drawDate);
+
+      // Automatically select the game
+      setSelectedGame(game);
+      setSelectedGameId(game.id);
+      setSelectedEndDate(game.end_time || '');
+
+      // Fetch winning numbers status for this game
+      await fetchWinningNumbersStatus(game.id);
+
+    } catch (error) {
+      setErrors({
+        games: handleAPIError(error)
+      });
+      setSelectedGame(null);
+      setSelectedGameId(null);
+      setSelectedEndDate('');
+    } finally {
+      setIsLoadingGames(false);
     }
   };
 
@@ -127,16 +156,42 @@ const EnterWinningNumbers: React.FC = () => {
     fetchAllConfigurations();
   }, []);
 
+  // Handle draw date selection
+  const handleDrawDateChange = (_selectedDates: Date[], dateStr: string) => {
+    const drawDate = dateStr;
+    setSelectedDrawDate(drawDate);
+
+    // Clear previous game selections
+    setSelectedGame(null);
+    setSelectedGameId(null);
+    setSelectedEndDate('');
+    setWinningNumbersStatus(null);
+
+    // Fetch the game for this date and configuration
+    if (drawDate && selectedConfiguration) {
+      fetchGameByDrawDate(drawDate, selectedConfiguration.id);
+    }
+
+    // Clear error when user selects a date
+    if (errors.draw_date) {
+      setErrors(prev => ({
+        ...prev,
+        draw_date: ""
+      }));
+    }
+  };
+
   // Handle configuration selection
   const handleConfigurationChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const configId = parseInt(e.target.value);
     if (!configId) {
       setSelectedConfiguration(null);
-      setAvailableGames([]);
       setSelectedGame(null);
       setSelectedGameId(null);
       setSelectedEndDate('');
+      setSelectedDrawDate('');
       setWinningNumbersStatus(null);
+      setErrors({});
       return;
     }
 
@@ -149,22 +204,9 @@ const EnterWinningNumbers: React.FC = () => {
     setSelectedEndDate('');
     setWinningNumbersStatus(null);
 
-    try {
-      setIsLoadingGames(true);
-      const games = await gameConfigurationAPI.getGamesFromConfiguration(configId);
-      // Filter to show only games that have ended (eligible for winning number entry)
-      const eligibleGames = games.filter((game: Game) => {
-        return game.end_time && hasGameEnded(game.end_time);
-      });
-      setAvailableGames(eligibleGames);
-    } catch (error) {
-      setErrors({
-        games: handleAPIError(error)
-      });
-      setAvailableGames([]);
-    } finally {
-      setIsLoadingGames(false);
-    }
+    // Clear draw date when changing configuration - user needs to select date next
+    setSelectedDrawDate('');
+    setErrors({});
   };
 
   // If gameId is provided, fetch the specific game details
@@ -190,48 +232,6 @@ const EnterWinningNumbers: React.FC = () => {
     fetchGameDetails();
   }, [gameId]);
 
-  const handleGameChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const gameId = parseInt(e.target.value);
-    setSelectedGameId(gameId);
-    
-    // Find the selected game from available games
-    const game = availableGames.find(g => g.id === gameId);
-    setSelectedGame(game || null);
-    
-    // Set the end date to the game's end time
-    if (game && game.end_time) {
-      setSelectedEndDate(game.end_time);
-    } else {
-      setSelectedEndDate('');
-    }
-
-    // Clear error when user selects a game
-    if (errors.game_id) {
-      setErrors(prev => ({
-        ...prev,
-        game_id: ""
-      }));
-    }
-
-    // Fetch winning numbers status for the selected game
-    if (gameId) {
-      fetchWinningNumbersStatus(gameId);
-    } else {
-      setWinningNumbersStatus(null);
-    }
-  };
-
-  const _handleEndDateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedEndDate(e.target.value);
-
-    // Clear error when user selects an end date
-    if (errors.end_date) {
-      setErrors(prev => ({
-        ...prev,
-        end_date: ""
-      }));
-    }
-  };
 
   const handleNumberChange = (index: number, value: number) => {
     const newNumbers = [...winningNumbers];
@@ -417,14 +417,14 @@ const EnterWinningNumbers: React.FC = () => {
           <div className="p-6">
             <div className="mb-6">
               <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Game Selection</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Choose a configuration and select a game that has ended</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">First select a game configuration, then choose a date to view games</p>
             </div>
 
               <div className="grid grid-cols-1 gap-6">
-                {/* Configuration Selection */}
+                {/* Step 1: Configuration Selection */}
                 <div>
                   <label htmlFor="config_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    Select Game Configuration <span className="text-red-500">*</span>
+                    Step 1: Select Game Configuration <span className="text-red-500">*</span>
                   </label>
                   {isLoadingConfigurations ? (
                     <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
@@ -458,59 +458,87 @@ const EnterWinningNumbers: React.FC = () => {
                   )}
                 </div>
 
-                {/* Game Selection - Only show if configuration is selected */}
+                {/* Step 2: Date Selection - Only show after configuration is selected */}
                 {selectedConfiguration && (
                   <div>
-                    <label htmlFor="game_id" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                      Select Game End Date <span className="text-red-500">*</span>
-                    </label>
+                    <DatePicker
+                      id="draw_date"
+                      label="Step 2: Select Draw Date"
+                      placeholder="Choose a date..."
+                      onChange={handleDrawDateChange}
+                      defaultDate={selectedDrawDate || undefined}
+                    />
+                    {errors.draw_date && (
+                      <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.draw_date}</p>
+                    )}
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                      Select the date when games from &quot;{selectedConfiguration.name}&quot; ended
+                    </p>
+                  </div>
+                )}
+
+                {/* Loading/Found Game Display - Show after both configuration and date are selected */}
+                {selectedConfiguration && selectedDrawDate && (
+                  <div>
                     {isLoadingGames ? (
-                      <div className="w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
-                        <div className="flex items-center">
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                          <span className="text-gray-500 dark:text-gray-400">Loading games...</span>
+                      <div className="w-full px-4 py-8 border-2 border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700">
+                        <div className="flex flex-col items-center justify-center">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+                          <span className="text-gray-500 dark:text-gray-400">Finding game...</span>
                         </div>
                       </div>
-                    ) : (
-                      <select
-                        id="game_id"
-                        name="game_id"
-                        value={selectedGameId || ''}
-                        onChange={handleGameChange}
-                        disabled={!!gameId} // Disable if game is pre-selected
-                        className={`w-full px-4 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors dark:bg-gray-700 dark:text-white ${
-                          errors.game_id ? "border-red-300 focus:border-red-500" : "border-gray-200 dark:border-gray-600 focus:border-blue-500"
-                        } ${gameId ? "bg-gray-100 dark:bg-gray-600" : ""}`}
-                      >
-                        <option value="">
-                          {availableGames.length === 0 ? "No games available for winning numbers entry" : "Choose a game end date..."}
-                        </option>
-                        {availableGames.map((game) => (
-                          <option key={game.id} value={game.id}>
-                            Ended: {new Date(game.end_time).toLocaleString()}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {errors.game_id && (
-                      <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.game_id}</p>
-                    )}
-                    {errors.games && (
-                      <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.games}</p>
-                    )}
-
-                    {/* No games available message */}
-                    {!isLoadingGames && availableGames.length === 0 && (
-                      <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
-                        <div className="flex items-center">
-                          <svg className="w-5 h-5 text-yellow-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                    ) : errors.games ? (
+                      <div className="p-6 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-700">
+                        <div className="flex items-start">
+                          <svg className="w-6 h-6 text-red-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                           </svg>
                           <div>
-                            <p className="text-yellow-800 dark:text-yellow-300 text-sm font-medium">No Eligible Games</p>
-                            <p className="text-yellow-700 dark:text-yellow-400 text-xs mt-1">
-                              Only games that have ended can have winning numbers entered. Check back after games have reached their end time.
+                            <p className="text-red-800 dark:text-red-300 text-sm font-semibold">Game Not Found</p>
+                            <p className="text-red-700 dark:text-red-400 text-sm mt-1">
+                              {errors.games}
                             </p>
+                            <p className="text-red-600 dark:text-red-500 text-xs mt-2">
+                              No game from &quot;{selectedConfiguration.name}&quot; ended on {new Date(selectedDrawDate).toLocaleDateString()}. Please try a different date.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : selectedGame && (
+                      <div className="p-5 rounded-xl border-2 border-green-500 bg-green-50 dark:bg-green-900/20">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-800 flex items-center justify-center flex-shrink-0">
+                            <svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-3">
+                              <h4 className="text-lg font-bold text-gray-900 dark:text-white">
+                                {selectedGame.name || `Game ${selectedGame.id}`}
+                              </h4>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-600 text-white">
+                                Ready for Entry
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400">Draw ID:</span>
+                                <span className="ml-2 font-semibold text-gray-900 dark:text-white">{selectedGame.draw_id}</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400">End Time:</span>
+                                <span className="ml-2 font-semibold text-gray-900 dark:text-white">
+                                  {new Date(selectedGame.end_time).toLocaleString()}
+                                </span>
+                              </div>
+                              {selectedGame.template && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400">Template:</span>
+                                  <span className="ml-2 font-semibold text-gray-900 dark:text-white">{selectedGame.template.name}</span>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>

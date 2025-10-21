@@ -823,7 +823,6 @@ export interface CreateLMCPayload {
   momo_number: string;
   momo_wallet_provider: string;
   full_name: string;
-  department: string;
   file_attachments?: string;
 }
 
@@ -1055,7 +1054,7 @@ export const gameAPI = {
   uploadGameImage: async (gameId: number, file: File): Promise<Game> => {
     const formData = new FormData();
     formData.append('file', file);
-    
+
     const response: AxiosResponse<Game> = await apiClient.post(
       `/admin/games/${gameId}/upload-image`,
       formData,
@@ -1065,6 +1064,18 @@ export const gameAPI = {
         },
       }
     );
+    return response.data;
+  },
+
+  // Get game awaiting results (ended game ready for winning number entry)
+  // Finds a specific game by configuration and draw date
+  getGameAwaitingResults: async (configId: number, drawDate: string): Promise<Game> => {
+    const response: AxiosResponse<Game> = await apiClient.get('/admin/games/awaiting-results', {
+      params: {
+        config_id: configId,
+        draw_date: drawDate,
+      },
+    });
     return response.data;
   },
 };

@@ -26,11 +26,13 @@ export default function DatePicker({
   useEffect(() => {
     const flatPickr = flatpickr(`#${id}`, {
       mode: mode || "single",
-      static: true,
+      static: false, // Allow calendar to float above content
+      appendTo: document.body, // Append to body to avoid clipping
       monthSelectorType: "static",
       dateFormat: "Y-m-d",
       defaultDate,
       onChange,
+      position: "auto", // Automatically position the calendar
     });
 
     return () => {
