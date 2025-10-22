@@ -34,8 +34,8 @@ const CreateTemplate: React.FC = () => {
     description: '',
     game_type: 'daily',
     ticket_price: 1,
-    winning_numbers_count: 1,
-    number_range: 2,
+    winning_numbers_count: 5,
+    number_range: 90,
     payout_structure: {
       direct_1: {
         payout_multiplier: 40
