@@ -41,7 +41,7 @@ export default function CreateAdminUsersPage() {
         const fetchedRoles = await accessControlAPI.listRoles();
         setRoles(fetchedRoles);
         // Set default role to first role if available
-        if (fetchedRoles.length > 0 && !form.role_name) {
+        if (fetchedRoles.length > 0) {
           setForm(prev => ({ ...prev, role_name: fetchedRoles[0].name }));
         }
       } catch (error) {
@@ -151,6 +151,7 @@ export default function CreateAdminUsersPage() {
         password: '',
         role_name: roles[0]?.name || '',
       });
+      setShowPassword(false);
       
     } catch (error) {
       console.error('Error creating user:', error);
@@ -240,7 +241,7 @@ export default function CreateAdminUsersPage() {
                       options={roleOptions}
                       placeholder="Select user role"
                       onChange={handleRoleChange}
-                      defaultValue={form.role_name}
+                      value={form.role_name}
                       className="dark:bg-gray-700"
                     />
                     <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
@@ -264,7 +265,7 @@ export default function CreateAdminUsersPage() {
               <Input
                 type="text"
                 placeholder="Enter full name"
-                defaultValue={form.full_name}
+                value={form.full_name}
                 onChange={(e) => handleInputChange('full_name', e.target.value)}
                 className="dark:bg-gray-700"
               />
@@ -276,7 +277,7 @@ export default function CreateAdminUsersPage() {
               <Input
                 type="email"
                 placeholder="user@example.com"
-                defaultValue={form.email}
+                value={form.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 className="dark:bg-gray-700"
               />
@@ -288,7 +289,7 @@ export default function CreateAdminUsersPage() {
               <Input
                 type="tel"
                 placeholder="+233 XX XXX XXXX"
-                defaultValue={form.phone_number}
+                value={form.phone_number}
                 onChange={(e) => handleInputChange('phone_number', e.target.value)}
                 className="dark:bg-gray-700"
               />
@@ -301,7 +302,7 @@ export default function CreateAdminUsersPage() {
                 <Input
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter secure password"
-                  defaultValue={form.password}
+                  value={form.password}
                   onChange={(e) => handleInputChange('password', e.target.value)}
                   className="dark:bg-gray-700 pr-10"
                 />
@@ -332,6 +333,7 @@ export default function CreateAdminUsersPage() {
                   });
                   setErrorMessage('');
                   setSuccessMessage('');
+                  setShowPassword(false);
                 }}
                 className="px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
               >
