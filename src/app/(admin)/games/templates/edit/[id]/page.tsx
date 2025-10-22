@@ -401,7 +401,7 @@ const EditTemplate: React.FC = () => {
         </div>
 
         {/* Game Configuration */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
+        {/* <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Game Configuration</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -454,7 +454,7 @@ const EditTemplate: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Payout Structure */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
