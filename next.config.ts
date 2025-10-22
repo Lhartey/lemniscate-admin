@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   images: {
-    domains: ['infinity.nla-fidelity.org'],
+    domains: ['infinity.nla-fidelity.org', 'backend.infinity-lotto.com'],
   },
   webpack(config) {
     config.module.rules.push({

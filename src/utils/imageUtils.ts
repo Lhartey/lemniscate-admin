@@ -3,6 +3,7 @@
  */
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://infinity.nla-fidelity.org/api';
+const IMAGE_API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://infinity.nla-fidelity.org';
 
 /**
  * Get the full URL for an image from the API
@@ -20,7 +21,7 @@ export const getImageUrl = (imagePath: string | undefined | null): string => {
   // Ensure the path starts with /
   const normalizedPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
   
-  return `${API_BASE_URL}${normalizedPath}`;
+  return `${IMAGE_API_BASE_URL}${normalizedPath}`;
 };
 
 /**
