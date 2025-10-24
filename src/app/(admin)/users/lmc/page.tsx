@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerForLMCPayload, WalletTopupPayload } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { GHANA_REGIONS } from '@/constants/regions';
-import { GHANA_BANKS } from '@/constants/banks';
 import { Modal } from '@/components/ui/modal';
 import toast from 'react-hot-toast';
 

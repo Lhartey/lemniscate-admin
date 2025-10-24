@@ -8,7 +8,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import Link from 'next/link';
 
 export default function UploadAPKPage() {
-  const { user: currentUser } = useAuth();
+  const { user: _currentUser } = useAuth();
   const { hasPrivilege, loading } = usePermissions();
   const router = useRouter();
   const [isUploading, setIsUploading] = useState(false);

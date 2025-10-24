@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { drawAPI, gameAPI, handleAPIError, Draw, Game } from "../../../../lib/api";
 import { PlusIcon, EyeIcon, PencilIcon } from "../../../../icons";
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 const DrawsList: React.FC = () => {
   const router = useRouter();
@@ -14,6 +16,9 @@ const DrawsList: React.FC = () => {
   const [loadingGames, setLoadingGames] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Sorting hook
+  const { sortedData: sortedDraws, sortConfig, requestSort } = useSortableData(draws, 'draw_time', 'desc');
 
   // Fetch available games on component mount
   useEffect(() => {
@@ -62,7 +67,7 @@ const DrawsList: React.FC = () => {
     setSearchTerm('');
   };
 
-  const filteredDraws = draws.filter(draw => 
+  const filteredDraws = sortedDraws.filter(draw =>
     draw.draw_identifier.toLowerCase().includes(searchTerm.toLowerCase()) ||
     draw.winning_numbers?.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -273,31 +278,59 @@ const DrawsList: React.FC = () => {
               </h3>
             </div>
             
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead className="bg-gray-50 dark:bg-gray-700">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Draw Details
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Draw Time
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Winning Numbers
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Admin Entries
-                    </th>
-                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            <SortableTable>
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <SortableTableHeader
+                    sortKey="draw_identifier"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Draw Details
+                  </SortableTableHeader>
+                  <SortableTableHeader
+                    sortKey="draw_time"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Draw Time
+                  </SortableTableHeader>
+                  <SortableTableHeader
+                    sortKey="winning_numbers"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Winning Numbers
+                  </SortableTableHeader>
+                  <SortableTableHeader
+                    sortKey="is_completed"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Status
+                  </SortableTableHeader>
+                  <SortableTableHeader
+                    sortable={false}
+                  >
+                    Admin Entries
+                  </SortableTableHeader>
+                  <SortableTableHeader
+                    sortable={false}
+                    align="center"
+                  >
+                    Actions
+                  </SortableTableHeader>
+                </tr>
+              </thead>
+              <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                   {filteredDraws.map((draw) => {
                     const timeStatus = getTimeStatus(draw.draw_time);
                     return (
@@ -396,9 +429,8 @@ const DrawsList: React.FC = () => {
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </SortableTable>
 
             {/* Table Footer */}
             <div className="px-6 py-3 bg-gray-50 dark:bg-gray-700 border-t border-gray-200 dark:border-gray-600 text-sm text-gray-600 dark:text-gray-400">

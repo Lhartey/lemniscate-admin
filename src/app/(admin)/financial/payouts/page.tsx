@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { financialAPI, reportsAPI, handleAPIError, CommissionPayoutResponse, LMCCommissionPayoutReport } from '@/lib/api';
-import { CedisLineIcon } from '@/icons';
 import DatePicker from "@/components/form/date-picker";
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 export default function CommissionPayoutsPage() {
   const [loading, setLoading] = useState(false);
@@ -18,6 +19,13 @@ export default function CommissionPayoutsPage() {
   const [endDate, setEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(50);
+
+  // Sorting hook
+  const { sortedData: sortedReportItems, sortConfig, requestSort } = useSortableData(
+    reportData?.items || [],
+    'business_name',
+    'asc'
+  );
 
   const triggerPayout = async () => {
     try {
@@ -387,26 +395,49 @@ export default function CommissionPayoutsPage() {
                 </div>
 
                 {/* Report Table */}
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead className="bg-gray-50 dark:bg-gray-900/50">
-                      <tr>
-                        <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                          LMC Details
-                        </th>
-                        <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                          Contact Info
-                        </th>
-                        <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                          Commission
-                        </th>
-                        <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                          Status
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                      {reportData.items.map((item) => (
+                <SortableTable>
+                  <thead className="bg-gray-50 dark:bg-gray-900/50">
+                    <tr>
+                      <SortableTableHeader
+                        sortKey="business_name"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        LMC Details
+                      </SortableTableHeader>
+                      <SortableTableHeader
+                        sortKey="momo_number"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        Contact Info
+                      </SortableTableHeader>
+                      <SortableTableHeader
+                        sortKey="total_commission"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        Commission
+                      </SortableTableHeader>
+                      <SortableTableHeader
+                        sortKey="payout_status"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        Status
+                      </SortableTableHeader>
+                    </tr>
+                  </thead>
+                  <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                    {sortedReportItems.map((item) => (
                         <tr key={item.lmc_id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div>
@@ -446,9 +477,8 @@ export default function CommissionPayoutsPage() {
                           </td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </SortableTable>
 
                 {/* Pagination */}
                 {reportData.total > pageSize && (

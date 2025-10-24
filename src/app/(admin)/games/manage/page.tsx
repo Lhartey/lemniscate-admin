@@ -7,6 +7,8 @@ import { PencilIcon, PlusIcon, EyeIcon, TrashBinIcon } from '../../../../icons';
 import { Modal } from '../../../../components/ui/modal';
 import { useModal } from '../../../../hooks/useModal';
 import StartGameModal from '../../../../components/games/StartGameModal';
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 const ManageGames: React.FC = () => {
   const router = useRouter();
@@ -26,6 +28,9 @@ const ManageGames: React.FC = () => {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [gameToDelete, setGameToDelete] = useState<Game | null>(null);
   const deleteModal = useModal();
+
+  // Sorting hook
+  const { sortedData: sortedGames, sortConfig, requestSort } = useSortableData(games, 'end_time', 'desc');
 
   const fetchGames = React.useCallback(async () => {
     try {
@@ -76,7 +81,7 @@ const ManageGames: React.FC = () => {
     }
   };
 
-  const handleStartGame = (templateId?: number) => {
+  const _handleStartGame = (templateId?: number) => {
     setSelectedTemplateId(templateId);
     setStartGameModalOpen(true);
   };
@@ -147,11 +152,11 @@ const ManageGames: React.FC = () => {
     setGameToDelete(null);
   };
 
-  const filteredGames = games.filter(game => {
+  const filteredGames = sortedGames.filter(game => {
     const matchesSearch = game.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (game.template?.description || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || game.status === filterStatus;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -402,31 +407,51 @@ const ManageGames: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-900">
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Game Details
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Image
-                  </th>
-                  {/* <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Configuration
-                  </th> */}
-                  <th className="px-6 py-4 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Dates
-                  </th>
-                  <th className="px-6 py-4 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          <SortableTable>
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                <SortableTableHeader
+                  sortKey="name"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Game Details
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortable={false}
+                >
+                  Image
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="status"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                  align="center"
+                >
+                  Status
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="end_time"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Dates
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortable={false}
+                  align="center"
+                >
+                  Actions
+                </SortableTableHeader>
+              </tr>
+            </thead>
+            <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredGames.map((game) => (
                   <tr key={game.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                     <td className="px-6 py-4">
@@ -603,9 +628,8 @@ const ManageGames: React.FC = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </SortableTable>
         )}
       </div>
 
@@ -702,7 +726,7 @@ interface LaunchGameFromConfigModalProps {
 
 const LaunchGameFromConfigModal: React.FC<LaunchGameFromConfigModalProps> = ({
   configurations,
-  games,
+  games: _games,
   onSubmit,
   onCancel,
   isSubmitting,

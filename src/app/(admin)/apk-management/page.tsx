@@ -5,9 +5,11 @@ import { APKVersion, apkAPI, handleAPIError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import Link from 'next/link';
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 export default function APKManagementPage() {
-  const { user: currentUser } = useAuth();
+  const { user: _currentUser } = useAuth();
   const { hasPrivilege, loading: permissionsLoading } = usePermissions();
   const [apkVersions, setApkVersions] = useState<APKVersion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,6 +17,13 @@ export default function APKManagementPage() {
   const [deleting, setDeleting] = useState<number | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Sorting hook
+  const { sortedData: sortedAPKVersions, sortConfig, requestSort } = useSortableData(
+    apkVersions,
+    'uploaded_at',
+    'desc'
+  );
 
   const fetchAPKVersions = React.useCallback(async () => {
     try {
@@ -302,31 +311,54 @@ export default function APKManagementPage() {
           </h2>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-900">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Version
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Release Notes
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Uploaded
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {apkVersions
-                .sort((a, b) => new Date(b.uploaded_at).getTime() - new Date(a.uploaded_at).getTime())
-                .map((version) => (
+        <SortableTable>
+          <thead className="bg-gray-50 dark:bg-gray-900">
+            <tr>
+              <SortableTableHeader
+                sortKey="version_name"
+                currentSortKey={sortConfig?.key || null}
+                sortDirection={sortConfig?.direction || null}
+                onSort={requestSort}
+                sortable={true}
+              >
+                Version
+              </SortableTableHeader>
+              <SortableTableHeader
+                sortKey="release_notes"
+                currentSortKey={sortConfig?.key || null}
+                sortDirection={sortConfig?.direction || null}
+                onSort={requestSort}
+                sortable={true}
+              >
+                Release Notes
+              </SortableTableHeader>
+              <SortableTableHeader
+                sortKey="is_active"
+                currentSortKey={sortConfig?.key || null}
+                sortDirection={sortConfig?.direction || null}
+                onSort={requestSort}
+                sortable={true}
+              >
+                Status
+              </SortableTableHeader>
+              <SortableTableHeader
+                sortKey="uploaded_at"
+                currentSortKey={sortConfig?.key || null}
+                sortDirection={sortConfig?.direction || null}
+                onSort={requestSort}
+                sortable={true}
+              >
+                Uploaded
+              </SortableTableHeader>
+              <SortableTableHeader
+                sortable={false}
+              >
+                Actions
+              </SortableTableHeader>
+            </tr>
+          </thead>
+          <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            {sortedAPKVersions.map((version) => (
                 <tr key={version.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
@@ -385,7 +417,7 @@ export default function APKManagementPage() {
                       )}
                       
                       <a
-                        href={`${process.env.NEXT_PUBLIC_API_URL || "https://infinity.nla-fidelity.org"}` + version.file_path}
+                        href={`${process.env.NEXT_PUBLIC_API_URL}` + version.file_path}
                         // href={process.env.NEXT_PUBLIC_API_BASE_URL + version.file_path}
                         download
                         className="text-blue-600 hover:text-blue-900"
@@ -417,8 +449,8 @@ export default function APKManagementPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </SortableTable>
 
           {apkVersions.length === 0 && !loading && (
             <div className="text-center py-12">
@@ -442,7 +474,6 @@ export default function APKManagementPage() {
               </div>
             </div>
           )}
-        </div>
       </div>
     </div>
   );

@@ -127,7 +127,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // API Configuration
 // const API_BASE_URL = "https://lottery-system-fqvz.onrender.com";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://infinity.nla-fidelity.org/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 // Auth Provider Component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({

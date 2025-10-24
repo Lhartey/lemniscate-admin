@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { gameConfigurationAPI, GameConfiguration, handleAPIError } from '../../../lib/api';
-import { PlusIcon, EyeIcon, TrashBinIcon } from '../../../icons';
 import { Modal } from '../../../components/ui/modal';
 import { useModal } from '../../../hooks/useModal';
 import { getImageUrl } from '../../../utils/imageUtils';

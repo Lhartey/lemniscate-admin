@@ -8,6 +8,8 @@ import UserApprovalActions from '@/components/user-management/UserApprovalAction
 import Pagination from '@/components/user-management/Pagination';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 // User role colors and badges
 const getRoleBadge = (role: string) => {
@@ -57,7 +59,7 @@ export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   // Pagination and filtering
   const [currentPage, setCurrentPage] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
@@ -70,6 +72,9 @@ export default function UserManagementPage() {
     role: undefined,
     search: '',
   });
+
+  // Sorting hook
+  const { sortedData: sortedUsers, sortConfig, requestSort } = useSortableData(users);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -218,7 +223,7 @@ export default function UserManagementPage() {
           ) : viewMode === 'cards' ? (
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {users.map((user, index) => (
+                {sortedUsers.map((user, index) => (
                   <UserCard
                     key={index}
                     user={user}
@@ -229,32 +234,64 @@ export default function UserManagementPage() {
               </div>
             </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-900/50">
-                <tr>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    User
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Role
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Wallet Balance
-                  </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Last Login
-                  </th>
-                  <th className="px-6 py-3.5 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {users.map((user) => (
+          <SortableTable>
+            <thead className="bg-gray-50 dark:bg-gray-900/50">
+              <tr>
+                <SortableTableHeader
+                  sortKey="email"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  User
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="role"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Role
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="is_active"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Status
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="wallet.balance"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Wallet Balance
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="last_login_at"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Last Login
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortable={false}
+                  align="right"
+                >
+                  Actions
+                </SortableTableHeader>
+              </tr>
+            </thead>
+            <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {sortedUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
@@ -312,9 +349,8 @@ export default function UserManagementPage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </SortableTable>
         )}
       </div>
 

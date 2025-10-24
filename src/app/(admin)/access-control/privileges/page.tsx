@@ -198,7 +198,7 @@ const PrivilegesManagementPage: React.FC = () => {
                 placeholder="Search actions..."
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 onChange={(e) => {
-                  const searchTerm = e.target.value.toLowerCase();
+                  const _searchTerm = e.target.value.toLowerCase();
                   // This is just UI - you could implement actual filtering if needed
                 }}
               />
