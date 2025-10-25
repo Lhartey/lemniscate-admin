@@ -159,6 +159,7 @@ export interface ListGamesParams {
   skip?: number;
   limit?: number;
   is_active?: boolean;
+  status?: "scheduled" | "active" | "ended" | "drawing" | "completed" | "cancelled" | null;
 }
 
 export interface ScheduleGamePayload {

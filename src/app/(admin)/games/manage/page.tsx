@@ -9,9 +9,12 @@ import { useModal } from '../../../../hooks/useModal';
 import StartGameModal from '../../../../components/games/StartGameModal';
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
+import { useAuth } from '@/context/AuthContext';
+import Pagination from '@/components/user-management/Pagination';
 
 const ManageGames: React.FC = () => {
   const router = useRouter();
+  const { user } = useAuth();
   const [games, setGames] = useState<Game[]>([]);
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,16 +32,32 @@ const ManageGames: React.FC = () => {
   const [gameToDelete, setGameToDelete] = useState<Game | null>(null);
   const deleteModal = useModal();
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalGames, setTotalGames] = useState(0);
+
+  // Check if user is super admin
+  const isSuperAdmin = user?.role === 'super_admin';
+
   // Sorting hook
   const { sortedData: sortedGames, sortConfig, requestSort } = useSortableData(games, 'end_time', 'desc');
 
   const fetchGames = React.useCallback(async () => {
     try {
       setLoading(true);
-      const params: ListGamesParams = {};
+      const params: ListGamesParams = {
+        skip: (currentPage - 1) * pageSize,
+        limit: pageSize,
+      };
 
       if (filterActive !== null) {
         params.is_active = filterActive;
+      }
+
+      // Add status filter if not "all"
+      if (filterStatus !== 'all') {
+        params.status = filterStatus as "scheduled" | "active" | "ended" | "drawing" | "completed" | "cancelled";
       }
 
       // Fetch both games and configurations in parallel
@@ -51,18 +70,40 @@ const ManageGames: React.FC = () => {
       console.log('Blocked configs (has active game):', configurationsData.filter(c => c.has_active_game).map(c => c.name));
       setGames(gamesData);
       setConfigurations(configurationsData);
+
+      // Update total count - since we don't have total from API, we estimate based on response
+      if (gamesData.length < pageSize && currentPage === 1) {
+        setTotalGames(gamesData.length);
+      } else if (gamesData.length < pageSize) {
+        setTotalGames((currentPage - 1) * pageSize + gamesData.length);
+      } else {
+        // We have a full page, so there might be more - set a higher estimate
+        setTotalGames(currentPage * pageSize + 1);
+      }
+
       setError('');
     } catch (err) {
       setError(handleAPIError(err));
     } finally {
       setLoading(false);
     }
-  }, [filterActive]);
+  }, [filterActive, filterStatus, currentPage, pageSize]);
 
 
   useEffect(() => {
     fetchGames();
   }, [fetchGames]);
+
+  // Reset to page 1 when filters or page size change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterActive, filterStatus, searchTerm, pageSize]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const totalPages = Math.ceil(totalGames / pageSize);
 
   const handleToggleActive = async (game: Game) => {
     try {
@@ -152,12 +193,12 @@ const ManageGames: React.FC = () => {
     setGameToDelete(null);
   };
 
+  // Client-side filtering for search only (status filtering is done server-side)
   const filteredGames = sortedGames.filter(game => {
     const matchesSearch = game.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (game.template?.description || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === 'all' || game.status === filterStatus;
 
-    return matchesSearch && matchesStatus;
+    return matchesSearch;
   });
 
   const getStatusBadgeColor = (status: string) => {
@@ -166,6 +207,10 @@ const ManageGames: React.FC = () => {
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
       case 'active':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'drawing':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'ended':
+        return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
       case 'completed':
         return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
       case 'cancelled':
@@ -181,6 +226,10 @@ const ManageGames: React.FC = () => {
         return 'bg-blue-500';
       case 'active':
         return 'bg-green-500';
+      case 'drawing':
+        return 'bg-yellow-500';
+      case 'ended':
+        return 'bg-orange-500';
       case 'completed':
         return 'bg-purple-500';
       case 'cancelled':
@@ -308,7 +357,7 @@ const ManageGames: React.FC = () => {
       {/* Filters and Search */}
       <div className="mb-6 bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700">
         <div className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label htmlFor="search" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Search Games
@@ -319,13 +368,18 @@ const ManageGames: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
-                placeholder="Search by name or description..."
+                placeholder="Search current page..."
               />
+              {searchTerm && (
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Searching within {filteredGames.length} game(s) on this page
+                </p>
+              )}
             </div>
 
             <div>
               <label htmlFor="filterActive" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Status Filter
+                Active Status
               </label>
               <select
                 id="filterActive"
@@ -344,7 +398,7 @@ const ManageGames: React.FC = () => {
 
             <div>
               <label htmlFor="filterStatus" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Status Filter
+                Game Status
               </label>
               <select
                 id="filterStatus"
@@ -355,8 +409,27 @@ const ManageGames: React.FC = () => {
                 <option value="all">All Status</option>
                 <option value="scheduled">Scheduled</option>
                 <option value="active">Active</option>
+                <option value="drawing">Drawing</option>
+                <option value="ended">Ended</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="pageSize" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Items Per Page
+              </label>
+              <select
+                id="pageSize"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white transition-colors"
+              >
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
               </select>
             </div>
 
@@ -562,67 +635,75 @@ const ManageGames: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        {/* Edit Button */}
-                        <div className="group relative">
-                          <button
-                            onClick={() => router.push(`/games/edit/${game.id}`)}
-                            className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                          >
-                            <PencilIcon className="h-5 w-5" />
-                          </button>
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                            Edit Game
-                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                          </div>
-                        </div>
-
-                        {/* Toggle Active Button */}
-                        <div className="group relative">
-                          <button
-                            onClick={() => handleToggleActive(game)}
-                            disabled={togglingId === game.id}
-                            className={`p-2 rounded-lg transition-colors ${
-                              togglingId === game.id
-                                ? 'text-gray-400 cursor-not-allowed'
-                                : game.is_active
-                                ? 'text-orange-600 hover:text-orange-800 hover:bg-orange-50 dark:text-orange-400 dark:hover:text-orange-300 dark:hover:bg-orange-900/20'
-                                : 'text-green-600 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20'
-                            }`}
-                          >
-                            {togglingId === game.id ? (
-                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-400"></div>
-                            ) : (
-                              <EyeIcon className="h-5 w-5" />
-                            )}
-                          </button>
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                            {togglingId === game.id 
-                              ? 'Updating...' 
-                              : game.is_active ? 'Deactivate' : 'Activate'
-                            }
-                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                          </div>
-                        </div>
-
-                        {/* Delete Button - API will validate if tickets have been sold */}
-                        {(game.status === 'scheduled' || game.status === 'active') && (
-                          <div className="group relative">
-                            <button
-                              onClick={() => handleDeleteGame(game)}
-                              disabled={deletingId === game.id}
-                              className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {deletingId === game.id ? (
-                                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-400"></div>
-                              ) : (
-                                <TrashBinIcon className="h-5 w-5" />
-                              )}
-                            </button>
-                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                              {deletingId === game.id ? 'Deleting...' : 'Delete Game'}
-                              <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                        {isSuperAdmin ? (
+                          <>
+                            {/* Edit Button */}
+                            <div className="group relative">
+                              <button
+                                onClick={() => router.push(`/games/edit/${game.id}`)}
+                                className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                              >
+                                <PencilIcon className="h-5 w-5" />
+                              </button>
+                              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                Edit Game
+                                <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                              </div>
                             </div>
-                          </div>
+
+                            {/* Toggle Active Button */}
+                            <div className="group relative">
+                              <button
+                                onClick={() => handleToggleActive(game)}
+                                disabled={togglingId === game.id}
+                                className={`p-2 rounded-lg transition-colors ${
+                                  togglingId === game.id
+                                    ? 'text-gray-400 cursor-not-allowed'
+                                    : game.is_active
+                                    ? 'text-orange-600 hover:text-orange-800 hover:bg-orange-50 dark:text-orange-400 dark:hover:text-orange-300 dark:hover:bg-orange-900/20'
+                                    : 'text-green-600 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20'
+                                }`}
+                              >
+                                {togglingId === game.id ? (
+                                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-400"></div>
+                                ) : (
+                                  <EyeIcon className="h-5 w-5" />
+                                )}
+                              </button>
+                              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                {togglingId === game.id
+                                  ? 'Updating...'
+                                  : game.is_active ? 'Deactivate' : 'Activate'
+                                }
+                                <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                              </div>
+                            </div>
+
+                            {/* Delete Button - API will validate if tickets have been sold */}
+                            {(game.status === 'scheduled' || game.status === 'active') && (
+                              <div className="group relative">
+                                <button
+                                  onClick={() => handleDeleteGame(game)}
+                                  disabled={deletingId === game.id}
+                                  className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {deletingId === game.id ? (
+                                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-400"></div>
+                                  ) : (
+                                    <TrashBinIcon className="h-5 w-5" />
+                                  )}
+                                </button>
+                                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                                  {deletingId === game.id ? 'Deleting...' : 'Delete Game'}
+                                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-sm text-gray-500 dark:text-gray-400 italic">
+                            Restricted
+                          </span>
                         )}
                       </div>
                     </td>
@@ -632,6 +713,18 @@ const ManageGames: React.FC = () => {
             </SortableTable>
         )}
       </div>
+
+      {/* Pagination */}
+      {filteredGames.length > 0 && totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          showInfo={true}
+          pageSize={pageSize}
+          totalItems={totalGames}
+        />
+      )}
 
       {/* Start Game Modal */}
       <StartGameModal
