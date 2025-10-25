@@ -118,23 +118,14 @@ export default function Dashboard() {
 
   // Check if user has dashboard privilege, redirect to first available page if not
   useEffect(() => {
+    // Only check permissions after they've loaded and we have a user
     if (permissionsLoading || !user) return;
 
-    console.log('=== DASHBOARD PAGE CHECK ===');
-    console.log('User:', user);
-    console.log('User privileges:', user.privileges);
-    console.log('hasPrivilege(dashboard_page):', hasPrivilege('dashboard_page'));
-
-    // Check if user has dashboard privilege
+    // Silent redirect if user doesn't have dashboard privilege
     if (!hasPrivilege('dashboard_page')) {
-      console.log('❌ User does NOT have dashboard privilege, redirecting...');
       const redirectPath = getFirstAccessibleRoute(user.privileges);
-      console.log(`Redirecting to: ${redirectPath}`);
       router.push(redirectPath);
-    } else {
-      console.log('✅ User HAS dashboard privilege, staying on dashboard');
     }
-    console.log('=== END DASHBOARD CHECK ===');
   }, [permissionsLoading, user, hasPrivilege, router]);
 
   const formatCurrency = (value: string) => {
@@ -192,18 +183,6 @@ export default function Dashboard() {
       </div>
     );
   };
-
-  // Show loading state while checking privileges
-  if (permissionsLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (error) {
     return (

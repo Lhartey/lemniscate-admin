@@ -242,19 +242,6 @@ const AppSidebar: React.FC = () => {
     });
   };
 
-  // Show loading state if auth is still loading
-  if (isLoading) {
-    return (
-      <aside
-        className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-orange-700 dark:bg-orange-800 dark:border-orange-600 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-orange-600 w-[90px] lg:translate-x-0 -translate-x-full`}
-      >
-        <div className="flex items-center justify-center h-full">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-        </div>
-      </aside>
-    );
-  }
-
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-orange-700 dark:bg-orange-800 dark:border-orange-600 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-orange-600 

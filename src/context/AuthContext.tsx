@@ -147,18 +147,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const storedTokens = localStorage.getItem("auth_tokens");
         const storedUser = localStorage.getItem("auth_user");
 
-        if (storedTokens) {
-          const parsedTokens = JSON.parse(storedTokens);
-          setTokens(parsedTokens);
+        // Parse both values first to batch state updates
+        let parsedTokens = null;
+        let parsedUser = null;
 
+        if (storedTokens) {
+          parsedTokens = JSON.parse(storedTokens);
+        }
+
+        if (storedUser) {
+          parsedUser = JSON.parse(storedUser);
+        }
+
+        // Batch state updates together to minimize re-renders
+        if (parsedTokens) {
+          setTokens(parsedTokens);
           // Also set as cookie for middleware
           document.cookie = `auth_tokens=${JSON.stringify(parsedTokens)}; path=/; max-age=${30 * 24 * 60 * 60}; secure; samesite=strict`;
         }
 
-        if (storedUser) {
-          const parsedUser = JSON.parse(storedUser);
+        if (parsedUser) {
           setUser(parsedUser);
         }
+
+        // Set loading to false after all state is ready
+        setIsLoading(false);
       } catch (error) {
         console.error("Error initializing auth:", error);
         // Clear corrupted data
@@ -166,7 +179,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         localStorage.removeItem("auth_user");
         localStorage.removeItem("user-permissions");
         document.cookie = "auth_tokens=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-      } finally {
         setIsLoading(false);
       }
     };
@@ -503,16 +515,13 @@ export const withAuth = <P extends object>(
       }
     }, [isAuthenticated, isLoading, router]);
 
-    if (isLoading) {
+    // Show loading state for both initial load and during redirect
+    if (isLoading || !isAuthenticated) {
       return (
-        <div className="flex items-center justify-center min-h-screen">
+        <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
         </div>
       );
-    }
-
-    if (!isAuthenticated) {
-      return null;
     }
 
     return <Component {...props} />;
