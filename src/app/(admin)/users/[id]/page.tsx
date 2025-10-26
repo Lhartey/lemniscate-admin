@@ -286,26 +286,70 @@ export default function UserDetailPage() {
     try {
       setIsExporting(true);
       const skip = (currentPage - 1) * limit;
-      const params: WalletTransactionParams = {
-        skip,
-        limit,
-      };
 
-      if (fromDate) params.from_date = fromDate;
-      if (toDate) params.to_date = toDate;
+      // Build query parameters
+      const queryParams = new URLSearchParams({
+        skip: skip.toString(),
+        limit: limit.toString(),
+      });
+
+      if (fromDate) queryParams.append('from_date', fromDate);
+      if (toDate) queryParams.append('to_date', toDate);
 
       if (format === 'csv') {
-        params.export_csv = true;
+        queryParams.append('export_csv', 'true');
       } else {
-        params.export_xlsx = true;
+        queryParams.append('export_xlsx', 'true');
       }
 
-      // Make the API call
-      await userAPI.getUserWalletTransactions(userId, params);
+      // Get the token from localStorage
+      const tokens = localStorage.getItem('auth_tokens');
+      let authToken = '';
+      if (tokens) {
+        try {
+          const parsedTokens = JSON.parse(tokens);
+          authToken = parsedTokens.access_token;
+        } catch (error) {
+          console.error('Error parsing auth tokens:', error);
+        }
+      }
 
-      // Since the API should return a file when export params are set,
-      // we'll handle it differently once the backend implements the export functionality
-      toast.success(`Export as ${format.toUpperCase()} is being prepared`);
+      // Make the API call with blob response type
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/admin/users/${userId}/wallet/transactions?${queryParams.toString()}`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Get the blob from the response
+      const blob = await response.blob();
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Set the filename based on format
+      const filename = `wallet_transactions_${userId}_${new Date().toISOString().split('T')[0]}.${format}`;
+      link.setAttribute('download', filename);
+
+      // Trigger the download
+      document.body.appendChild(link);
+      link.click();
+
+      // Clean up
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      toast.success(`Exported as ${format.toUpperCase()} successfully`);
     } catch (err) {
       const errorMessage = handleAPIError(err);
       toast.error(`Failed to export: ${errorMessage}`);
