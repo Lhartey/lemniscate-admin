@@ -425,7 +425,10 @@ export interface PaginatedUserActivity {
 export interface WalletTransactionParams {
   skip?: number;
   limit?: number;
-  transaction_type?: string;
+  from_date?: string;
+  to_date?: string;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
 }
 
 export interface UserActivityParams {

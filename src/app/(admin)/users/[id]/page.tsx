@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  User, 
-  userAPI, 
-  WalletTransaction, 
+import {
+  User,
+  userAPI,
+  WalletTransaction,
+  WalletTransactionParams,
   PaginatedUserActivity,
   UpdateUserStatusPayload,
   UpdateLMCProfilePayload,
@@ -14,13 +15,15 @@ import {
   BanUserPayload,
   WalletTopupPayload,
   UpdateUserPasswordPayload,
-  handleAPIError 
+  handleAPIError
 } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { GHANA_REGIONS } from '@/constants/regions';
 import { GHANA_BANKS } from '@/constants/banks';
 import { Modal } from '@/components/ui/modal';
 import toast from 'react-hot-toast';
+import Pagination from '@/components/tables/Pagination';
+import DatePicker from '@/components/form/date-picker';
 
 export default function UserDetailPage() {
   const params = useParams();
@@ -49,6 +52,14 @@ export default function UserDetailPage() {
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [activity, setActivity] = useState<PaginatedUserActivity>({ total: 0, items: [] });
   const [activeTab, setActiveTab] = useState<'profile' | 'wallet' | 'activity' | 'retailers'>('profile');
+
+  // Wallet transaction filters
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [limit] = useState<number>(100);
+  const [totalTransactions, setTotalTransactions] = useState<number>(0);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   // Loading states
   const [updating, setUpdating] = useState(false);
@@ -104,12 +115,24 @@ export default function UserDetailPage() {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      const data = await userAPI.getUserWalletTransactions(userId, { limit: 10 });
+      const skip = (currentPage - 1) * limit;
+      const params: WalletTransactionParams = {
+        skip,
+        limit,
+      };
+
+      if (fromDate) params.from_date = fromDate;
+      if (toDate) params.to_date = toDate;
+
+      const data = await userAPI.getUserWalletTransactions(userId, params);
       setTransactions(data);
+      // Note: We'll need to get total count from the API response when it's updated
+      // For now, we'll set it to the length of transactions
+      setTotalTransactions(data.length);
     } catch (err) {
       console.error('Error fetching transactions:', err);
     }
-  }, [userId]);
+  }, [userId, currentPage, limit, fromDate, toDate]);
 
   const fetchActivity = useCallback(async () => {
     try {
@@ -248,7 +271,7 @@ export default function UserDetailPage() {
       await userAPI.updateUserPassword(userId, passwordForm);
       setShowPasswordModal(false);
       setPasswordForm({ new_password: '' });
-      
+
       toast.success('Password updated successfully');
     } catch (err) {
       const errorMessage = handleAPIError(err);
@@ -257,6 +280,51 @@ export default function UserDetailPage() {
     } finally {
       setUpdatingPassword(false);
     }
+  };
+
+  const handleExport = async (format: 'csv' | 'xlsx') => {
+    try {
+      setIsExporting(true);
+      const skip = (currentPage - 1) * limit;
+      const params: WalletTransactionParams = {
+        skip,
+        limit,
+      };
+
+      if (fromDate) params.from_date = fromDate;
+      if (toDate) params.to_date = toDate;
+
+      if (format === 'csv') {
+        params.export_csv = true;
+      } else {
+        params.export_xlsx = true;
+      }
+
+      // Make the API call
+      await userAPI.getUserWalletTransactions(userId, params);
+
+      // Since the API should return a file when export params are set,
+      // we'll handle it differently once the backend implements the export functionality
+      toast.success(`Export as ${format.toUpperCase()} is being prepared`);
+    } catch (err) {
+      const errorMessage = handleAPIError(err);
+      toast.error(`Failed to export: ${errorMessage}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleApplyFilters = () => {
+    setCurrentPage(1); // Reset to first page when filters change
+    fetchTransactions();
+  };
+
+  const handleResetFilters = () => {
+    setFromDate('');
+    setToDate('');
+    setCurrentPage(1);
+    // Trigger refetch with cleared filters
+    setTimeout(() => fetchTransactions(), 0);
   };
 
   const formatDate = (dateString?: string | null) => {
@@ -621,7 +689,118 @@ export default function UserDetailPage() {
         {activeTab === 'wallet' && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white">Wallet Transactions</h3>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white">Wallet Transactions</h3>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => handleExport('csv')}
+                    disabled={isExporting || transactions.length === 0}
+                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                  >
+                    {isExporting ? (
+                      <>
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export CSV
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleExport('xlsx')}
+                    disabled={isExporting || transactions.length === 0}
+                    className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                  >
+                    {isExporting ? (
+                      <>
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export XLSX
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Filters */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label htmlFor="from-date-wallet" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                      From
+                    </label>
+                    <div className="w-full sm:w-auto">
+                      <DatePicker
+                        id="from-date-wallet"
+                        mode="single"
+                        defaultDate={fromDate || undefined}
+                        placeholder="Select start date"
+                        onChange={(selectedDates) => {
+                          if (selectedDates.length > 0) {
+                            const date = selectedDates[0];
+                            const formattedDate = new Date(date).toISOString().split('T')[0];
+                            setFromDate(formattedDate);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <span className="hidden sm:block text-gray-400">—</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label htmlFor="to-date-wallet" className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                      To
+                    </label>
+                    <div className="w-full sm:w-auto">
+                      <DatePicker
+                        id="to-date-wallet"
+                        mode="single"
+                        defaultDate={toDate || undefined}
+                        placeholder="Select end date"
+                        onChange={(selectedDates) => {
+                          if (selectedDates.length > 0) {
+                            const date = selectedDates[0];
+                            const formattedDate = new Date(date).toISOString().split('T')[0];
+                            setToDate(formattedDate);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Apply Button */}
+                <div className="flex items-end space-x-2">
+                  <button
+                    onClick={handleApplyFilters}
+                    className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm"
+                  >
+                    Apply Filters
+                  </button>
+                  <button
+                    onClick={handleResetFilters}
+                    className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 text-sm"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -645,32 +824,49 @@ export default function UserDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {transactions.map((transaction) => (
-                    <tr key={transaction.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        {formatDate(transaction.created_at)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                          {transaction.transaction_type}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                        {transaction.description}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <span className={transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}>
-                          {transaction.amount >= 0 ? '+' : ''}{formatCurrency(transaction.amount)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        {formatCurrency(transaction.balance_after)}
+                  {transactions.length > 0 ? (
+                    transactions.map((transaction) => (
+                      <tr key={transaction.id}>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                          {formatDate(transaction.created_at)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {transaction.transaction_type}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                          {transaction.description}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <span className={transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}>
+                            {transaction.amount >= 0 ? '+' : ''}{formatCurrency(transaction.amount)}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                          {formatCurrency(transaction.balance_after)}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No transactions found
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>
+            {totalTransactions > limit && (
+              <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-center">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={Math.ceil(totalTransactions / limit)}
+                  onPageChange={setCurrentPage}
+                />
+              </div>
+            )}
           </div>
         )}
 
