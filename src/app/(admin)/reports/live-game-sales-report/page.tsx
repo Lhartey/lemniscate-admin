@@ -9,8 +9,6 @@ import {
   handleAPIError
 } from '@/lib/api';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
-import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
-import { ExportButtons } from '@/components/common/ExportButtons';
 
 export default function LiveGameSalesReportPage() {
   const [report, setReport] = useState<LiveGameSalesReport | null>(null);
@@ -108,50 +106,31 @@ export default function LiveGameSalesReportPage() {
     };
   }, [report]);
 
-  // Handle exports
-  const handleExport = async (type: 'excel' | 'pdf') => {
+  // Handle CSV export
+  const handleCSVExport = async () => {
     if (!report) return;
 
     setIsExporting(true);
     try {
-      const title = 'Live Game Sales Report - All Active Games';
-      const subtitle = `Generated on ${new Date().toLocaleString()}`;
-
-      const columns = [
-        { header: 'Ticket #', key: 'ticket_number', width: 15 },
-        { header: 'Serial Number', key: 'serial_number', width: 20 },
-        { header: 'Game ID', key: 'game_id', width: 12 },
-        { header: 'Draw ID', key: 'draw_id', width: 15 },
-        { header: 'Bets', key: 'bet_count', width: 10 },
-        { header: 'Numbers', key: 'staked_numbers', width: 20 },
-        { header: 'Retailer', key: 'retailer_number', width: 20 },
-        { header: 'LMC', key: 'lmc_public_id', width: 20 },
-        { header: 'Channel', key: 'sales_channel', width: 15 },
-        { header: 'Sales Time', key: 'sales_time', width: 20 },
-        { header: 'Payment Status', key: 'paid', width: 15 },
-        { header: 'Status', key: 'expired', width: 15 }
-      ];
-
-      if (type === 'excel') {
-        exportToExcel({
-          filename: `live-game-sales-all-games-${Date.now()}`,
-          columns,
-          data: report.items as unknown as Record<string, unknown>[],
-          title,
-          subtitle
-        });
-      } else {
-        exportToPDF({
-          filename: `live-game-sales-all-games-${Date.now()}`,
-          columns,
-          data: report.items as unknown as Record<string, unknown>[],
-          title,
-          subtitle
-        });
-      }
+      await reportsAPI.exportLiveGameSalesCSV();
     } catch (error) {
-      console.error('Export error:', error);
-      setErrorMessage('Failed to export report. Please try again.');
+      console.error('CSV Export error:', error);
+      setErrorMessage('Failed to export CSV report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Handle XLSX export
+  const handleXLSXExport = async () => {
+    if (!report) return;
+
+    setIsExporting(true);
+    try {
+      await reportsAPI.exportLiveGameSalesXLSX();
+    } catch (error) {
+      console.error('XLSX Export error:', error);
+      setErrorMessage('Failed to export XLSX report. Please try again.');
     } finally {
       setIsExporting(false);
     }
@@ -220,10 +199,40 @@ export default function LiveGameSalesReportPage() {
               </svg>
               Refresh
             </button>
-            <ExportButtons
-              onExport={handleExport}
-              isExporting={isExporting}
-            />
+            <button
+              onClick={handleCSVExport}
+              disabled={isExporting || !report}
+              className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
+            >
+              {isExporting ? (
+                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : (
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              )}
+              Export CSV
+            </button>
+            <button
+              onClick={handleXLSXExport}
+              disabled={isExporting || !report}
+              className="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
+            >
+              {isExporting ? (
+                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : (
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              )}
+              Export XLSX
+            </button>
           </div>
         </div>
       </div>

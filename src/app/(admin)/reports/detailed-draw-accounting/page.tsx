@@ -9,8 +9,6 @@ import {
   GameConfiguration,
   gameConfigurationAPI
 } from '@/lib/api';
-import { exportToExcel, exportToPDF } from '@/utils/exportUtils';
-import { ExportButtons } from '@/components/common/ExportButtons';
 
 interface RetailerSummary {
   retailer: string;
@@ -207,145 +205,40 @@ export default function DetailedDrawAccountingPage() {
 
   const retailerSummaries = Object.values(ticketsByRetailer);
 
-  // Handle exports
-  const handleExport = async (type: 'excel' | 'pdf') => {
-    if (!report) return;
+  // Handle CSV export
+  const handleCSVExport = async () => {
+    if (!selectedConfiguration || !selectedDate) return;
 
     setIsExporting(true);
     try {
-      const reportTitle = selectedConfiguration && selectedDate
-        ? `Detailed Draw Accounting Report - ${selectedConfiguration.name} (${selectedDate})`
-        : 'Detailed Draw Accounting Report';
-
-      const title = reportTitle;
-      const subtitle = `Generated on ${new Date().toLocaleString()}`;
-
-      // Prepare ticket data
-      const ticketData = report.items.map(ticket => ({
-        serial_no: ticket.serial_no,
-        ticket_public_id: ticket.ticket_public_id,
-        draw_id: ticket.draw_id,
-        sales_channel: ticket.sales_channel,
-        stakes_per_line: ticket.stakes_per_line,
-        game_type: ticket.game_type,
-        staked_no: ticket.staked_no,
-        retailer: ticket.retailer,
-        winning_no: ticket.winning_no || 'N/A',
-        no_of_bets: ticket.no_of_bets,
-        no_of_bets_cumulative: ticket.no_of_bets_cumulative,
-        amount_staked: ticket.amount_staked,
-        amount_staked_cumulative: ticket.amount_staked_cumulative,
-        win_lose: ticket.win_lose,
-        win_bets_cumulative: ticket.win_bets_cumulative,
-        winning_amount: ticket.winning_amount,
-        winning_amount_cumulative: ticket.winning_amount_cumulative,
-        claim_status: ticket.claim_status,
-        expiry_status: ticket.expiry_status,
-        sales_timestamp: ticket.sales_timestamp
-      }));
-
-      // Prepare retailer summary data
-      const summaryData = retailerSummaries.map(summary => ({
-        retailer: summary.retailer,
-        total_tickets: summary.tickets.length,
-        total_bets: summary.total_bets,
-        total_amount_staked: summary.total_amount_staked,
-        total_winning_amount: summary.total_winning_amount,
-        pending_tickets: summary.pending_count,
-        win_tickets: summary.win_count,
-        lose_tickets: summary.lose_count
-      }));
-
-      const ticketColumns = [
-        { header: 'Serial No', key: 'serial_no', width: 10 },
-        { header: 'Ticket ID', key: 'ticket_public_id', width: 20 },
-        { header: 'Draw ID', key: 'draw_id', width: 15 },
-        { header: 'Sales Channel', key: 'sales_channel', width: 15 },
-        { header: 'Stakes/Line', key: 'stakes_per_line', width: 12 },
-        { header: 'Game Type', key: 'game_type', width: 12 },
-        { header: 'Staked No', key: 'staked_no', width: 15 },
-        { header: 'Retailer', key: 'retailer', width: 20 },
-        { header: 'Winning No', key: 'winning_no', width: 15 },
-        { header: 'No of Bets', key: 'no_of_bets', width: 12 },
-        { header: 'Cumulative Bets', key: 'no_of_bets_cumulative', width: 15 },
-        { header: 'Amount Staked', key: 'amount_staked', width: 15 },
-        { header: 'Cumulative Staked', key: 'amount_staked_cumulative', width: 18 },
-        { header: 'Win/Lose', key: 'win_lose', width: 12 },
-        { header: 'Cumulative Win Bets', key: 'win_bets_cumulative', width: 18 },
-        { header: 'Winning Amount', key: 'winning_amount', width: 15 },
-        { header: 'Cumulative Winnings', key: 'winning_amount_cumulative', width: 20 },
-        { header: 'Claim Status', key: 'claim_status', width: 15 },
-        { header: 'Expiry Status', key: 'expiry_status', width: 15 },
-        { header: 'Sales Timestamp', key: 'sales_timestamp', width: 18 }
-      ];
-
-      const summaryColumns = [
-        { header: 'Retailer', key: 'retailer', width: 20 },
-        { header: 'Total Tickets', key: 'total_tickets', width: 15 },
-        { header: 'Total Bets', key: 'total_bets', width: 15 },
-        { header: 'Total Staked', key: 'total_amount_staked', width: 15 },
-        { header: 'Total Winnings', key: 'total_winning_amount', width: 15 },
-        { header: 'Pending Tickets', key: 'pending_tickets', width: 15 },
-        { header: 'Win Tickets', key: 'win_tickets', width: 15 },
-        { header: 'Lose Tickets', key: 'lose_tickets', width: 15 }
-      ];
-
-      const filenameSuffix = selectedConfiguration && selectedDate
-        ? `${selectedConfiguration.name.replace(/[^a-zA-Z0-9]/g, '-')}-${selectedDate}`
-        : 'report';
-
-      if (type === 'excel') {
-        // Export tickets sheet
-        exportToExcel({
-          filename: `detailed-draw-accounting-tickets-${filenameSuffix}-${Date.now()}`,
-          sheetName: 'Tickets',
-          columns: ticketColumns,
-          data: ticketData as unknown as Record<string, unknown>[],
-          title,
-          subtitle: `${subtitle}\nTickets Report`
-        });
-
-        // Export summary sheet
-        exportToExcel({
-          filename: `detailed-draw-accounting-summary-${filenameSuffix}-${Date.now()}`,
-          sheetName: 'Retailer Summary',
-          columns: summaryColumns,
-          data: summaryData as unknown as Record<string, unknown>[],
-          title,
-          subtitle: `${subtitle}\nRetailer Summary Report`
-        });
-      } else {
-        // Export tickets PDF
-        exportToPDF({
-          filename: `detailed-draw-accounting-tickets-${filenameSuffix}-${Date.now()}`,
-          columns: ticketColumns,
-          data: ticketData as unknown as Record<string, unknown>[],
-          title,
-          subtitle: `${subtitle}\nTickets Report`
-        });
-
-        // Export summary PDF
-        exportToPDF({
-          filename: `detailed-draw-accounting-summary-${filenameSuffix}-${Date.now()}`,
-          columns: summaryColumns,
-          data: summaryData as unknown as Record<string, unknown>[],
-          title,
-          subtitle: `${subtitle}\nRetailer Summary Report`
-        });
-      }
+      await reportsAPI.exportDetailedDrawAccountingCSV({
+        template_id: selectedConfiguration.id,
+        date: selectedDate,
+      });
     } catch (error) {
-      console.error('Export error:', error);
-      setErrorMessage('Failed to export report. Please try again.');
+      console.error('CSV Export error:', error);
+      setErrorMessage('Failed to export CSV report. Please try again.');
     } finally {
       setIsExporting(false);
     }
   };
 
-  // Handle CSV export (simplified version)
-  const handleCSVExport = async () => {
+  // Handle XLSX export
+  const handleXLSXExport = async () => {
+    if (!selectedConfiguration || !selectedDate) return;
+
     setIsExporting(true);
-    await handleExport('excel'); // Use the existing Excel export as CSV alternative
-    setIsExporting(false);
+    try {
+      await reportsAPI.exportDetailedDrawAccountingXLSX({
+        template_id: selectedConfiguration.id,
+        date: selectedDate,
+      });
+    } catch (error) {
+      console.error('XLSX Export error:', error);
+      setErrorMessage('Failed to export XLSX report. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Pagination
@@ -380,10 +273,23 @@ export default function DetailedDrawAccountingPage() {
             )}
             Export CSV
           </button>
-          <ExportButtons
-            onExport={handleExport}
-            isExporting={isExporting}
-          />
+          <button
+            onClick={handleXLSXExport}
+            disabled={isExporting || !selectedConfiguration || !selectedDate}
+            className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
+          >
+            {isExporting ? (
+              <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            ) : (
+              <svg className="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            )}
+            Export XLSX
+          </button>
         </div>
       </div>
 

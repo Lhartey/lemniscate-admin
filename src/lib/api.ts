@@ -555,6 +555,11 @@ export interface LiveGameSalesReport {
   items: LiveGameSalesItem[];
 }
 
+export interface LiveGameSalesParams extends PaginationParams {
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+}
+
 // Detailed Draw Accounting Report Types
 export interface DetailedDrawAccountingItem {
   serial_no: number;
@@ -590,6 +595,7 @@ export interface DetailedDrawAccountingParams extends PaginationParams {
   date?: string;
   closing_date?: string;
   export_csv?: boolean;
+  export_xlsx?: boolean;
 }
 
 export interface PayoutDetail {
@@ -1464,11 +1470,47 @@ export const reportsAPI = {
     return response.data;
   },
 
-  getLiveGameSales: async (params?: PaginationParams): Promise<LiveGameSalesReport> => {
+  getLiveGameSales: async (params?: LiveGameSalesParams): Promise<LiveGameSalesReport> => {
     const response: AxiosResponse<LiveGameSalesReport> = await apiClient.get('/admin/reports/live-game-sales', {
       params,
     });
     return response.data;
+  },
+
+  // Export live game sales as CSV
+  exportLiveGameSalesCSV: async (): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/live-game-sales', {
+      params: { export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `live-game-sales-report-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export live game sales as XLSX
+  exportLiveGameSalesXLSX: async (): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/live-game-sales', {
+      params: { export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `live-game-sales-report-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
 
   getDetailedDrawAccounting: async (params: DetailedDrawAccountingParams): Promise<DetailedDrawAccountingReport> => {
@@ -1476,6 +1518,42 @@ export const reportsAPI = {
       params,
     });
     return response.data;
+  },
+
+  // Export detailed draw accounting as CSV
+  exportDetailedDrawAccountingCSV: async (params: Omit<DetailedDrawAccountingParams, 'skip' | 'limit' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/detailed-draw-accounting', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-draw-accounting-${params.date || 'report'}-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export detailed draw accounting as XLSX
+  exportDetailedDrawAccountingXLSX: async (params: Omit<DetailedDrawAccountingParams, 'skip' | 'limit' | 'export_csv'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/detailed-draw-accounting', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-draw-accounting-${params.date || 'report'}-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
 
   getPayoutReconciliation: async (params?: DateRangeParams & PaginationParams): Promise<PayoutReconciliationReport> => {
