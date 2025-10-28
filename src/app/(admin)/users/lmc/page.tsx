@@ -56,7 +56,7 @@ export default function LMCManagementPage() {
     bank_account_number: '',
     momo_number: '',
     file_attachments: '',
-    assigned_pos_serial_number: '',
+    device_serial_number: '',
   });
 
   // Top-up form state
@@ -165,7 +165,7 @@ export default function LMCManagementPage() {
     if (!retailerForm.region.trim()) errors.region = 'Region is required';
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
     if (!retailerForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
-    if (!retailerForm.assigned_pos_serial_number.trim()) errors.assigned_pos_serial_number = 'POS serial number is required';
+    if (!retailerForm.device_serial_number.trim()) errors.device_serial_number = 'Device serial number is required';
     if (!retailerForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
     if (!retailerForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
     if (!retailerForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
@@ -381,7 +381,7 @@ export default function LMCManagementPage() {
         bank_account_number: '',
         momo_number: '',
         file_attachments: '',
-        assigned_pos_serial_number: '',
+        device_serial_number: '',
       });
       setRetailerFormErrors({});
       setSelectedLMC(null);
@@ -1216,22 +1216,22 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Assigned POS Serial Number */}
+              {/* Device Serial Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Assigned POS Serial Number <span className="text-red-500">*</span>
+                  Device Serial Number <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
-                  value={retailerForm.assigned_pos_serial_number}
-                  onChange={(e) => handleRetailerInputChange('assigned_pos_serial_number', e.target.value)}
+                  value={retailerForm.device_serial_number}
+                  onChange={(e) => handleRetailerInputChange('device_serial_number', e.target.value)}
                   className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.assigned_pos_serial_number ? 'border-red-500' : 'border-gray-300'
+                    retailerFormErrors.device_serial_number ? 'border-red-500' : 'border-gray-300'
                   }`}
-                  placeholder="Enter POS serial number"
+                  placeholder="Enter device serial number"
                 />
-                {retailerFormErrors.assigned_pos_serial_number && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.assigned_pos_serial_number}</p>
+                {retailerFormErrors.device_serial_number && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.device_serial_number}</p>
                 )}
               </div>
 

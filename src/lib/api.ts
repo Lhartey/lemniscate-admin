@@ -275,13 +275,14 @@ export interface RetailerProfile {
   commission_rate: number;
   file_attachments: string;
   pos_device?: {
+    id: number;
     serial_number: string;
     device_name: string;
-    id: number;
-    assigned_retailer_id: number;
-    last_synced_at: string;
-    created_at: string;
-    updated_at: string;
+    device_model: string | null;
+    assigned_retailer_id?: number;
+    last_synced_at?: string;
+    created_at?: string;
+    updated_at?: string;
   };
 }
 
@@ -347,7 +348,7 @@ export interface CreateRetailerForLMCPayload {
   bank_account_number: string;
   momo_number: string;
   file_attachments: string;
-  assigned_pos_serial_number: string;
+  device_serial_number: string;
 }
 
 export interface GrantLMCRolePayload {
@@ -842,7 +843,7 @@ export interface CreateRetailerPayload {
   bank_name: string;
   bank_account_number: string;
   momo_number: string;
-  assigned_pos_serial_number: string;
+  device_serial_number: string;
 }
 
 export interface CreateAdminPayload {

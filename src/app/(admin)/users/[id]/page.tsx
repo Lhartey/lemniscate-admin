@@ -537,7 +537,12 @@ export default function UserDetailPage() {
         {/* Tabs */}
         <div className="border-b border-gray-200 dark:border-gray-700 mb-6">
           <nav className="-mb-px flex space-x-8">
-            {['profile', 'wallet', 'activity', ...(user?.lmc_profile ? ['retailers'] : [])].map((tab) => (
+            {[
+              'profile',
+              ...(user?.role !== 'admin' && user?.role !== 'super_admin' ? ['wallet'] : []),
+              'activity',
+              ...(user?.lmc_profile ? ['retailers'] : [])
+            ].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab as 'profile' | 'wallet' | 'activity' | 'retailers')}
@@ -602,7 +607,7 @@ export default function UserDetailPage() {
                 >
                   Change Password
                 </button>
-                {user.wallet && (
+                {user.wallet && user.role !== 'admin' && user.role !== 'super_admin' && (
                   <button
                     onClick={() => setShowTopupModal(true)}
                     className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm"
@@ -694,8 +699,8 @@ export default function UserDetailPage() {
                         <dd className="text-sm text-gray-900 dark:text-white">{user.retailer_profile.ghana_card_number}</dd>
                       </div>
                       <div>
-                        <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Machine Number</dt>
-                        <dd className="text-sm text-gray-900 dark:text-white">{user.retailer_profile.assigned_machine_number}</dd>
+                        <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Device Serial Number</dt>
+                        <dd className="text-sm text-gray-900 dark:text-white">{user.retailer_profile.pos_device?.serial_number || user.retailer_profile.assigned_machine_number || 'N/A'}</dd>
                       </div>
                       <div>
                         <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Commission Rate</dt>
@@ -703,9 +708,9 @@ export default function UserDetailPage() {
                       </div>
                       {user.retailer_profile.pos_device && (
                         <div>
-                          <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">POS Device</dt>
+                          <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Device Name</dt>
                           <dd className="text-sm text-gray-900 dark:text-white">
-                            {user.retailer_profile.pos_device.device_name} ({user.retailer_profile.pos_device.serial_number})
+                            {user.retailer_profile.pos_device.device_name}
                           </dd>
                         </div>
                       )}
@@ -716,7 +721,7 @@ export default function UserDetailPage() {
             )}
 
             {/* Wallet Information */}
-            {user.wallet && (
+            {user.wallet && user.role !== 'admin' && user.role !== 'super_admin' && (
               <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Wallet Information</h3>
                 <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-2">
@@ -730,7 +735,7 @@ export default function UserDetailPage() {
           </div>
         )}
 
-        {activeTab === 'wallet' && (
+        {activeTab === 'wallet' && user.role !== 'admin' && user.role !== 'super_admin' && (
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex justify-between items-center mb-4">
@@ -1009,7 +1014,7 @@ export default function UserDetailPage() {
                               ID: {retailer.retailer_profile?.public_id || retailer.id}
                             </div>
                             <div className="text-xs text-gray-500 dark:text-gray-400">
-                              Machine: {retailer.retailer_profile?.assigned_machine_number || 'N/A'}
+                              Device: {retailer.retailer_profile?.pos_device?.serial_number || retailer.retailer_profile?.assigned_machine_number || 'N/A'}
                             </div>
                           </div>
                         </td>
