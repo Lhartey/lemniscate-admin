@@ -308,8 +308,9 @@ export interface UpdateLMCProfilePayload {
   bank_name: string;
   bank_account_number: string;
   momo_number: string;
-  file_attachments: string;
-  scheme_id: number;
+  momo_wallet_provider?: 'MTN' | 'Vodafone' | 'AirtelTigo';
+  type_of_lmc?: string;
+  scheme_id?: number;
 }
 
 export interface UpdateRetailerProfilePayload {
@@ -317,15 +318,13 @@ export interface UpdateRetailerProfilePayload {
   retailer_contact_number: string;
   region: string;
   address: string;
-  latitude: number;
-  longitude: number;
   ghana_card_number: string;
-  assigned_machine_number: string;
   bank_name: string;
   bank_account_number: string;
   momo_number: string;
-  file_attachments: string;
-  commission_rate: number;
+  momo_wallet_provider?: 'MTN' | 'Vodafone' | 'AirtelTigo';
+  device_serial_number?: string;
+  allow_multiple_devices?: boolean;
 }
 
 export interface AssignRetailerToLMCPayload {

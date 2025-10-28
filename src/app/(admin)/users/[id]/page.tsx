@@ -77,32 +77,30 @@ export default function UserDetailPage() {
       // Initialize edit form with current user data
       if (userData.lmc_profile) {
         setEditForm({
-          business_name: userData.lmc_profile.business_name,
-          lmc_contact_number: userData.lmc_profile.lmc_contact_number,
-          region: userData.lmc_profile.region,
-          address: userData.lmc_profile.address,
-          ghana_card_number: userData.lmc_profile.ghana_card_number,
-          bank_name: userData.lmc_profile.bank_name,
-          bank_account_number: userData.lmc_profile.bank_account_number,
-          momo_number: userData.lmc_profile.momo_number,
-          file_attachments: userData.lmc_profile.file_attachments,
-          scheme_id: userData.lmc_profile.scheme?.id || 0,
+          business_name: userData.lmc_profile.business_name || '',
+          lmc_contact_number: userData.lmc_profile.lmc_contact_number || '',
+          region: userData.lmc_profile.region || '',
+          address: userData.lmc_profile.address || '',
+          ghana_card_number: userData.lmc_profile.ghana_card_number || '',
+          bank_name: userData.lmc_profile.bank_name || '',
+          bank_account_number: userData.lmc_profile.bank_account_number || '',
+          momo_number: userData.lmc_profile.momo_number || '',
+          momo_wallet_provider: 'MTN',
+          type_of_lmc: '',
+          scheme_id: userData.lmc_profile.scheme?.id,
         });
       } else if (userData.retailer_profile) {
         setEditForm({
-          full_name: userData.retailer_profile.full_name,
-          retailer_contact_number: userData.retailer_profile.retailer_contact_number,
-          region: userData.retailer_profile.region,
-          address: userData.retailer_profile.address,
-          latitude: userData.retailer_profile.latitude,
-          longitude: userData.retailer_profile.longitude,
-          ghana_card_number: userData.retailer_profile.ghana_card_number,
-          assigned_machine_number: userData.retailer_profile.assigned_machine_number,
-          bank_name: userData.retailer_profile.bank_name,
-          bank_account_number: userData.retailer_profile.bank_account_number,
-          momo_number: userData.retailer_profile.momo_number,
-          file_attachments: userData.retailer_profile.file_attachments,
-          commission_rate: userData.retailer_profile.commission_rate,
+          full_name: userData.retailer_profile.full_name || '',
+          retailer_contact_number: userData.retailer_profile.retailer_contact_number || '',
+          region: userData.retailer_profile.region || '',
+          address: userData.retailer_profile.address || '',
+          ghana_card_number: userData.retailer_profile.ghana_card_number || '',
+          bank_name: userData.retailer_profile.bank_name || '',
+          bank_account_number: userData.retailer_profile.bank_account_number || '',
+          momo_number: userData.retailer_profile.momo_number || '',
+          momo_wallet_provider: 'MTN',
+          device_serial_number: userData.retailer_profile.pos_device?.serial_number || userData.retailer_profile.assigned_machine_number || '',
         });
       }
     } catch (err) {
@@ -1091,12 +1089,12 @@ export default function UserDetailPage() {
                 Edit {user.lmc_profile ? 'LMC' : 'Retailer'} Profile
               </h3>
             </div>
-            <form onSubmit={handleEditSubmit} className="space-y-4">
+            <form onSubmit={handleEditSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
               {user.lmc_profile && (
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Business Name
+                      Business Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1106,9 +1104,10 @@ export default function UserDetailPage() {
                       required
                     />
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Contact Number
+                      Contact Number <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="tel"
@@ -1118,14 +1117,128 @@ export default function UserDetailPage() {
                       required
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Region <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={(editForm as UpdateLMCProfilePayload).region || ''}
+                      onChange={(e) => setEditForm({...editForm, region: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    >
+                      <option value="">Select Region</option>
+                      {GHANA_REGIONS.map((region) => (
+                        <option key={region} value={region}>{region}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Address <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      value={(editForm as UpdateLMCProfilePayload).address || ''}
+                      onChange={(e) => setEditForm({...editForm, address: e.target.value})}
+                      rows={2}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Ghana Card Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateLMCProfilePayload).ghana_card_number || ''}
+                      onChange={(e) => setEditForm({...editForm, ghana_card_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Bank <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={(editForm as UpdateLMCProfilePayload).bank_name || ''}
+                      onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    >
+                      <option value="">Select Bank</option>
+                      {GHANA_BANKS.map((bank) => (
+                        <option key={bank} value={bank}>{bank}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Bank Account Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateLMCProfilePayload).bank_account_number || ''}
+                      onChange={(e) => setEditForm({...editForm, bank_account_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Mobile Money Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={(editForm as UpdateLMCProfilePayload).momo_number || ''}
+                      onChange={(e) => setEditForm({...editForm, momo_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Mobile Money Provider
+                    </label>
+                    <select
+                      value={(editForm as UpdateLMCProfilePayload).momo_wallet_provider || 'MTN'}
+                      onChange={(e) => setEditForm({...editForm, momo_wallet_provider: e.target.value as 'MTN' | 'Vodafone' | 'AirtelTigo'})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      <option value="MTN">MTN</option>
+                      <option value="Vodafone">Vodafone</option>
+                      <option value="AirtelTigo">AirtelTigo</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Type of LMC
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateLMCProfilePayload).type_of_lmc || ''}
+                      onChange={(e) => setEditForm({...editForm, type_of_lmc: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="e.g., Individual, Corporate"
+                    />
+                  </div>
                 </>
               )}
-              
+
               {user.retailer_profile && (
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Full Name
+                      Full Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1135,9 +1248,10 @@ export default function UserDetailPage() {
                       required
                     />
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Contact Number
+                      Contact Number <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="tel"
@@ -1147,72 +1261,124 @@ export default function UserDetailPage() {
                       required
                     />
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Commission Rate (%)
+                      Region <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      max="100"
-                      value={(editForm as UpdateRetailerProfilePayload).commission_rate || ''}
-                      onChange={(e) => setEditForm({...editForm, commission_rate: parseFloat(e.target.value)})}
+                    <select
+                      value={(editForm as UpdateRetailerProfilePayload).region || ''}
+                      onChange={(e) => setEditForm({...editForm, region: e.target.value})}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
                       required
+                    >
+                      <option value="">Select Region</option>
+                      {GHANA_REGIONS.map((region) => (
+                        <option key={region} value={region}>{region}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Address <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      value={(editForm as UpdateRetailerProfilePayload).address || ''}
+                      onChange={(e) => setEditForm({...editForm, address: e.target.value})}
+                      rows={2}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Ghana Card Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateRetailerProfilePayload).ghana_card_number || ''}
+                      onChange={(e) => setEditForm({...editForm, ghana_card_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Bank <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={(editForm as UpdateRetailerProfilePayload).bank_name || ''}
+                      onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    >
+                      <option value="">Select Bank</option>
+                      {GHANA_BANKS.map((bank) => (
+                        <option key={bank} value={bank}>{bank}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Bank Account Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateRetailerProfilePayload).bank_account_number || ''}
+                      onChange={(e) => setEditForm({...editForm, bank_account_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Mobile Money Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={(editForm as UpdateRetailerProfilePayload).momo_number || ''}
+                      onChange={(e) => setEditForm({...editForm, momo_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Mobile Money Provider
+                    </label>
+                    <select
+                      value={(editForm as UpdateRetailerProfilePayload).momo_wallet_provider || 'MTN'}
+                      onChange={(e) => setEditForm({...editForm, momo_wallet_provider: e.target.value as 'MTN' | 'Vodafone' | 'AirtelTigo'})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                    >
+                      <option value="MTN">MTN</option>
+                      <option value="Vodafone">Vodafone</option>
+                      <option value="AirtelTigo">AirtelTigo</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Device Serial Number
+                    </label>
+                    <input
+                      type="text"
+                      value={(editForm as UpdateRetailerProfilePayload).device_serial_number || ''}
+                      onChange={(e) => setEditForm({...editForm, device_serial_number: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      placeholder="Optional"
                     />
                   </div>
                 </>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Region
-                </label>
-                <select
-                  value={(editForm as UpdateLMCProfilePayload | UpdateRetailerProfilePayload).region || ''}
-                  onChange={(e) => setEditForm({...editForm, region: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
-                  required
-                >
-                  <option value="">Select Region</option>
-                  {GHANA_REGIONS.map((region) => (
-                    <option key={region} value={region}>{region}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Address
-                </label>
-                <textarea
-                  value={(editForm as UpdateLMCProfilePayload | UpdateRetailerProfilePayload).address || ''}
-                  onChange={(e) => setEditForm({...editForm, address: e.target.value})}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Bank
-                </label>
-                <select
-                  value={(editForm as UpdateLMCProfilePayload | UpdateRetailerProfilePayload).bank_name || ''}
-                  onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
-                  required
-                >
-                  <option value="">Select Bank</option>
-                  {GHANA_BANKS.map((bank) => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex justify-end space-x-3 pt-4">
+              <div className="flex justify-end space-x-3 pt-4 sticky bottom-0 bg-white dark:bg-gray-800 pb-2">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
