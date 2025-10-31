@@ -378,6 +378,20 @@ export default function DetailedDrawAccountingPage() {
         )}
       </div>
 
+      {/* Draw ID Display */}
+      {report?.items && report.items.length > 0 && report.items[0].draw_id && (
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              Draw ID
+            </h3>
+            <div className="text-xl font-bold text-gray-900 dark:text-white">
+              {report.items[0].draw_id}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Summary Cards */}
       {report && (
         <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3 mb-4">
@@ -403,6 +417,18 @@ export default function DetailedDrawAccountingPage() {
             </div>
           )}
         </div>
+        {report?.items && report.items.length > 0 && report.items[0].winning_no && (
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Winning Numbers</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {report.items[0].winning_no.split(',').map((num, index) => (
+                <span key={index} className="inline-flex items-center justify-center min-w-[32px] px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded text-sm font-mono font-medium">
+                  {num.trim()}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
