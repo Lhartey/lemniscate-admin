@@ -164,6 +164,12 @@ export default function DetailedDrawAccountingPage() {
   const totalClaimedAmount = report?.items
     .filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed')
     .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
+
+  // Calculate win/lose statistics
+  const totalWinTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose?.toLowerCase() === 'win').length || 0;
+  const totalLoseTickets = report?.items.filter((item: DetailedDrawAccountingItem) => item.win_lose?.toLowerCase() === 'lose').length || 0;
+  const averageWinningAmount = totalWinTickets > 0 ? totalWinningAmount / totalWinTickets : 0;
+  const winRatio = totalTickets > 0 ? (totalWinTickets / totalTickets) * 100 : 0;
   
   // Get cumulative values from the last item if available
   const lastItem = report?.items && report.items.length > 0 ? report.items[report.items.length - 1] : null;
@@ -393,7 +399,7 @@ export default function DetailedDrawAccountingPage() {
       )}
 
       {/* Summary Cards */}
-      {report && (
+      {/* {report && (
         <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3 mb-4">
           <div className="flex items-center">
             <svg className="w-5 h-5 text-yellow-600 dark:text-yellow-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -404,93 +410,68 @@ export default function DetailedDrawAccountingPage() {
             </div>
           </div>
         </div>
+      )} */}
+      {/* Draw Summary Statistics */}
+      {report && (
+        <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Draw Summary Statistics</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Configuration & Date</div>
+              <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+                {selectedConfiguration?.name || 'No Configuration Selected'}
+              </div>
+              {selectedDate && (
+                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  {new Date(selectedDate).toLocaleDateString()}
+                </div>
+              )}
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
+              <div className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+                {totalTickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Staked Amount</div>
+              <div className="text-xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+                GHS {totalAmountStaked.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Win Tickets</div>
+              <div className="text-xl font-bold text-green-600 dark:text-green-400 mt-1">
+                {totalWinTickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Lose Tickets</div>
+              <div className="text-xl font-bold text-red-600 dark:text-red-400 mt-1">
+                {totalLoseTickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Winning Amount</div>
+              <div className="text-xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
+                GHS {totalWinningAmount.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Average Winning Amount</div>
+              <div className="text-xl font-bold text-orange-600 dark:text-orange-400 mt-1">
+                GHS {averageWinningAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Win Ratio</div>
+              <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
+                {winRatio.toFixed(2)}%
+              </div>
+            </div>
+          </div>
+        </div>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Configuration & Date</div>
-          <div className="text-lg font-bold text-gray-900 dark:text-white mt-1">
-            {selectedConfiguration?.name || 'No Configuration Selected'}
-          </div>
-          {selectedDate && (
-            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-              {new Date(selectedDate).toLocaleDateString()}
-            </div>
-          )}
-        </div>
-        {report?.items && report.items.length > 0 && report.items[0].winning_no && (
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-            <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Winning Numbers</div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {report.items[0].winning_no.split(',').map((num, index) => (
-                <span key={index} className="inline-flex items-center justify-center min-w-[32px] px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded text-sm font-mono font-medium">
-                  {num.trim()}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Tickets</div>
-          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {totalTickets.toLocaleString()}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Amount Staked</div>
-          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
-            GHS {totalAmountStaked.toLocaleString()}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Winnings</div>
-          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-            GHS {totalWinningAmount.toLocaleString()}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Claimed Amount</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            GHS {totalClaimedAmount.toLocaleString()}
-          </div>
-        </div>
-        {/* Commented out less critical metrics to reduce clutter */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {totalBets.toLocaleString()}
-          </div>
-        </div> */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Tickets</div>
-          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-            {pendingTickets.toLocaleString()}
-          </div>
-        </div> */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Win Tickets</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {winTickets.toLocaleString()}
-          </div>
-        </div> */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Lose Tickets</div>
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-            {loseTickets.toLocaleString()}
-          </div>
-        </div> */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Claimed Tickets</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {claimedTickets.toLocaleString()}
-          </div>
-        </div> */}
-        {/* <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Unclaimed Tickets</div>
-          <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
-            {unclaimedTickets.toLocaleString()}
-          </div>
-        </div> */}
-      </div>
 
       {/* Cumulative Summary Cards */}
       {lastItem && (

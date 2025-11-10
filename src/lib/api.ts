@@ -746,6 +746,35 @@ export interface GameStatistics {
   payout_percentage: number;
 }
 
+// Company Report Types
+export interface CompanyReport {
+  start_date: string;
+  end_date: string;
+  total_momo_deposits: string;
+  total_bank_deposits: string;
+  total_admin_topups: string;
+  total_lmc_topups: string;
+  total_deposits: string;
+  total_stakes: string;
+  total_wins_paid: string;
+  total_bonuses_given: string;
+  total_commissions_paid: string;
+  total_p2p_transfers: string;
+  net_revenue: string;
+  gross_gaming_revenue: string;
+  total_transactions: number;
+  total_tickets_sold: number;
+  total_winning_tickets: number;
+}
+
+export interface CompanyReportParams {
+  start_date?: string;
+  end_date?: string;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
 // Dashboard API Types
 export interface DashboardStats {
   activeGames: { value: string };
@@ -1632,6 +1661,68 @@ export const reportsAPI = {
   getGameStatistics: async (gameId: number): Promise<GameStatistics> => {
     const response: AxiosResponse<GameStatistics> = await apiClient.get(`/admin/reports/games/${gameId}/statistics`);
     return response.data;
+  },
+
+  // Get company-wide financial report
+  getCompanyReport: async (params?: CompanyReportParams): Promise<CompanyReport> => {
+    const response: AxiosResponse<CompanyReport> = await apiClient.get('/admin/reports/company-report', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export company report as CSV
+  exportCompanyReportCSV: async (params?: Omit<CompanyReportParams, 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/company-report', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `company-report-${params?.start_date || 'all'}-to-${params?.end_date || 'now'}-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export company report as XLSX
+  exportCompanyReportXLSX: async (params?: Omit<CompanyReportParams, 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/company-report', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `company-report-${params?.start_date || 'all'}-to-${params?.end_date || 'now'}-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export company report as PDF
+  exportCompanyReportPDF: async (params?: Omit<CompanyReportParams, 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/company-report', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `company-report-${params?.start_date || 'all'}-to-${params?.end_date || 'now'}-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
 };
 

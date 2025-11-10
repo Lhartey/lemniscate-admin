@@ -143,6 +143,7 @@ export const usePermissions = () => {
       '/reports/active-retailers': 'reports_active-retailers',
       '/reports/games': 'reports_games',
       '/reports/winning-numbers': 'reports_winning-numbers',
+      '/reports/company-report': 'reports_company-report',
     };
 
     // Check if user has the required privilege for this route

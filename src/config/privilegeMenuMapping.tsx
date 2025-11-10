@@ -269,6 +269,13 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/reports/winning-numbers",
     order: 26,
   },
+  "reports_company-report": {
+    privilegeKey: "reports_company-report",
+    name: "Company Report",
+    icon: <PieChartIcon />,
+    path: "/reports/company-report",
+    order: 27,
+  },
 };
 
 /**
