@@ -53,6 +53,7 @@ export const privilegeRouteMap: Record<string, string> = {
   'reports_wins-report': '/reports/win-report',
   'reports_sales-report': '/reports/sales-report',
   'reports_draw-analysis-report': '/reports/draw-analysis-report',
+  'reports_unclaimed-prizes-report': '/reports/unclaimed-prizes-report',
 };
 
 /**

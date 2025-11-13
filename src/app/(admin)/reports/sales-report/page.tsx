@@ -13,6 +13,8 @@ import {
   searchAPI,
 } from '@/lib/api';
 import DatePicker from '@/components/form/date-picker';
+import { useSortableData } from '@/hooks/useSortableData';
+import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 type ReportView = 'product' | 'day';
 
@@ -393,6 +395,9 @@ export default function SalesReportPage() {
 
   // Get current items
   const currentItems = currentReport?.items || [];
+
+  // Sorting
+  const { sortedData: sortedItems, sortConfig, requestSort } = useSortableData<SalesReportItem>(currentItems);
 
   return (
     <div className="space-y-6 max-w-full overflow-hidden">
@@ -969,47 +974,112 @@ export default function SalesReportPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-900">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Product Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Event Number
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Ticket Number
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    LMC ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Retailer ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Stake Numbers
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Stake Type
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Bets
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Ticket Amount
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Sales Date
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {currentItems.map((item: SalesReportItem, index: number) => (
+          <SortableTable>
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                <SortableTableHeader
+                  sortKey="product_name"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Product Name
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="event_number"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Event Number
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="ticket_number_masked"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Ticket Number
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="lmc_id"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  LMC ID
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="retailer_id"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Retailer ID
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="stake_numbers"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Stake Numbers
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="stake_type"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Stake Type
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="bets"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Bets
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="total_ticket_amount"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Ticket Amount
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="status"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Status
+                </SortableTableHeader>
+                <SortableTableHeader
+                  sortKey="sales_date_time"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Sales Date
+                </SortableTableHeader>
+              </tr>
+            </thead>
+            <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {sortedItems.map((item: SalesReportItem, index: number) => (
                   <tr key={`${item.ticket_number_masked}-${index}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -1071,20 +1141,19 @@ export default function SalesReportPage() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
+            </TableBody>
+          </SortableTable>
+        )}
 
-            {(!currentItems || currentItems.length === 0) && !loading && (
-              <div className="text-center py-12">
-                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No data</h3>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Click &quot;Load Report&quot; to fetch sales report data.
-                </p>
-              </div>
-            )}
+        {(!currentItems || currentItems.length === 0) && !loading && (
+          <div className="text-center py-12">
+            <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No data</h3>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Click &quot;Load Report&quot; to fetch sales report data.
+            </p>
           </div>
         )}
 

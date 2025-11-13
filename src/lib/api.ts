@@ -945,6 +945,57 @@ export interface DrawAnalysisParams extends PaginationParams {
   export_pdf?: boolean;
 }
 
+// Unclaimed Prizes Report Types
+export interface UnclaimedSummaryItem {
+  product_name: string;
+  event_number: string;
+  total_sales: string;
+  total_win: string;
+  total_paid: string;
+  total_unpaid: string;
+}
+
+export interface UnclaimedSummaryReport {
+  total: number;
+  items: UnclaimedSummaryItem[];
+}
+
+export interface UnclaimedDetailedItem {
+  product_name: string;
+  lmc_id: string;
+  retailer_id: string;
+  total_ticket_amount: string;
+  sales_date_time: string;
+  total_amount_won: string;
+  event_number: string;
+  ticket_number: string;
+}
+
+export interface UnclaimedDetailedReport {
+  total: number;
+  items: UnclaimedDetailedItem[];
+}
+
+export interface UnclaimedSummaryParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+export interface UnclaimedDetailedParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
 // Search API Types
 export interface SearchLmcRetailersParams extends PaginationParams {
   search?: string | null;
@@ -2221,6 +2272,123 @@ export const reportsAPI = {
     const link = document.createElement('a');
     link.href = url;
     link.download = `draw-analysis-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Unclaimed Prizes Report APIs
+  getUnclaimedSummary: async (params?: UnclaimedSummaryParams): Promise<UnclaimedSummaryReport> => {
+    const response: AxiosResponse<UnclaimedSummaryReport> = await apiClient.get('/admin/reports/unclaimed-summary', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  exportUnclaimedSummaryCSV: async (params?: Omit<UnclaimedSummaryParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-summary', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-summary-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  exportUnclaimedSummaryXLSX: async (params?: Omit<UnclaimedSummaryParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-summary', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-summary-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  exportUnclaimedSummaryPDF: async (params?: Omit<UnclaimedSummaryParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-summary', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-summary-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  getUnclaimedDetailed: async (params?: UnclaimedDetailedParams): Promise<UnclaimedDetailedReport> => {
+    const response: AxiosResponse<UnclaimedDetailedReport> = await apiClient.get('/admin/reports/unclaimed-detailed', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  exportUnclaimedDetailedCSV: async (params?: Omit<UnclaimedDetailedParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-detailed', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-detailed-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  exportUnclaimedDetailedXLSX: async (params?: Omit<UnclaimedDetailedParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-detailed', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-detailed-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  exportUnclaimedDetailedPDF: async (params?: Omit<UnclaimedDetailedParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/unclaimed-detailed', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `unclaimed-detailed-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
