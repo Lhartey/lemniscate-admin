@@ -775,6 +775,187 @@ export interface CompanyReportParams {
   export_pdf?: boolean;
 }
 
+// Win Report Types
+export interface WinPerProductSummary {
+  product_name: string;
+  total_wins: number;
+  pending_wins: number;
+  claimed_wins: number;
+  expired_wins: number;
+  total_amount_won: string;
+  total_sales_amount: string;
+}
+
+export interface WinReportItem {
+  product_name: string;
+  event_number: string;
+  ticket_number_masked: string;
+  lmc_id: string;
+  retailer_id: string;
+  sales_region: string;
+  ticket_sales_amount: string;
+  sales_date_time: string;
+  total_amount_won: string;
+  win_status: string;
+}
+
+export interface WinsPerProductReport {
+  total: number;
+  summary: WinPerProductSummary[];
+  items: WinReportItem[];
+}
+
+export interface WinsPerPeriodSummary {
+  period_start: string;
+  period_end: string;
+  total_wins: number;
+  pending_wins: number;
+  claimed_wins: number;
+  expired_wins: number;
+  total_amount_won: string;
+  total_sales_amount: string;
+  products_count: number;
+}
+
+export interface WinsPerPeriodReport {
+  total: number;
+  summary: WinsPerPeriodSummary;
+  items: WinReportItem[];
+}
+
+export interface WinsPerProductParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  region?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+export interface WinsPerPeriodParams extends PaginationParams {
+  start_date: string;
+  end_date: string;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  region?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+// Sales Report Types
+export interface SalesPerProductSummary {
+  product_name: string;
+  total_tickets: number;
+  valid_tickets: number;
+  cancelled_tickets: number;
+  total_sales_amount: string;
+  total_bets: number;
+}
+
+export interface SalesReportItem {
+  product_name: string;
+  lmc_id: string;
+  retailer_id: string;
+  stake_numbers: string;
+  stake_type: string;
+  number_of_bets: number;
+  total_ticket_amount: string;
+  sales_date_time: string;
+  event_number: string;
+  ticket_number_masked: string;
+  status: string;
+}
+
+export interface SalesPerProductReport {
+  total: number;
+  summary: SalesPerProductSummary[];
+  items: SalesReportItem[];
+}
+
+export interface SalesPerDaySummary {
+  sales_date: string;
+  total_tickets: number;
+  valid_tickets: number;
+  cancelled_tickets: number;
+  total_sales_amount: string;
+  total_bets: number;
+  products_count: number;
+}
+
+export interface SalesPerDayReport {
+  total: number;
+  summary: SalesPerDaySummary[];
+  items: SalesReportItem[];
+}
+
+export interface SalesPerProductParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  region?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+export interface SalesPerDayParams extends PaginationParams {
+  start_date: string;
+  end_date: string;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  region?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+// Draw Analysis Report Types
+export interface DrawAnalysisReportItem {
+  product_name: string;
+  lmc_id: string;
+  retailer_id: string;
+  total_ticket_amount: string;
+  total_win_amount: string;
+  sales_date_time: string;
+  event_number: string;
+  collection: string;
+  payout_ratio: string;
+}
+
+export interface DrawAnalysisReport {
+  total: number;
+  items: DrawAnalysisReportItem[];
+}
+
+export interface DrawAnalysisParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  region?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+// Search API Types
+export interface SearchLmcRetailersParams extends PaginationParams {
+  search?: string | null;
+  lmc_id?: number | null;
+}
+
+export interface SearchLmcRetailersResponse {
+  total: number;
+  items: User[];
+}
+
 // Dashboard API Types
 export interface DashboardStats {
   activeGames: { value: string };
@@ -1388,6 +1569,17 @@ export const userAPI = {
   },
 };
 
+// Search API Functions
+export const searchAPI = {
+  // Search LMCs and Retailers
+  searchLmcRetailers: async (params?: SearchLmcRetailersParams): Promise<SearchLmcRetailersResponse> => {
+    const response: AxiosResponse<SearchLmcRetailersResponse> = await apiClient.get('/admin/search/lmc-retailers', {
+      params: params || {},
+    });
+    return response.data;
+  },
+};
+
 // Financial Management API Functions
 export const financialAPI = {
   // Top-up user wallet
@@ -1719,6 +1911,316 @@ export const reportsAPI = {
     const link = document.createElement('a');
     link.href = url;
     link.download = `company-report-${params?.start_date || 'all'}-to-${params?.end_date || 'now'}-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Get wins per product report
+  getWinsPerProduct: async (params?: WinsPerProductParams): Promise<WinsPerProductReport> => {
+    const response: AxiosResponse<WinsPerProductReport> = await apiClient.get('/admin/reports/wins-per-product', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export wins per product as CSV
+  exportWinsPerProductCSV: async (params?: Omit<WinsPerProductParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-product', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-product-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export wins per product as XLSX
+  exportWinsPerProductXLSX: async (params?: Omit<WinsPerProductParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-product', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-product-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export wins per product as PDF
+  exportWinsPerProductPDF: async (params?: Omit<WinsPerProductParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-product', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-product-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Get wins per period report
+  getWinsPerPeriod: async (params: WinsPerPeriodParams): Promise<WinsPerPeriodReport> => {
+    const response: AxiosResponse<WinsPerPeriodReport> = await apiClient.get('/admin/reports/wins-per-period', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export wins per period as CSV
+  exportWinsPerPeriodCSV: async (params: Omit<WinsPerPeriodParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-period', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-period-${params.start_date}-to-${params.end_date}-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export wins per period as XLSX
+  exportWinsPerPeriodXLSX: async (params: Omit<WinsPerPeriodParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-period', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-period-${params.start_date}-to-${params.end_date}-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export wins per period as PDF
+  exportWinsPerPeriodPDF: async (params: Omit<WinsPerPeriodParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/wins-per-period', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `wins-per-period-${params.start_date}-to-${params.end_date}-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Get sales per product report
+  getSalesPerProduct: async (params?: SalesPerProductParams): Promise<SalesPerProductReport> => {
+    const response: AxiosResponse<SalesPerProductReport> = await apiClient.get('/admin/reports/sales-per-product', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export sales per product as CSV
+  exportSalesPerProductCSV: async (params?: Omit<SalesPerProductParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-product', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-product-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export sales per product as XLSX
+  exportSalesPerProductXLSX: async (params?: Omit<SalesPerProductParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-product', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-product-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export sales per product as PDF
+  exportSalesPerProductPDF: async (params?: Omit<SalesPerProductParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-product', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-product-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Get sales per day report
+  getSalesPerDay: async (params: SalesPerDayParams): Promise<SalesPerDayReport> => {
+    const response: AxiosResponse<SalesPerDayReport> = await apiClient.get('/admin/reports/sales-per-day', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export sales per day as CSV
+  exportSalesPerDayCSV: async (params: Omit<SalesPerDayParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-day', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-day-${params.start_date}-to-${params.end_date}-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export sales per day as XLSX
+  exportSalesPerDayXLSX: async (params: Omit<SalesPerDayParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-day', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-day-${params.start_date}-to-${params.end_date}-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export sales per day as PDF
+  exportSalesPerDayPDF: async (params: Omit<SalesPerDayParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/sales-per-day', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sales-per-day-${params.start_date}-to-${params.end_date}-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Get draw analysis report
+  getDrawAnalysis: async (params?: DrawAnalysisParams): Promise<DrawAnalysisReport> => {
+    const response: AxiosResponse<DrawAnalysisReport> = await apiClient.get('/admin/reports/draw-analysis', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export draw analysis as CSV
+  exportDrawAnalysisCSV: async (params?: Omit<DrawAnalysisParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/draw-analysis', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `draw-analysis-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export draw analysis as XLSX
+  exportDrawAnalysisXLSX: async (params?: Omit<DrawAnalysisParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/draw-analysis', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `draw-analysis-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export draw analysis as PDF
+  exportDrawAnalysisPDF: async (params?: Omit<DrawAnalysisParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/draw-analysis', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `draw-analysis-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
