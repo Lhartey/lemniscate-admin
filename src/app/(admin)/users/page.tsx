@@ -306,6 +306,11 @@ export default function UserManagementPage() {
                             <div className="text-sm font-medium text-gray-900 dark:text-white">
                               {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email}
                             </div>
+                            {(user.lmc_public_id || user.retailer_public_id) && (
+                              <div className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                                ID: {user.lmc_public_id || user.retailer_public_id}
+                              </div>
+                            )}
                             <div className="text-sm text-gray-500 dark:text-gray-400">
                               {user.email}
                             </div>

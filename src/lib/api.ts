@@ -220,6 +220,8 @@ export interface User {
   ban_reason?: string | null;
   created_at?: string;
   last_login_at?: string | null;
+  lmc_public_id?: string | null;
+  retailer_public_id?: string | null;
   lmc_profile?: LMCProfile;
   retailer_profile?: RetailerProfile;
   wallet?: Wallet;

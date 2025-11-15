@@ -88,6 +88,11 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
             <h3 className="text-lg font-medium text-gray-900 dark:text-white truncate">
               {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email}
             </h3>
+            {(user.lmc_public_id || user.retailer_public_id) && (
+              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                ID: {user.lmc_public_id || user.retailer_public_id}
+              </p>
+            )}
             <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
               {user.email}
             </p>

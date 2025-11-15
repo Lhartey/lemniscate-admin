@@ -671,6 +671,10 @@ export default function UserDetailPage() {
                   {user.retailer_profile && (
                     <>
                       <div>
+                        <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Retailer ID</dt>
+                        <dd className="text-sm text-gray-900 dark:text-white">{user.retailer_public_id || user.retailer_profile.public_id}</dd>
+                      </div>
+                      <div>
                         <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name</dt>
                         <dd className="text-sm text-gray-900 dark:text-white">{user.retailer_profile.full_name}</dd>
                       </div>
