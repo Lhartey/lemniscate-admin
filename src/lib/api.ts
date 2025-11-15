@@ -996,6 +996,72 @@ export interface UnclaimedDetailedParams extends PaginationParams {
   export_pdf?: boolean;
 }
 
+// Collection Report Types
+export interface LmcWiseCollectionItem {
+  lmc_id: string;
+  retailer_id: string;
+  retailer_name: string | null;
+  amount_purchased: number;
+  transaction_reference: string;
+  transaction_datetime: string;
+  bank: string;
+  branch: string;
+  cashier_info: string;
+  source: string;
+}
+
+export interface LmcWiseCollectionReport {
+  total: number;
+  results: LmcWiseCollectionItem[];
+}
+
+export interface BankWiseCollectionItem {
+  bank_name: string;
+  bank_branch: string;
+  total_amount: string;
+  pending_amount: string;
+  confirmed_amount: string;
+  transaction_count: number;
+}
+
+export interface BankWiseCollectionReport {
+  total: number;
+  results: BankWiseCollectionItem[];
+}
+
+export interface DetailedCollectionItem {
+  lmc_id: string;
+  retailer_id: string;
+  retailer_name: string | null;
+  amount_purchased: number;
+  transaction_reference: string;
+  transaction_datetime: string;
+  source: string;
+  branch: string;
+}
+
+export interface DetailedCollectionReport {
+  total: number;
+  results: DetailedCollectionItem[];
+}
+
+export interface LmcWiseCollectionParams extends PaginationParams {
+  lmc_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+export interface BankWiseCollectionParams extends PaginationParams {
+  bank_name?: string | null;
+  bank_branch?: string | null;
+}
+
+export interface DetailedCollectionParams extends PaginationParams {
+  start_date: string;
+  end_date: string;
+  lmc_id?: number | null;
+}
+
 // Search API Types
 export interface SearchLmcRetailersParams extends PaginationParams {
   search?: string | null;
@@ -2393,6 +2459,28 @@ export const reportsAPI = {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
+  },
+
+  // Collection Report APIs
+  getLmcWiseCollection: async (params?: LmcWiseCollectionParams): Promise<LmcWiseCollectionReport> => {
+    const response: AxiosResponse<LmcWiseCollectionReport> = await apiClient.get('/admin/reports/collection/lmc-wise', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  getBankWiseCollection: async (params?: BankWiseCollectionParams): Promise<BankWiseCollectionReport> => {
+    const response: AxiosResponse<BankWiseCollectionReport> = await apiClient.get('/admin/reports/collection/bank-wise', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  getDetailedCollection: async (params: DetailedCollectionParams): Promise<DetailedCollectionReport> => {
+    const response: AxiosResponse<DetailedCollectionReport> = await apiClient.get('/admin/reports/collection/detailed', {
+      params,
+    });
+    return response.data;
   },
 };
 

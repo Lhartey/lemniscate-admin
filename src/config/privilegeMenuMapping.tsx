@@ -304,6 +304,27 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/reports/unclaimed-prizes-report",
     order: 31,
   },
+  "admin_reports_collection_lmc-wise": {
+    privilegeKey: "admin_reports_collection_lmc-wise",
+    name: "Collection Report",
+    icon: <PieChartIcon />,
+    path: "/reports/collection-report",
+    order: 32,
+  },
+  "admin_reports_collection_bank-wise": {
+    privilegeKey: "admin_reports_collection_bank-wise",
+    name: "Collection Report",
+    icon: <PieChartIcon />,
+    path: "/reports/collection-report",
+    order: 32,
+  },
+  "admin_reports_collection_detailed": {
+    privilegeKey: "admin_reports_collection_detailed",
+    name: "Collection Report",
+    icon: <PieChartIcon />,
+    path: "/reports/collection-report",
+    order: 32,
+  },
 };
 
 /**
@@ -366,7 +387,7 @@ const privilegeCategories = {
     name: "Reports",
     icon: <PieChartIcon />,
     order: 22,
-    prefixes: ["reports_"],
+    prefixes: ["reports_", "admin_reports_"],
   },
 };
 
@@ -403,6 +424,9 @@ export const generateMenuFromPrivileges = (
   const categorizedPrivileges: Record<string, MenuItem[]> = {};
   const standalonePrivileges: MenuItem[] = [];
 
+  // Track paths to avoid duplicates (e.g., multiple collection report privileges)
+  const seenPaths = new Set<string>();
+
   // First pass: categorize all privileges
   for (const privilege of privileges) {
     const menuItem = privilegeMenuMapping[privilege.key];
@@ -414,10 +438,19 @@ export const generateMenuFromPrivileges = (
       if (!categorizedPrivileges[category]) {
         categorizedPrivileges[category] = [];
       }
-      categorizedPrivileges[category].push(menuItem);
+      // Only add if we haven't seen this path before (prevents duplicate menu items)
+      const itemPath = menuItem.path || menuItem.privilegeKey;
+      if (!seenPaths.has(itemPath)) {
+        categorizedPrivileges[category].push(menuItem);
+        seenPaths.add(itemPath);
+      }
     } else {
       // Standalone privileges (like dashboard, system_settings)
-      standalonePrivileges.push(menuItem);
+      const itemPath = menuItem.path || menuItem.privilegeKey;
+      if (!seenPaths.has(itemPath)) {
+        standalonePrivileges.push(menuItem);
+        seenPaths.add(itemPath);
+      }
     }
   }
 
