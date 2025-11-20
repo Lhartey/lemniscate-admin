@@ -21,7 +21,7 @@ type ReportView = 'lmc-wise' | 'bank-wise' | 'detailed';
 
 export default function CollectionReportPage() {
   // View state
-  const [activeView, setActiveView] = useState<ReportView>('lmc-wise');
+  const [activeView, setActiveView] = useState<ReportView>('bank-wise');
 
   // Data states
   const [lmcWiseReport, setLmcWiseReport] = useState<LmcWiseCollectionReport | null>(null);
@@ -201,7 +201,7 @@ export default function CollectionReportPage() {
 
       {/* View Toggle */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-1 inline-flex">
-        <button
+        {/* <button
           onClick={() => handleViewChange('lmc-wise')}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
             activeView === 'lmc-wise'
@@ -210,7 +210,7 @@ export default function CollectionReportPage() {
           }`}
         >
           LMC-wise Collection
-        </button>
+        </button> */}
         <button
           onClick={() => handleViewChange('bank-wise')}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${

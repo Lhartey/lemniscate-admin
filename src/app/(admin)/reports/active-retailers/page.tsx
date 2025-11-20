@@ -13,18 +13,38 @@ export default function ActiveRetailersPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(50);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedRegion, setSelectedRegion] = useState('');
+
+  // Server-side filter states
+  const [retailerNameFilter, setRetailerNameFilter] = useState('');
+  const [machineNumberFilter, setMachineNumberFilter] = useState('');
+  const [lmcIdFilter, setLmcIdFilter] = useState('');
 
   const fetchActiveRetailers = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMessage('');
-      
-      const params = {
+
+      const params: {
+        skip: number;
+        limit: number;
+        retailer_name?: string;
+        machine_number?: string;
+        lmc_id?: string;
+      } = {
         skip: (currentPage - 1) * itemsPerPage,
         limit: itemsPerPage,
       };
+
+      // Add filters if they have values
+      if (retailerNameFilter.trim()) {
+        params.retailer_name = retailerNameFilter.trim();
+      }
+      if (machineNumberFilter.trim()) {
+        params.machine_number = machineNumberFilter.trim();
+      }
+      if (lmcIdFilter.trim()) {
+        params.lmc_id = lmcIdFilter.trim();
+      }
 
       const data = await reportsAPI.getActiveRetailers(params);
       setReport(data);
@@ -34,26 +54,36 @@ export default function ActiveRetailersPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, itemsPerPage]);
+  }, [currentPage, itemsPerPage, retailerNameFilter, machineNumberFilter, lmcIdFilter]);
 
   useEffect(() => {
     fetchActiveRetailers();
   }, [fetchActiveRetailers]);
 
-  // Filter retailers based on search and region
-  const filteredRetailers = report?.items.filter((retailer: ActiveRetailerItem) => {
-    const matchesSearch = !searchTerm || 
-      retailer.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      retailer.retailer_contact_number.includes(searchTerm) ||
-      retailer.assigned_machine_number.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesRegion = !selectedRegion || retailer.region === selectedRegion;
-    
-    return matchesSearch && matchesRegion;
-  }) || [];
+  // Use server-side filtered data directly
+  const retailers = report?.items || [];
 
-  // Get unique regions for filter
-  const uniqueRegions = [...new Set(report?.items.map((retailer: ActiveRetailerItem) => retailer.region) || [])].sort();
+  // Handle search on Enter key press
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      setCurrentPage(1); // Reset to first page when searching
+      fetchActiveRetailers();
+    }
+  };
+
+  // Handle clear filters
+  const handleClearFilters = () => {
+    setRetailerNameFilter('');
+    setMachineNumberFilter('');
+    setLmcIdFilter('');
+    setCurrentPage(1);
+  };
+
+  // Handle apply filters
+  const handleApplyFilters = () => {
+    setCurrentPage(1); // Reset to first page when applying filters
+    fetchActiveRetailers();
+  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-GB', {
@@ -99,12 +129,18 @@ export default function ActiveRetailersPage() {
 
   // Handle exports
   const handleExport = async (type: 'excel' | 'pdf') => {
-    if (!filteredRetailers.length) return;
+    if (!retailers.length) return;
 
     setIsExporting(true);
     try {
       const title = 'Active Retailers Report';
-      const subtitle = `Generated on ${new Date().toLocaleString()}${selectedRegion ? `\nRegion: ${selectedRegion}` : ''}${searchTerm ? `\nSearch: ${searchTerm}` : ''}`;
+      const filterInfo = [
+        retailerNameFilter && `Retailer: ${retailerNameFilter}`,
+        machineNumberFilter && `Machine: ${machineNumberFilter}`,
+        lmcIdFilter && `LMC ID: ${lmcIdFilter}`
+      ].filter(Boolean).join(', ');
+
+      const subtitle = `Generated on ${new Date().toLocaleString()}${filterInfo ? `\nFilters: ${filterInfo}` : ''}`;
 
       const columns = [
         { header: 'Full Name', key: 'full_name', width: 25 },
@@ -121,7 +157,7 @@ export default function ActiveRetailersPage() {
         { header: 'Days Since Last Sale', key: 'days_ago', width: 20 }
       ];
 
-      const data = filteredRetailers.map((retailer: ActiveRetailerItem) => ({
+      const data = retailers.map((retailer: ActiveRetailerItem) => ({
         ...retailer,
         commission_rate: `${(retailer.commission_rate * 100).toFixed(2)}%`,
         last_sale_date: formatDate(retailer.last_sale_date),
@@ -157,11 +193,30 @@ export default function ActiveRetailersPage() {
   const handleDirectExport = async (format: 'csv' | 'xlsx') => {
     try {
       setIsExporting(true);
-      const params = {
+      const params: {
+        skip: number;
+        limit: number;
+        retailer_name?: string;
+        machine_number?: string;
+        lmc_id?: string;
+        export_csv?: boolean;
+        export_xlsx?: boolean;
+      } = {
         skip: 0,
         limit: 1000, // Export more records
         ...(format === 'csv' ? { export_csv: true } : { export_xlsx: true })
       };
+
+      // Add filters if they have values
+      if (retailerNameFilter.trim()) {
+        params.retailer_name = retailerNameFilter.trim();
+      }
+      if (machineNumberFilter.trim()) {
+        params.machine_number = machineNumberFilter.trim();
+      }
+      if (lmcIdFilter.trim()) {
+        params.lmc_id = lmcIdFilter.trim();
+      }
 
       await reportsAPI.getActiveRetailers(params);
     } catch (error) {
@@ -238,47 +293,83 @@ export default function ActiveRetailersPage() {
 
       {/* Filters */}
       <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Filters</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Search Filters</h3>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Search Retailers
+              Retailer Name
             </label>
             <input
               type="text"
-              placeholder="Search by name, phone, or machine number..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by retailer name..."
+              value={retailerNameFilter}
+              onChange={(e) => setRetailerNameFilter(e.target.value)}
+              onKeyDown={handleKeyDown}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Region
+              Machine Number
             </label>
-            <select
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
+            <input
+              type="text"
+              placeholder="Search by machine number..."
+              value={machineNumberFilter}
+              onChange={(e) => setMachineNumberFilter(e.target.value)}
+              onKeyDown={handleKeyDown}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            >
-              <option value="">All Regions</option>
-              {uniqueRegions.map((region) => (
-                <option key={region} value={region}>
-                  {region}
-                </option>
-              ))}
-            </select>
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              LMC ID
+            </label>
+            <input
+              type="text"
+              placeholder="Search by LMC ID..."
+              value={lmcIdFilter}
+              onChange={(e) => setLmcIdFilter(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            />
           </div>
           <div className="flex items-end">
             <button
-              onClick={fetchActiveRetailers}
+              onClick={handleApplyFilters}
               disabled={loading}
               className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors duration-200"
             >
-              {loading ? 'Loading...' : 'Refresh Data'}
+              {loading ? 'Searching...' : 'Apply Filters'}
             </button>
           </div>
         </div>
+        {(retailerNameFilter || machineNumberFilter || lmcIdFilter) && (
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-sm text-gray-600 dark:text-gray-400">Active filters:</span>
+            {retailerNameFilter && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                Retailer: {retailerNameFilter}
+              </span>
+            )}
+            {machineNumberFilter && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                Machine: {machineNumberFilter}
+              </span>
+            )}
+            {lmcIdFilter && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                LMC: {lmcIdFilter}
+              </span>
+            )}
+            <button
+              onClick={handleClearFilters}
+              className="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 underline"
+            >
+              Clear all
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -286,20 +377,20 @@ export default function ActiveRetailersPage() {
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Active Retailers</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {filteredRetailers.length.toLocaleString()}
+            {report?.total?.toLocaleString() || 0}
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Recently Active (Last 7 days)</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {filteredRetailers.filter((r: ActiveRetailerItem) => getDaysAgo(r.last_sale_date) <= 7).length}
+            {retailers.filter((r: ActiveRetailerItem) => getDaysAgo(r.last_sale_date) <= 7).length}
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Average Commission Rate</div>
           <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
-            {filteredRetailers.length > 0 
-              ? `${((filteredRetailers.reduce((sum: number, r: ActiveRetailerItem) => sum + r.commission_rate, 0) / filteredRetailers.length) * 100).toFixed(2)}%`
+            {retailers.length > 0
+              ? `${((retailers.reduce((sum: number, r: ActiveRetailerItem) => sum + r.commission_rate, 0) / retailers.length) * 100).toFixed(2)}%`
               : '0%'
             }
           </div>
@@ -368,7 +459,7 @@ export default function ActiveRetailersPage() {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredRetailers.map((retailer: ActiveRetailerItem) => (
+                {retailers.map((retailer: ActiveRetailerItem) => (
                   <tr key={retailer.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
@@ -437,15 +528,15 @@ export default function ActiveRetailersPage() {
               </tbody>
             </table>
 
-            {filteredRetailers.length === 0 && !loading && (
+            {retailers.length === 0 && !loading && (
               <div className="text-center py-12">
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No active retailers found</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {searchTerm || selectedRegion 
-                    ? 'Try adjusting your search criteria or filters.'
+                  {retailerNameFilter || machineNumberFilter || lmcIdFilter
+                    ? 'Try adjusting your search filters.'
                     : 'No retailers have made sales recently.'
                   }
                 </p>

@@ -1058,7 +1058,8 @@ export default function LMCManagementPage() {
       >
         <div className="p-6">
           <h3 className="text-lg font-semibold leading-6 text-gray-900 dark:text-white mb-6">
-            Create Retailer for {selectedLMC?.lmc_profile?.business_name || selectedLMC?.business_name || 'LMC'}
+            {/* Create Retailer for {selectedLMC?.lmc_profile?.business_name || selectedLMC?.business_name || 'LMC'} */}
+            Create Retailer for {selectedLMC?.lmc_profile?.business_name || selectedLMC?.business_name || 'LMC'} ({selectedLMC?.lmc_profile?.public_id})
           </h3>
           <form onSubmit={handleCreateRetailer} className="space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -825,6 +825,58 @@ export interface WinsPerPeriodReport {
   items: WinReportItem[];
 }
 
+// Payment Report Types
+export interface PaymentReportItem {
+  product_name: string;
+  wins_count: number;
+  lmc_id: string;
+  retailer_id: string;
+  total_ticket_amount_pending: string;
+  sales_date_time: string;
+  total_amount_won: string;
+  event_number: string;
+  ticket_number_masked: string;
+  ticket_number_full: string;
+  payment_source: string;
+  payee_name: string;
+  phone_number_or_pos_id: string;
+  id_type: string;
+  id_number: string;
+  full_name: string;
+  payment_time: string;
+}
+
+export interface PaymentPerProductReport {
+  total: number;
+  items: PaymentReportItem[];
+}
+
+export interface PaymentPerPeriodReport {
+  total: number;
+  items: PaymentReportItem[];
+}
+
+export interface PaymentPerProductParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+export interface PaymentPerPeriodParams extends PaginationParams {
+  start_date?: string | null;
+  end_date?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
 export interface WinsPerProductParams extends PaginationParams {
   game_configuration_id?: number | null;
   start_date?: string | null;
@@ -2480,6 +2532,21 @@ export const reportsAPI = {
 
   getDetailedCollection: async (params: DetailedCollectionParams): Promise<DetailedCollectionReport> => {
     const response: AxiosResponse<DetailedCollectionReport> = await apiClient.get('/admin/reports/collection/detailed', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Payment Reports
+  getPaymentPerProduct: async (params?: PaymentPerProductParams): Promise<PaymentPerProductReport> => {
+    const response: AxiosResponse<PaymentPerProductReport> = await apiClient.get('/admin/reports/payment/per-product', {
+      params,
+    });
+    return response.data;
+  },
+
+  getPaymentPerPeriod: async (params?: PaymentPerPeriodParams): Promise<PaymentPerPeriodReport> => {
+    const response: AxiosResponse<PaymentPerPeriodReport> = await apiClient.get('/admin/reports/payment/per-period', {
       params,
     });
     return response.data;
