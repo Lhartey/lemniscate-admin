@@ -1,4 +1,4 @@
-# Lottery Admin Application - User Manual
+# Infinity Admin Application - User Manual
 
 ## Table of Contents
 
@@ -21,7 +21,7 @@
 
 ### About the Application
 
-The **Lottery Admin Application** is a comprehensive administrative dashboard for managing the Infinity Lottery system. It provides a centralized platform for administrators to manage games, users, financial operations, reports, and system configurations.
+The **Infinity Admin Application** is a comprehensive administrative dashboard for managing the Infinity Lottery system. It provides a centralized platform for administrators to manage games, users, financial operations, reports, and system configurations.
 
 ### Who is this manual for?
 
@@ -2534,4 +2534,4 @@ For the latest version of this manual, contact your system administrator or visi
 
 ---
 
-**© 2025 Infinity Lottery Admin System. All rights reserved.**
+**© 2025 Infinity Admin System. All rights reserved.**

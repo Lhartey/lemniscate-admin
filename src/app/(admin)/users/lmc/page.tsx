@@ -977,17 +977,20 @@ export default function LMCManagementPage() {
                           Mobile Money Wallet Provider <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
-                          <input
+                          <select
                             id="momo_wallet_provider"
                             name="momo_wallet_provider"
-                            type="text"
                             value={createForm.momo_wallet_provider}
                             onChange={(e) => handleInputChange('momo_wallet_provider', e.target.value)}
-                            placeholder="e.g., MTN, Vodafone, AirtelTigo"
                             className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
                               formErrors.momo_wallet_provider ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          />
+                          >
+                            <option value="">Select a provider</option>
+                            <option value="MTN">MTN</option>
+                            <option value="AIRTELTIGO">AirtelTigo</option>
+                            <option value="TELECEL">Telecel</option>
+                          </select>
                           {formErrors.momo_wallet_provider && (
                             <p className="mt-1 text-sm text-red-600">{formErrors.momo_wallet_provider}</p>
                           )}
