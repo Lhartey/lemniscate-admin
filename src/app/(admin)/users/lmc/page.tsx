@@ -353,17 +353,17 @@ export default function LMCManagementPage() {
 
   const handleCreateRetailer = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateRetailerForm() || !selectedLMC?.lmc_profile?.id) return;
-    
+
     setCreatingRetailer(true);
-    
+
     try {
       await userAPI.createRetailerForLMC(selectedLMC.lmc_profile.id, retailerForm);
-      
+
       toast.success('Retailer created successfully!');
       setShowCreateRetailerModal(false);
-      
+
       // Reset form
       setRetailerForm({
         email: '',
@@ -385,12 +385,13 @@ export default function LMCManagementPage() {
       });
       setRetailerFormErrors({});
       setSelectedLMC(null);
-      
+
       // Refresh LMC list and retailers to get updated retailer counts
       await fetchLMCs();
       await fetchAllRetailers();
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'An error occurred while creating the retailer';
+    } catch (error) {
+      console.error('Error creating retailer:', error);
+      const errorMessage = handleAPIError(error);
       toast.error(`Failed to create retailer: ${errorMessage}`);
     } finally {
       setCreatingRetailer(false);
