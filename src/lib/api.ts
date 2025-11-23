@@ -900,6 +900,18 @@ export interface WinsPerPeriodParams extends PaginationParams {
   export_pdf?: boolean;
 }
 
+export interface DrawResultParams {
+  config_id: number;
+  date: string;
+}
+
+export interface DrawResult {
+  id: number;
+  public_id: string;
+  end_time: string;
+  winning_numbers: number[];
+}
+
 // Sales Report Types
 export interface SalesPerProductSummary {
   product_name: string;
@@ -2547,6 +2559,13 @@ export const reportsAPI = {
 
   getPaymentPerPeriod: async (params?: PaymentPerPeriodParams): Promise<PaymentPerPeriodReport> => {
     const response: AxiosResponse<PaymentPerPeriodReport> = await apiClient.get('/admin/reports/payment/per-period', {
+      params,
+    });
+    return response.data;
+  },
+
+  getDrawResult: async (params: DrawResultParams): Promise<DrawResult> => {
+    const response: AxiosResponse<DrawResult> = await apiClient.get('/admin/reports/draw-result', {
       params,
     });
     return response.data;

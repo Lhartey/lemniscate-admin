@@ -1,21 +1,14 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { GameConfiguration } from "@/lib/api";
+import { GameConfiguration, reportsAPI, DrawResult } from "@/lib/api";
 import DatePicker from "@/components/form/date-picker";
-
-interface WinningNumbersResult {
-  id: number;
-  public_id: string;
-  end_time: string;
-  winning_numbers: number[];
-}
 
 export default function WinningNumbersPage() {
   const [gameConfigurations, setGameConfigurations] = useState<GameConfiguration[]>([]);
   const [selectedConfigId, setSelectedConfigId] = useState<number | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
-  const [winningResult, setWinningResult] = useState<WinningNumbersResult | null>(null);
+  const [winningResult, setWinningResult] = useState<DrawResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [configurationsLoading, setConfigurationsLoading] = useState(true);
@@ -65,19 +58,18 @@ export default function WinningNumbersPage() {
       setError(null);
       setWinningResult(null);
 
-      const response = await axios.get<WinningNumbersResult>('/api/public/result', {
-        params: {
-          template_id: selectedConfig.template_id,
-          date: selectedDate,
-        },
+      const result = await reportsAPI.getDrawResult({
+        config_id: selectedConfigId,
+        date: selectedDate,
       });
 
-      setWinningResult(response.data);
+      setWinningResult(result);
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.detail || 'Failed to fetch winning numbers');
+      if (err && typeof err === 'object' && 'response' in err) {
+        const axiosError = err as { response?: { data?: { detail?: string } } };
+        setError(axiosError.response?.data?.detail || 'Failed to fetch winning numbers');
       } else {
-        setError('An unexpected error occurred');
+        setError('Failed to fetch winning numbers');
       }
     } finally {
       setLoading(false);
