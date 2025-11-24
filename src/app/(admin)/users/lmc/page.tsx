@@ -120,7 +120,7 @@ export default function LMCManagementPage() {
     const errors: Record<string, string> = {};
 
     // Required field validation
-    if (!createForm.email.trim()) errors.email = 'Email is required';
+    // Email is optional, but if provided, it must be valid
     if (!createForm.phone_number.trim()) errors.phone_number = 'Phone number is required';
     if (!createForm.password.trim()) errors.password = 'Password is required';
     if (!createForm.business_name.trim()) errors.business_name = 'Business name is required';
@@ -709,7 +709,7 @@ export default function LMCManagementPage() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor="email" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Email Address <span className="text-red-500">*</span>
+                          Email Address
                         </label>
                         <div className="mt-2">
                           <input
