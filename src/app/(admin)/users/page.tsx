@@ -298,13 +298,13 @@ export default function UserManagementPage() {
                           <div className="flex-shrink-0 h-10 w-10">
                             <div className="h-10 w-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
                               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                {user.email.charAt(0).toUpperCase()}
+                                {user.email?.charAt(0).toUpperCase() || '?'}
                               </span>
                             </div>
                           </div>
                           <div className="ml-4">
                             <div className="text-sm font-medium text-gray-900 dark:text-white">
-                              {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email}
+                              {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email || 'N/A'}
                             </div>
                             {(user.lmc_public_id || user.retailer_public_id) && (
                               <div className="text-xs font-medium text-blue-600 dark:text-blue-400">
@@ -312,10 +312,10 @@ export default function UserManagementPage() {
                               </div>
                             )}
                             <div className="text-sm text-gray-500 dark:text-gray-400">
-                              {user.email}
+                              {user.email || 'N/A'}
                             </div>
                             <div className="text-sm text-gray-500 dark:text-gray-400">
-                              {user.phone_number}
+                              {user.phone_number || 'N/A'}
                             </div>
                           </div>
                         </div>

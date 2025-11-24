@@ -74,6 +74,9 @@ export default function LMCManagementPage() {
   const [showLMCPassword, setShowLMCPassword] = useState(false);
   const [showRetailerPassword, setShowRetailerPassword] = useState(false);
 
+  // Payment method selection
+  const [paymentMethod, setPaymentMethod] = useState<'bank' | 'momo' | ''>('');
+
   // Statistics
   const totalLMCs = lmcs.length;
   const activeLMCs = lmcs.filter(lmc => lmc.is_active && !lmc.is_banned).length;
@@ -128,10 +131,7 @@ export default function LMCManagementPage() {
     if (!createForm.region.trim()) errors.region = 'Region is required';
     if (!createForm.address.trim()) errors.address = 'Address is required';
     if (!createForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
-    if (!createForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
-    if (!createForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
-    if (!createForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
-    if (!createForm.momo_wallet_provider.trim()) errors.momo_wallet_provider = 'Mobile money wallet provider is required';
+    // Financial information is optional - users can provide either bank or mobile money details
     if (!createForm.full_name.trim()) errors.full_name = 'Full name is required';
 
     // Email validation
@@ -147,6 +147,17 @@ export default function LMCManagementPage() {
     // Password validation
     if (createForm.password && createForm.password.length < 8) {
       errors.password = 'Password must be at least 8 characters';
+    }
+
+    // Financial information validation - based on selected payment method
+    if (!paymentMethod) {
+      errors.bank_name = 'Please select a payment method';
+    } else if (paymentMethod === 'bank') {
+      if (!createForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
+      if (!createForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
+    } else if (paymentMethod === 'momo') {
+      if (!createForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
+      if (!createForm.momo_wallet_provider.trim()) errors.momo_wallet_provider = 'Mobile money wallet provider is required';
     }
 
     setFormErrors(errors);
@@ -166,9 +177,7 @@ export default function LMCManagementPage() {
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
     if (!retailerForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
     if (!retailerForm.device_serial_number.trim()) errors.device_serial_number = 'Device serial number is required';
-    if (!retailerForm.bank_name.trim()) errors.bank_name = 'Bank name is required';
-    if (!retailerForm.bank_account_number.trim()) errors.bank_account_number = 'Bank account number is required';
-    if (!retailerForm.momo_number.trim()) errors.momo_number = 'Mobile money number is required';
+    // Financial information is optional for retailers
 
     // Email validation
     if (retailerForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(retailerForm.email)) {
@@ -198,7 +207,7 @@ export default function LMCManagementPage() {
       await userAPI.createLMC(createForm);
       
       toast.success(`LMC ${createForm.business_name} created successfully`);
-      
+
       // Reset form and close modal
       setCreateForm({
         email: '',
@@ -216,6 +225,7 @@ export default function LMCManagementPage() {
         full_name: '',
       });
       setFormErrors({});
+      setPaymentMethod('');
       setShowCreateModal(false);
       
       // Refresh LMCs list
@@ -339,6 +349,7 @@ export default function LMCManagementPage() {
         full_name: '',
       });
       setFormErrors({});
+      setPaymentMethod('');
       
       // Refresh LMC list
       await fetchLMCs();
@@ -416,6 +427,7 @@ export default function LMCManagementPage() {
       full_name: '',
     });
     setFormErrors({});
+    setPaymentMethod('');
   };
 
   const getStatusColor = (user: User) => {
@@ -908,96 +920,149 @@ export default function LMCManagementPage() {
                   {/* Financial Information */}
                   <div className="space-y-4">
                     <h4 className="text-lg font-medium text-gray-900 dark:text-white">Financial Information</h4>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label htmlFor="bank_name" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Bank Name <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <input
-                            id="bank_name"
-                            name="bank_name"
-                            type="text"
-                            value={createForm.bank_name}
-                            onChange={(e) => handleInputChange('bank_name', e.target.value)}
-                            placeholder="Enter bank name"
-                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.bank_name ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          />
-                          {formErrors.bank_name && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.bank_name}</p>
-                          )}
-                        </div>
-                      </div>
 
-                      <div>
-                        <label htmlFor="bank_account_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Bank Account Number <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <input
-                            id="bank_account_number"
-                            name="bank_account_number"
-                            type="text"
-                            value={createForm.bank_account_number}
-                            onChange={(e) => handleInputChange('bank_account_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.bank_account_number ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          />
-                          {formErrors.bank_account_number && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.bank_account_number}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="momo_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Mobile Money Number <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <input
-                            id="momo_number"
-                            name="momo_number"
-                            type="tel"
-                            value={createForm.momo_number}
-                            onChange={(e) => handleInputChange('momo_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.momo_number ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          />
-                          {formErrors.momo_number && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.momo_number}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="momo_wallet_provider" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Mobile Money Wallet Provider <span className="text-red-500">*</span>
-                        </label>
-                        <div className="mt-2">
-                          <select
-                            id="momo_wallet_provider"
-                            name="momo_wallet_provider"
-                            value={createForm.momo_wallet_provider}
-                            onChange={(e) => handleInputChange('momo_wallet_provider', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.momo_wallet_provider ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
-                          >
-                            <option value="">Select a provider</option>
-                            <option value="MTN">MTN</option>
-                            <option value="AIRTELTIGO">AirtelTigo</option>
-                            <option value="TELECEL">Telecel</option>
-                          </select>
-                          {formErrors.momo_wallet_provider && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.momo_wallet_provider}</p>
-                          )}
-                        </div>
+                    {/* Payment Method Selector */}
+                    <div>
+                      <label htmlFor="payment_method" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                        Payment Method <span className="text-red-500">*</span>
+                      </label>
+                      <div className="mt-2">
+                        <select
+                          id="payment_method"
+                          name="payment_method"
+                          value={paymentMethod}
+                          onChange={(e) => {
+                            const value = e.target.value as 'bank' | 'momo' | '';
+                            setPaymentMethod(value);
+                            // Clear fields when switching payment methods
+                            if (value === 'bank') {
+                              setCreateForm(prev => ({
+                                ...prev,
+                                momo_number: '',
+                                momo_wallet_provider: '',
+                              }));
+                            } else if (value === 'momo') {
+                              setCreateForm(prev => ({
+                                ...prev,
+                                bank_name: '',
+                                bank_account_number: '',
+                              }));
+                            }
+                          }}
+                          className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
+                            formErrors.bank_name && !paymentMethod ? 'ring-red-300' : 'ring-gray-300'
+                          } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                        >
+                          <option value="">Select payment method</option>
+                          <option value="bank">Bank Transfer</option>
+                          <option value="momo">Mobile Money</option>
+                        </select>
+                        {formErrors.bank_name && !paymentMethod && (
+                          <p className="mt-1 text-sm text-red-600">{formErrors.bank_name}</p>
+                        )}
                       </div>
                     </div>
+
+                    {/* Bank Details - Only show if bank is selected */}
+                    {paymentMethod === 'bank' && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="bank_name" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                            Bank Name <span className="text-red-500">*</span>
+                          </label>
+                          <div className="mt-2">
+                            <input
+                              id="bank_name"
+                              name="bank_name"
+                              type="text"
+                              value={createForm.bank_name}
+                              onChange={(e) => handleInputChange('bank_name', e.target.value)}
+                              placeholder="Enter bank name"
+                              className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
+                                formErrors.bank_name ? 'ring-red-300' : 'ring-gray-300'
+                              } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            />
+                            {formErrors.bank_name && (
+                              <p className="mt-1 text-sm text-red-600">{formErrors.bank_name}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="bank_account_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                            Bank Account Number <span className="text-red-500">*</span>
+                          </label>
+                          <div className="mt-2">
+                            <input
+                              id="bank_account_number"
+                              name="bank_account_number"
+                              type="text"
+                              value={createForm.bank_account_number}
+                              onChange={(e) => handleInputChange('bank_account_number', e.target.value)}
+                              placeholder="Enter bank account number"
+                              className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
+                                formErrors.bank_account_number ? 'ring-red-300' : 'ring-gray-300'
+                              } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            />
+                            {formErrors.bank_account_number && (
+                              <p className="mt-1 text-sm text-red-600">{formErrors.bank_account_number}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Mobile Money Details - Only show if momo is selected */}
+                    {paymentMethod === 'momo' && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="momo_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                            Mobile Money Number <span className="text-red-500">*</span>
+                          </label>
+                          <div className="mt-2">
+                            <input
+                              id="momo_number"
+                              name="momo_number"
+                              type="tel"
+                              value={createForm.momo_number}
+                              onChange={(e) => handleInputChange('momo_number', e.target.value)}
+                              placeholder="Enter mobile money number"
+                              className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
+                                formErrors.momo_number ? 'ring-red-300' : 'ring-gray-300'
+                              } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            />
+                            {formErrors.momo_number && (
+                              <p className="mt-1 text-sm text-red-600">{formErrors.momo_number}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="momo_wallet_provider" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                            Mobile Money Wallet Provider <span className="text-red-500">*</span>
+                          </label>
+                          <div className="mt-2">
+                            <select
+                              id="momo_wallet_provider"
+                              name="momo_wallet_provider"
+                              value={createForm.momo_wallet_provider}
+                              onChange={(e) => handleInputChange('momo_wallet_provider', e.target.value)}
+                              className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
+                                formErrors.momo_wallet_provider ? 'ring-red-300' : 'ring-gray-300'
+                              } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            >
+                              <option value="">Select a provider</option>
+                              <option value="MTN">MTN</option>
+                              <option value="AIRTELTIGO">AirtelTigo</option>
+                              <option value="TELECEL">Telecel</option>
+                            </select>
+                            {formErrors.momo_wallet_provider && (
+                              <p className="mt-1 text-sm text-red-600">{formErrors.momo_wallet_provider}</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Contact Person Details */}
@@ -1243,7 +1308,7 @@ export default function LMCManagementPage() {
               {/* Bank Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Bank Name <span className="text-red-500">*</span>
+                  Bank Name
                 </label>
                 <input
                   type="text"
@@ -1262,7 +1327,7 @@ export default function LMCManagementPage() {
               {/* Bank Account Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Bank Account Number <span className="text-red-500">*</span>
+                  Bank Account Number
                 </label>
                 <input
                   type="text"
@@ -1281,7 +1346,7 @@ export default function LMCManagementPage() {
               {/* Mobile Money Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Mobile Money Number <span className="text-red-500">*</span>
+                  Mobile Money Number
                 </label>
                 <input
                   type="tel"
