@@ -48,7 +48,7 @@ const PendingApprovalPage = () => {
     setApprovingUserId(user.id);
     try {
       await userAPI.approveUser(user.id);
-      toast.success(`${user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email} has been approved successfully!`);
+      toast.success(`${user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email || 'User'} has been approved successfully!`);
 
       // Remove the approved user from the list
       setUsers(prev => prev.filter(u => u.id !== user.id));
@@ -212,17 +212,19 @@ const PendingApprovalPage = () => {
                           <div className="flex-shrink-0 h-10 w-10">
                             <div className="h-10 w-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
                               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                {user.email.charAt(0).toUpperCase()}
+                                {(user.email?.charAt(0) || user.lmc_profile?.business_name?.charAt(0) || user.retailer_profile?.full_name?.charAt(0) || 'U').toUpperCase()}
                               </span>
                             </div>
                           </div>
                           <div className="ml-4">
                             <div className="text-sm font-medium text-gray-900 dark:text-white">
-                              {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email}
+                              {user.lmc_profile?.business_name || user.retailer_profile?.full_name || user.email || 'No Name'}
                             </div>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">
-                              {user.email}
-                            </div>
+                            {user.email && (
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                {user.email}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
