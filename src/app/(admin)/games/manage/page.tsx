@@ -834,16 +834,12 @@ const LaunchGameFromConfigModal: React.FC<LaunchGameFromConfigModalProps> = ({
   // Filter configurations to show only those without active games
   const availableConfigurations = configurations.filter(config => !config.has_active_game);
 
-  // Auto-generate draw ID and set default end time when configuration is selected
+  // Set default end time when configuration is selected
   useEffect(() => {
     if (selectedConfigurationId) {
       const selectedConfig = configurations.find(c => c.id === selectedConfigurationId);
       if (selectedConfig) {
         const now = new Date();
-        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-        const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
-        setDrawId(`${selectedConfig.name.replace(/\s+/g, '').toUpperCase()}_${dateStr}_${timeStr}`);
-
         // Set default end time to 1 hour from now
         const defaultEndTime = new Date(now.getTime() + 60 * 60 * 1000);
         setEndTime(defaultEndTime.toISOString().slice(0, 16));
