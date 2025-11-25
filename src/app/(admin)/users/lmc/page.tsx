@@ -875,7 +875,7 @@ export default function LMCManagementPage() {
 
                       <div className="sm:col-span-2">
                         <label htmlFor="address" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Address <span className="text-red-500">*</span>
+                          Sales Address <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
                           <textarea
@@ -1367,7 +1367,7 @@ export default function LMCManagementPage() {
             {/* Address (full width) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Address <span className="text-red-500">*</span>
+                Sales Address <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={retailerForm.address}

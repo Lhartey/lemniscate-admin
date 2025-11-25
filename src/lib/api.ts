@@ -1115,17 +1115,73 @@ export interface LmcWiseCollectionParams extends PaginationParams {
   lmc_id?: number | null;
   start_date?: string | null;
   end_date?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
 }
 
 export interface BankWiseCollectionParams extends PaginationParams {
   bank_name?: string | null;
   bank_branch?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
 }
 
 export interface DetailedCollectionParams extends PaginationParams {
   start_date: string;
   end_date: string;
   lmc_id?: number | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+// Deposits Report Types
+export interface DepositsReportItem {
+  id: number;
+  reference_id: string;
+  created_at: string;
+  amount: number;
+  transaction_type: string;
+  status: string;
+  description: string;
+  balance_after: number | null;
+  payout_wallet_provider: string | null;
+  payout_recipient_momo: string | null;
+  gateway_transaction_id: string | null;
+  bank_name: string | null;
+  bank_branch: string | null;
+  cashier_name: string | null;
+  user_id: number;
+  user_role: string;
+  lmc_public_id: string | null;
+  lmc_business_name: string | null;
+  lmc_region: string | null;
+  retailer_public_id: string | null;
+  retailer_full_name: string | null;
+  retailer_region: string | null;
+}
+
+export interface DepositsReport {
+  total: number;
+  items: DepositsReportItem[];
+}
+
+export interface DepositsReportParams extends PaginationParams {
+  start_date?: string | null;
+  end_date?: string | null;
+  region?: string | null;
+  lmc_id?: number | null;
+  retailer_id?: number | null;
+  momo_provider?: string | null;
+  min_amount?: number | null;
+  max_amount?: number | null;
+  transaction_type?: string | null;
+  status?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
 }
 
 // Search API Types
@@ -2547,6 +2603,230 @@ export const reportsAPI = {
       params,
     });
     return response.data;
+  },
+
+  // Export LMC-wise Collection as CSV
+  exportLmcWiseCollectionCSV: async (params?: Omit<LmcWiseCollectionParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/lmc-wise', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lmc-wise-collection-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export LMC-wise Collection as XLSX
+  exportLmcWiseCollectionXLSX: async (params?: Omit<LmcWiseCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/lmc-wise', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lmc-wise-collection-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export LMC-wise Collection as PDF
+  exportLmcWiseCollectionPDF: async (params?: Omit<LmcWiseCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/lmc-wise', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lmc-wise-collection-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Bank-wise Collection as CSV
+  exportBankWiseCollectionCSV: async (params?: Omit<BankWiseCollectionParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/bank-wise', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bank-wise-collection-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Bank-wise Collection as XLSX
+  exportBankWiseCollectionXLSX: async (params?: Omit<BankWiseCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/bank-wise', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bank-wise-collection-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Bank-wise Collection as PDF
+  exportBankWiseCollectionPDF: async (params?: Omit<BankWiseCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/bank-wise', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bank-wise-collection-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Detailed Collection as CSV
+  exportDetailedCollectionCSV: async (params: Omit<DetailedCollectionParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/detailed', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-collection-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Detailed Collection as XLSX
+  exportDetailedCollectionXLSX: async (params: Omit<DetailedCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/detailed', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-collection-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Detailed Collection as PDF
+  exportDetailedCollectionPDF: async (params: Omit<DetailedCollectionParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/collection/detailed', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-collection-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Deposits Report APIs
+  getDepositsReport: async (params?: DepositsReportParams): Promise<DepositsReport> => {
+    const response: AxiosResponse<DepositsReport> = await apiClient.get('/admin/deposits/report', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Export Deposits Report as CSV
+  exportDepositsReportCSV: async (params?: Omit<DepositsReportParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/deposits/report', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `deposits-report-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Deposits Report as XLSX
+  exportDepositsReportXLSX: async (params?: Omit<DepositsReportParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/deposits/report', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `deposits-report-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export Deposits Report as PDF
+  exportDepositsReportPDF: async (params?: Omit<DepositsReportParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/deposits/report', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `deposits-report-${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
   },
 
   // Payment Reports

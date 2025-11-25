@@ -32,10 +32,12 @@ export default function CollectionReportPage() {
   // Loading states
   const [loading, setLoading] = useState(false);
   const [loadingLmcs, setLoadingLmcs] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // Search states
   const [lmcSearchTerm, setLmcSearchTerm] = useState('');
   const [showLmcDropdown, setShowLmcDropdown] = useState(false);
+  const [showExportDropdown, setShowExportDropdown] = useState(false);
 
   // Error state
   const [errorMessage, setErrorMessage] = useState('');
@@ -162,6 +164,91 @@ export default function CollectionReportPage() {
     }
   }, [currentPage, itemsPerPage, detailedStartDate, detailedEndDate, detailedLmcId]);
 
+  // Export handlers for LMC-wise Collection
+  const handleExportLmcWise = async (format: 'csv' | 'xlsx' | 'pdf') => {
+    try {
+      setExporting(true);
+      setErrorMessage('');
+
+      const params = {
+        lmc_id: lmcWiseLmcId,
+        start_date: lmcWiseStartDate || null,
+        end_date: lmcWiseEndDate || null,
+      };
+
+      if (format === 'csv') {
+        await reportsAPI.exportLmcWiseCollectionCSV(params);
+      } else if (format === 'xlsx') {
+        await reportsAPI.exportLmcWiseCollectionXLSX(params);
+      } else {
+        await reportsAPI.exportLmcWiseCollectionPDF(params);
+      }
+    } catch (error) {
+      console.error('Error exporting LMC-wise collection report:', error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Export handlers for Bank-wise Collection
+  const handleExportBankWise = async (format: 'csv' | 'xlsx' | 'pdf') => {
+    try {
+      setExporting(true);
+      setErrorMessage('');
+
+      const params = {
+        bank_name: bankName || null,
+        bank_branch: bankBranch || null,
+      };
+
+      if (format === 'csv') {
+        await reportsAPI.exportBankWiseCollectionCSV(params);
+      } else if (format === 'xlsx') {
+        await reportsAPI.exportBankWiseCollectionXLSX(params);
+      } else {
+        await reportsAPI.exportBankWiseCollectionPDF(params);
+      }
+    } catch (error) {
+      console.error('Error exporting Bank-wise collection report:', error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Export handlers for Detailed Collection
+  const handleExportDetailed = async (format: 'csv' | 'xlsx' | 'pdf') => {
+    if (!detailedStartDate || !detailedEndDate) {
+      setErrorMessage('Start Date and End Date are required');
+      return;
+    }
+
+    try {
+      setExporting(true);
+      setErrorMessage('');
+
+      const params = {
+        start_date: detailedStartDate,
+        end_date: detailedEndDate,
+        lmc_id: detailedLmcId,
+      };
+
+      if (format === 'csv') {
+        await reportsAPI.exportDetailedCollectionCSV(params);
+      } else if (format === 'xlsx') {
+        await reportsAPI.exportDetailedCollectionXLSX(params);
+      } else {
+        await reportsAPI.exportDetailedCollectionPDF(params);
+      }
+    } catch (error) {
+      console.error('Error exporting detailed collection report:', error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // Handle view change
   const handleViewChange = (view: ReportView) => {
     setActiveView(view);
@@ -170,6 +257,7 @@ export default function CollectionReportPage() {
     setLmcWiseReport(null);
     setBankWiseReport(null);
     setDetailedReport(null);
+    setShowExportDropdown(false);
   };
 
   // Pagination
@@ -333,8 +421,52 @@ export default function CollectionReportPage() {
               </div>
             </div>
 
-            {/* Load Report Button */}
-            <div className="flex justify-end">
+            {/* Load Report and Export Buttons */}
+            <div className="flex justify-end gap-3">
+              <div className="relative">
+                <button
+                  onClick={() => setShowExportDropdown(!showExportDropdown)}
+                  onBlur={() => setTimeout(() => setShowExportDropdown(false), 200)}
+                  disabled={exporting}
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 transition-colors flex items-center gap-2"
+                >
+                  {exporting ? 'Exporting...' : 'Export'}
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {showExportDropdown && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-10">
+                    <button
+                      onClick={() => {
+                        handleExportLmcWise('csv');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-t-md"
+                    >
+                      Export as CSV
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportLmcWise('xlsx');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300"
+                    >
+                      Export as XLSX
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportLmcWise('pdf');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-b-md"
+                    >
+                      Export as PDF
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 onClick={fetchLmcWiseCollection}
                 disabled={loading}
@@ -377,8 +509,52 @@ export default function CollectionReportPage() {
               </div>
             </div>
 
-            {/* Load Report Button */}
-            <div className="flex justify-end">
+            {/* Load Report and Export Buttons */}
+            <div className="flex justify-end gap-3">
+              <div className="relative">
+                <button
+                  onClick={() => setShowExportDropdown(!showExportDropdown)}
+                  onBlur={() => setTimeout(() => setShowExportDropdown(false), 200)}
+                  disabled={exporting}
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 transition-colors flex items-center gap-2"
+                >
+                  {exporting ? 'Exporting...' : 'Export'}
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {showExportDropdown && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-10">
+                    <button
+                      onClick={() => {
+                        handleExportBankWise('csv');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-t-md"
+                    >
+                      Export as CSV
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportBankWise('xlsx');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300"
+                    >
+                      Export as XLSX
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportBankWise('pdf');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-b-md"
+                    >
+                      Export as PDF
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 onClick={fetchBankWiseCollection}
                 disabled={loading}
@@ -480,8 +656,52 @@ export default function CollectionReportPage() {
               </div>
             </div>
 
-            {/* Load Report Button */}
-            <div className="flex justify-end">
+            {/* Load Report and Export Buttons */}
+            <div className="flex justify-end gap-3">
+              <div className="relative">
+                <button
+                  onClick={() => setShowExportDropdown(!showExportDropdown)}
+                  onBlur={() => setTimeout(() => setShowExportDropdown(false), 200)}
+                  disabled={exporting || !detailedStartDate || !detailedEndDate}
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 transition-colors flex items-center gap-2"
+                >
+                  {exporting ? 'Exporting...' : 'Export'}
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                {showExportDropdown && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-10">
+                    <button
+                      onClick={() => {
+                        handleExportDetailed('csv');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-t-md"
+                    >
+                      Export as CSV
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportDetailed('xlsx');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300"
+                    >
+                      Export as XLSX
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleExportDetailed('pdf');
+                        setShowExportDropdown(false);
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 text-sm text-gray-700 dark:text-gray-300 rounded-b-md"
+                    >
+                      Export as PDF
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 onClick={fetchDetailedCollection}
                 disabled={loading || !detailedStartDate || !detailedEndDate}
