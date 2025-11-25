@@ -367,13 +367,8 @@ const LaunchGameModal: React.FC<LaunchGameModalProps> = ({
 
   useEffect(() => {
     if (configuration) {
-      // Generate a default draw ID
-      const now = new Date();
-      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-      const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
-      setDrawId(`${configuration.name.replace(/\s+/g, '').toUpperCase()}_${dateStr}_${timeStr}`);
-      
       // Set default end time to 1 hour from now
+      const now = new Date();
       const defaultEndTime = new Date(now.getTime() + 60 * 60 * 1000);
       setEndTime(defaultEndTime.toISOString().slice(0, 16));
     }
