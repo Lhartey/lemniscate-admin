@@ -143,23 +143,23 @@ export default function ActiveRetailersPage() {
       const subtitle = `Generated on ${new Date().toLocaleString()}${filterInfo ? `\nFilters: ${filterInfo}` : ''}`;
 
       const columns = [
-        { header: 'Full Name', key: 'full_name', width: 25 },
+        { header: 'Retailer Name', key: 'retailer_name', width: 25 },
+        { header: 'Retailer ID', key: 'retailer_public_id', width: 15 },
         { header: 'Contact Number', key: 'retailer_contact_number', width: 15 },
         { header: 'Region', key: 'region', width: 15 },
         { header: 'Address', key: 'address', width: 30 },
-        { header: 'Machine Number', key: 'assigned_machine_number', width: 15 },
+        { header: 'Machine Serial', key: 'last_login_device_serial', width: 20 },
         { header: 'Ghana Card', key: 'ghana_card_number', width: 20 },
-        { header: 'Bank Name', key: 'bank_name', width: 20 },
-        { header: 'Bank Account', key: 'bank_account_number', width: 20 },
-        { header: 'Mobile Money', key: 'momo_number', width: 15 },
-        { header: 'Commission Rate', key: 'commission_rate', width: 15 },
+        { header: 'Wallet Balance', key: 'balance', width: 15 },
+        { header: 'Last Sale Amount', key: 'last_sale_amount', width: 15 },
         { header: 'Last Sale Date', key: 'last_sale_date', width: 20 },
         { header: 'Days Since Last Sale', key: 'days_ago', width: 20 }
       ];
 
       const data = retailers.map((retailer: ActiveRetailerItem) => ({
         ...retailer,
-        commission_rate: `${(retailer.commission_rate * 100).toFixed(2)}%`,
+        balance: `GHS ${parseFloat(retailer.balance).toFixed(2)}`,
+        last_sale_amount: `GHS ${parseFloat(retailer.last_sale_amount).toFixed(2)}`,
         last_sale_date: formatDate(retailer.last_sale_date),
         days_ago: getDaysAgo(retailer.last_sale_date)
       }));
@@ -373,7 +373,7 @@ export default function ActiveRetailersPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Active Retailers</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
@@ -384,15 +384,6 @@ export default function ActiveRetailersPage() {
           <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Recently Active (Last 7 days)</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
             {retailers.filter((r: ActiveRetailerItem) => getDaysAgo(r.last_sale_date) <= 7).length}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Average Commission Rate</div>
-          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
-            {retailers.length > 0
-              ? `${((retailers.reduce((sum: number, r: ActiveRetailerItem) => sum + r.commission_rate, 0) / retailers.length) * 100).toFixed(2)}%`
-              : '0%'
-            }
           </div>
         </div>
       </div>
@@ -439,19 +430,25 @@ export default function ActiveRetailersPage() {
               <thead className="bg-gray-50 dark:bg-gray-900">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Retailer Details
+                    Retailer Name
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Retailer ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Contact
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Location
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Machine & ID
+                    Machine Serial
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Banking Details
+                    Wallet Balance
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Commission
+                    Last Sale Amount
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Last Sale Activity
@@ -462,16 +459,18 @@ export default function ActiveRetailersPage() {
                 {retailers.map((retailer: ActiveRetailerItem) => (
                   <tr key={retailer.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {retailer.full_name}
-                        </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          {retailer.retailer_contact_number}
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          ID: {retailer.public_id}
-                        </div>
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {retailer.retailer_name}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {retailer.retailer_public_id}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        {retailer.retailer_contact_number}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -489,28 +488,20 @@ export default function ActiveRetailersPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        <div className="font-medium">Machine: {retailer.assigned_machine_number}</div>
-                        <div className="text-gray-500 dark:text-gray-400">
+                        <div className="font-medium">{retailer.last_login_device_serial}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
                           Ghana Card: {retailer.ghana_card_number}
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        <div className="font-medium">{retailer.bank_name}</div>
-                        <div className="text-gray-500 dark:text-gray-400">
-                          {retailer.bank_account_number}
-                        </div>
-                        {retailer.momo_number && (
-                          <div className="text-xs text-blue-600 dark:text-blue-400">
-                            MoMo: {retailer.momo_number}
-                          </div>
-                        )}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        GHS {parseFloat(retailer.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {(retailer.commission_rate * 100).toFixed(2)}%
+                        GHS {parseFloat(retailer.last_sale_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

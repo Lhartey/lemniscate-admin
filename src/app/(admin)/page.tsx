@@ -14,7 +14,9 @@ import DatePicker from "@/components/form/date-picker";
 
 interface DashboardStats {
   activeGames: string;
-  totalUsers: string;
+  retailers: string;
+  lmc: string;
+  staff: string;
   pendingDraws: string;
   revenueThisMonth: string;
   totalWinnings: string;
@@ -26,7 +28,9 @@ export default function Dashboard() {
   const { hasPrivilege, loading: permissionsLoading } = usePermissions();
   const [stats, setStats] = useState<DashboardStats>({
     activeGames: '-',
-    totalUsers: '-',
+    retailers: '-',
+    lmc: '-',
+    staff: '-',
     pendingDraws: '-',
     revenueThisMonth: '-',
     totalWinnings: '-',
@@ -69,7 +73,11 @@ export default function Dashboard() {
       // Load all dashboard data in parallel
       const [
         activeGamesData,
-        totalUsersData,
+        retailersCountData,
+        lmcCountData,
+        adminCountData,
+        superAdminCountData,
+        supportCountData,
         pendingDrawsData,
         revenueThisMonthData,
         totalWinningsData,
@@ -80,7 +88,11 @@ export default function Dashboard() {
         retailersData,
       ] = await Promise.all([
         dashboardAPI.getActiveGamesCount(),
-        dashboardAPI.getTotalUsersCount(),
+        dashboardAPI.getTotalUsersCount({ role: 'retailer' }),
+        dashboardAPI.getTotalUsersCount({ role: 'lmc' }),
+        dashboardAPI.getTotalUsersCount({ role: 'admin' }),
+        dashboardAPI.getTotalUsersCount({ role: 'super_admin' }),
+        dashboardAPI.getTotalUsersCount({ role: 'support' }),
         dashboardAPI.getPendingDrawsCount(),
         dashboardAPI.getRevenueThisMonth(),
         dashboardAPI.getTotalWinnings(dateParams),
@@ -91,9 +103,16 @@ export default function Dashboard() {
         userAPI.getAllRetailers({ limit: 100 }),
       ]);
 
+      // Calculate total staff (admin + super_admin + support)
+      const staffCount = parseInt(adminCountData.value || '0') +
+                        parseInt(superAdminCountData.value || '0') +
+                        parseInt(supportCountData.value || '0');
+
       setStats({
         activeGames: activeGamesData.value,
-        totalUsers: totalUsersData.value,
+        retailers: retailersCountData.value,
+        lmc: lmcCountData.value,
+        staff: staffCount.toString(),
         pendingDraws: pendingDrawsData.value,
         revenueThisMonth: revenueThisMonthData.value,
         totalWinnings: totalWinningsData.value,
@@ -214,7 +233,7 @@ export default function Dashboard() {
     <PermissionGuard requiredRoute="/">
       <div className="space-y-8">
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5 lg:gap-6">
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
@@ -235,21 +254,18 @@ export default function Dashboard() {
               </svg>
             </div>
           </div>
-          <div className="mt-3 lg:mt-4">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Currently running</span>
-          </div>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Total Users</p>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Retailers</p>
               <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
                   <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[5rem] rounded"></div>
                 ) : (
-                  <span className="block break-words" title={stats.totalUsers}>
-                    {stats.totalUsers}
+                  <span className="block break-words" title={stats.retailers}>
+                    {stats.retailers}
                   </span>
                 )}
               </div>
@@ -260,8 +276,49 @@ export default function Dashboard() {
               </svg>
             </div>
           </div>
-          <div className="mt-3 lg:mt-4">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Registered players</span>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">LMC</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
+                {loading ? (
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[5rem] rounded"></div>
+                ) : (
+                  <span className="block break-words" title={stats.lmc}>
+                    {stats.lmc}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <svg className="w-5 h-5 lg:w-6 lg:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Staff</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
+                {loading ? (
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[5rem] rounded"></div>
+                ) : (
+                  <span className="block break-words" title={stats.staff}>
+                    {stats.staff}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <svg className="w-5 h-5 lg:w-6 lg:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+              </svg>
+            </div>
           </div>
         </div>
 
@@ -285,9 +342,6 @@ export default function Dashboard() {
               </svg>
             </div>
           </div>
-          <div className="mt-3 lg:mt-4">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Awaiting results</span>
-          </div>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
@@ -308,9 +362,6 @@ export default function Dashboard() {
               <FontAwesomeIcon icon={faCediSign} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
           </div>
-          <div className="mt-3 lg:mt-4">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Total earnings</span>
-          </div>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
@@ -330,9 +381,6 @@ export default function Dashboard() {
             <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
               <FontAwesomeIcon icon={faTrophy} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
-          </div>
-          <div className="mt-3 lg:mt-4">
-            <span className="text-xs text-gray-500 dark:text-gray-400">Player payouts</span>
           </div>
         </div>
       </div>

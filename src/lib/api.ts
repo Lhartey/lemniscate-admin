@@ -699,23 +699,24 @@ export interface SingleRetailerSalesReport {
 }
 
 export interface ActiveRetailerItem {
-  full_name: string;
-  retailer_contact_number: string;
+  id: number;
+  user_id: number;
+  retailer_name: string;
+  retailer_public_id: string;
+  is_approved: boolean;
+  is_active: boolean;
   region: string;
   address: string;
-  latitude: number;
-  longitude: number;
+  retailer_contact_number: string;
   ghana_card_number: string;
-  assigned_machine_number: string;
-  bank_name: string;
-  bank_account_number: string;
-  momo_number: string;
-  commission_rate: number;
-  file_attachments: string;
-  id: number;
-  public_id: string;
-  user_id: number;
   lmc_id: number;
+  latitude: number | null;
+  longitude: number | null;
+  last_activity_at: string | null;
+  last_login_device_serial: string;
+  last_login_at: string;
+  balance: string;
+  last_sale_amount: string;
   last_sale_date: string;
 }
 
@@ -779,17 +780,24 @@ export interface CompanyReportParams {
 
 // Win Report Types
 export interface WinPerProductSummary {
-  product_name: string;
-  total_wins: number;
-  pending_wins: number;
-  claimed_wins: number;
-  expired_wins: number;
-  total_amount_won: string;
-  total_sales_amount: string;
+  draw_time: string;
+  draw_name: string;
+  draw_status: string;
+  winning_result: string;
+  no_of_tkts: number;
+  sale_value: string;
+  avg_sale_per_tkt: string;
+  no_of_winning_tkts: number;
+  winning_amount: string;
+  unclaimed_tkts: number;
+  average_sale_ret: string;
+  ppr: string;
 }
 
 export interface WinReportItem {
   product_name: string;
+  game_type: string;
+  draw_name: string;
   event_number: string;
   ticket_number_masked: string;
   lmc_id: string;
@@ -879,6 +887,7 @@ export interface PaymentPerPeriodParams extends PaginationParams {
 
 export interface WinsPerProductParams extends PaginationParams {
   game_configuration_id?: number | null;
+  game_template_name?: string | null;
   start_date?: string | null;
   end_date?: string | null;
   lmc_id?: number | null;
@@ -890,6 +899,8 @@ export interface WinsPerProductParams extends PaginationParams {
 }
 
 export interface WinsPerPeriodParams extends PaginationParams {
+  game_configuration_id?: number | null;
+  game_template_name?: string | null;
   start_date: string;
   end_date: string;
   lmc_id?: number | null;
@@ -2860,8 +2871,8 @@ export const dashboardAPI = {
     return response.data;
   },
 
-  getTotalUsersCount: async (): Promise<{ value: string }> => {
-    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/total-users');
+  getTotalUsersCount: async (params?: { role?: string }): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/total-users', { params });
     return response.data;
   },
 

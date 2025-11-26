@@ -643,10 +643,13 @@ export default function PaymentReportsPage() {
                     Ticket Details
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    LMC / Retailer
+                    LMC
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Payee Information
+                    Retailer
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Payment Source
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Payment Details
@@ -672,10 +675,7 @@ export default function PaymentReportsPage() {
                     <td className="px-6 py-4">
                       <div>
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {payment.ticket_number_masked}
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          Full: {payment.ticket_number_full}
+                          {payment.ticket_number_full}
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                           Wins: {payment.wins_count}
@@ -683,49 +683,42 @@ export default function PaymentReportsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div>
-                        <div className="text-sm text-gray-900 dark:text-white">
-                          LMC: {payment.lmc_id}
-                        </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          Retailer: {payment.retailer_id}
-                        </div>
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {payment.lmc_id}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {payment.retailer_id}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {payment.payment_source || 'N/A'}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div>
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {payment.payee_name || payment.full_name}
-                        </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          {payment.phone_number_or_pos_id}
-                        </div>
-                        {payment.id_type && payment.id_number && (
+                        {payment.payment_time && (
+                          <div className="text-sm text-gray-900 dark:text-white">
+                            {formatDateTime(payment.payment_time)}
+                          </div>
+                        )}
+                        {payment.sales_date_time && (
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            {payment.id_type}: {payment.id_number}
+                            Sale: {formatDateTime(payment.sales_date_time)}
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div>
-                        <div className="text-sm text-gray-900 dark:text-white">
-                          {payment.payment_source}
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {formatDateTime(payment.payment_time)}
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          Sale: {formatDateTime(payment.sales_date_time)}
-                        </div>
-                      </div>
-                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
-                        <div className="text-sm font-medium text-green-600 dark:text-green-400">
-                          {formatCurrency(payment.total_amount_won)}
-                        </div>
-                        {payment.total_ticket_amount_pending !== '0.00' && (
+                        {payment.total_amount_won && (
+                          <div className="text-sm font-medium text-green-600 dark:text-green-400">
+                            {formatCurrency(payment.total_amount_won)}
+                          </div>
+                        )}
+                        {payment.total_ticket_amount_pending && payment.total_ticket_amount_pending !== '0.00' && (
                           <div className="text-xs text-orange-600 dark:text-orange-400">
                             Pending: {formatCurrency(payment.total_ticket_amount_pending)}
                           </div>

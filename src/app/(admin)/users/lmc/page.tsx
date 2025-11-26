@@ -175,7 +175,7 @@ export default function LMCManagementPage() {
     if (!retailerForm.retailer_contact_number.trim()) errors.retailer_contact_number = 'Retailer contact number is required';
     if (!retailerForm.region.trim()) errors.region = 'Region is required';
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
-    if (!retailerForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
+    // Ghana Card number is now optional
     if (!retailerForm.device_serial_number.trim()) errors.device_serial_number = 'Device serial number is required';
     // Financial information is optional for retailers
 
@@ -875,7 +875,7 @@ export default function LMCManagementPage() {
 
                       <div className="sm:col-span-2">
                         <label htmlFor="address" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Sales Address <span className="text-red-500">*</span>
+                          Sales Location <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
                           <textarea
@@ -1270,7 +1270,7 @@ export default function LMCManagementPage() {
               {/* Ghana Card Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Ghana Card Number <span className="text-red-500">*</span>
+                  Ghana Card Number
                 </label>
                 <input
                   type="text"
@@ -1367,7 +1367,7 @@ export default function LMCManagementPage() {
             {/* Address (full width) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Sales Address <span className="text-red-500">*</span>
+                Sales Location <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={retailerForm.address}

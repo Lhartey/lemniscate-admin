@@ -7,6 +7,8 @@ import {
   WinsPerPeriodReport,
   WinReportItem,
   handleAPIError,
+  GameTemplate,
+  templateAPI,
   GameConfiguration,
   gameConfigurationAPI,
   User,
@@ -44,12 +46,14 @@ export default function WinReportPage() {
   // Data states
   const [productReport, setProductReport] = useState<WinsPerProductReport | null>(null);
   const [periodReport, setPeriodReport] = useState<WinsPerPeriodReport | null>(null);
+  const [templates, setTemplates] = useState<GameTemplate[]>([]);
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [lmcSearchResults, setLmcSearchResults] = useState<User[]>([]);
   const [retailerSearchResults, setRetailerSearchResults] = useState<User[]>([]);
 
   // Loading states
   const [loading, setLoading] = useState(false);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
   const [loadingLmcs, setLoadingLmcs] = useState(false);
   const [loadingRetailers, setLoadingRetailers] = useState(false);
@@ -65,7 +69,9 @@ export default function WinReportPage() {
   const [errorMessage, setErrorMessage] = useState('');
 
   // Filter states - Wins per Product
-  const [selectedConfigurationId, setSelectedConfigurationId] = useState<number | null>(null);
+  const [selectedProductTemplateId, setSelectedProductTemplateId] = useState<number | null>(null);
+  const [selectedProductTemplateName, setSelectedProductTemplateName] = useState<string>('');
+  const [selectedProductConfigurationId, setSelectedProductConfigurationId] = useState<number | null>(null);
   const [productStartDate, setProductStartDate] = useState<string>('');
   const [productEndDate, setProductEndDate] = useState<string>('');
   const [productLmcId, setProductLmcId] = useState<number | null>(null);
@@ -73,6 +79,9 @@ export default function WinReportPage() {
   const [productRegion, setProductRegion] = useState<string>('');
 
   // Filter states - Wins per Period
+  const [selectedPeriodTemplateId, setSelectedPeriodTemplateId] = useState<number | null>(null);
+  const [selectedPeriodTemplateName, setSelectedPeriodTemplateName] = useState<string>('');
+  const [selectedPeriodConfigurationId, setSelectedPeriodConfigurationId] = useState<number | null>(null);
   const [periodStartDate, setPeriodStartDate] = useState<string>('');
   const [periodEndDate, setPeriodEndDate] = useState<string>('');
   const [periodLmcId, setPeriodLmcId] = useState<number | null>(null);
@@ -83,16 +92,24 @@ export default function WinReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(100);
 
-  // Fetch configurations
-  const fetchConfigurations = useCallback(async () => {
+  // Fetch game templates and configurations
+  const fetchTemplatesAndConfigurations = useCallback(async () => {
     try {
+      setLoadingTemplates(true);
       setLoadingConfigurations(true);
-      const configsData = await gameConfigurationAPI.listConfigurations();
-      setConfigurations(configsData);
+
+      const [templatesData, configurationsData] = await Promise.all([
+        templateAPI.listTemplates(),
+        gameConfigurationAPI.listConfigurations()
+      ]);
+
+      setTemplates(templatesData);
+      setConfigurations(configurationsData);
     } catch (error) {
-      console.error('Error fetching configurations:', error);
+      console.error('Error fetching templates and configurations:', error);
       setErrorMessage(handleAPIError(error));
     } finally {
+      setLoadingTemplates(false);
       setLoadingConfigurations(false);
     }
   }, []);
@@ -167,15 +184,26 @@ export default function WinReportPage() {
       const params = {
         skip: (currentPage - 1) * itemsPerPage,
         limit: itemsPerPage,
-        game_configuration_id: selectedConfigurationId,
+        // If configuration is selected, use game_configuration_id
+        // Otherwise, if template is selected, use game_template_name
+        ...(selectedProductConfigurationId
+          ? { game_configuration_id: selectedProductConfigurationId }
+          : selectedProductTemplateName
+            ? { game_template_name: selectedProductTemplateName }
+            : {}
+        ),
         start_date: productStartDate || undefined,
         end_date: productEndDate || undefined,
-        lmc_id: productLmcId,
-        retailer_id: productRetailerId,
+        lmc_id: productLmcId ?? undefined,
+        retailer_id: productRetailerId ?? undefined,
         region: productRegion || undefined,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
+      console.log('Wins Per Product Data:', data);
+      console.log('First item:', data.items?.[0]);
+      console.log('First item keys:', data.items?.[0] ? Object.keys(data.items[0]) : []);
+      console.log('Summary first item:', data.summary?.[0]);
       setProductReport(data);
     } catch (error) {
       console.error('Error fetching wins per product report:', error);
@@ -186,7 +214,8 @@ export default function WinReportPage() {
   }, [
     currentPage,
     itemsPerPage,
-    selectedConfigurationId,
+    selectedProductConfigurationId,
+    selectedProductTemplateName,
     productStartDate,
     productEndDate,
     productLmcId,
@@ -208,10 +237,18 @@ export default function WinReportPage() {
       const params = {
         skip: (currentPage - 1) * itemsPerPage,
         limit: itemsPerPage,
+        // If configuration is selected, use game_configuration_id
+        // Otherwise, if template is selected, use game_template_name
+        ...(selectedPeriodConfigurationId
+          ? { game_configuration_id: selectedPeriodConfigurationId }
+          : selectedPeriodTemplateName
+            ? { game_template_name: selectedPeriodTemplateName }
+            : {}
+        ),
         start_date: periodStartDate,
         end_date: periodEndDate,
-        lmc_id: periodLmcId,
-        retailer_id: periodRetailerId,
+        lmc_id: periodLmcId ?? undefined,
+        retailer_id: periodRetailerId ?? undefined,
         region: periodRegion || undefined,
       };
 
@@ -226,6 +263,8 @@ export default function WinReportPage() {
   }, [
     currentPage,
     itemsPerPage,
+    selectedPeriodConfigurationId,
+    selectedPeriodTemplateName,
     periodStartDate,
     periodEndDate,
     periodLmcId,
@@ -235,8 +274,8 @@ export default function WinReportPage() {
 
   // Load initial data
   useEffect(() => {
-    fetchConfigurations();
-  }, [fetchConfigurations]);
+    fetchTemplatesAndConfigurations();
+  }, [fetchTemplatesAndConfigurations]);
 
   // Handle view change
   const handleViewChange = (view: ReportView) => {
@@ -262,11 +301,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerProductCSV({
-        game_configuration_id: selectedConfigurationId,
+        ...(selectedProductConfigurationId
+          ? { game_configuration_id: selectedProductConfigurationId }
+          : selectedProductTemplateName
+            ? { game_template_name: selectedProductTemplateName }
+            : {}
+        ),
         start_date: productStartDate || undefined,
         end_date: productEndDate || undefined,
-        lmc_id: productLmcId,
-        retailer_id: productRetailerId,
+        lmc_id: productLmcId ?? undefined,
+        retailer_id: productRetailerId ?? undefined,
         region: productRegion || undefined,
       });
     } catch (error) {
@@ -281,11 +325,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerProductXLSX({
-        game_configuration_id: selectedConfigurationId,
+        ...(selectedProductConfigurationId
+          ? { game_configuration_id: selectedProductConfigurationId }
+          : selectedProductTemplateName
+            ? { game_template_name: selectedProductTemplateName }
+            : {}
+        ),
         start_date: productStartDate || undefined,
         end_date: productEndDate || undefined,
-        lmc_id: productLmcId,
-        retailer_id: productRetailerId,
+        lmc_id: productLmcId ?? undefined,
+        retailer_id: productRetailerId ?? undefined,
         region: productRegion || undefined,
       });
     } catch (error) {
@@ -300,11 +349,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerProductPDF({
-        game_configuration_id: selectedConfigurationId,
+        ...(selectedProductConfigurationId
+          ? { game_configuration_id: selectedProductConfigurationId }
+          : selectedProductTemplateName
+            ? { game_template_name: selectedProductTemplateName }
+            : {}
+        ),
         start_date: productStartDate || undefined,
         end_date: productEndDate || undefined,
-        lmc_id: productLmcId,
-        retailer_id: productRetailerId,
+        lmc_id: productLmcId ?? undefined,
+        retailer_id: productRetailerId ?? undefined,
         region: productRegion || undefined,
       });
     } catch (error) {
@@ -321,10 +375,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerPeriodCSV({
+        ...(selectedPeriodConfigurationId
+          ? { game_configuration_id: selectedPeriodConfigurationId }
+          : selectedPeriodTemplateName
+            ? { game_template_name: selectedPeriodTemplateName }
+            : {}
+        ),
         start_date: periodStartDate,
         end_date: periodEndDate,
-        lmc_id: periodLmcId,
-        retailer_id: periodRetailerId,
+        lmc_id: periodLmcId ?? undefined,
+        retailer_id: periodRetailerId ?? undefined,
         region: periodRegion || undefined,
       });
     } catch (error) {
@@ -340,10 +400,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerPeriodXLSX({
+        ...(selectedPeriodConfigurationId
+          ? { game_configuration_id: selectedPeriodConfigurationId }
+          : selectedPeriodTemplateName
+            ? { game_template_name: selectedPeriodTemplateName }
+            : {}
+        ),
         start_date: periodStartDate,
         end_date: periodEndDate,
-        lmc_id: periodLmcId,
-        retailer_id: periodRetailerId,
+        lmc_id: periodLmcId ?? undefined,
+        retailer_id: periodRetailerId ?? undefined,
         region: periodRegion || undefined,
       });
     } catch (error) {
@@ -359,10 +425,16 @@ export default function WinReportPage() {
     setIsExporting(true);
     try {
       await reportsAPI.exportWinsPerPeriodPDF({
+        ...(selectedPeriodConfigurationId
+          ? { game_configuration_id: selectedPeriodConfigurationId }
+          : selectedPeriodTemplateName
+            ? { game_template_name: selectedPeriodTemplateName }
+            : {}
+        ),
         start_date: periodStartDate,
         end_date: periodEndDate,
-        lmc_id: periodLmcId,
-        retailer_id: periodRetailerId,
+        lmc_id: periodLmcId ?? undefined,
+        retailer_id: periodRetailerId ?? undefined,
         region: periodRegion || undefined,
       });
     } catch (error) {
@@ -504,23 +576,51 @@ export default function WinReportPage() {
           // Wins per Product Filters
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Game Template */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Game Template
+                </label>
+                <select
+                  value={selectedProductTemplateId || ''}
+                  onChange={(e) => {
+                    const templateId = e.target.value ? Number(e.target.value) : null;
+                    const selectedTemplate = templates.find(t => t.id === templateId);
+                    setSelectedProductTemplateId(templateId);
+                    setSelectedProductTemplateName(selectedTemplate?.name || '');
+                    setSelectedProductConfigurationId(null); // Reset configuration when template changes
+                  }}
+                  disabled={loadingTemplates}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="">All Templates</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Game Configuration */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Game Configuration
                 </label>
                 <select
-                  value={selectedConfigurationId || ''}
-                  onChange={(e) => setSelectedConfigurationId(e.target.value ? Number(e.target.value) : null)}
-                  disabled={loadingConfigurations}
+                  value={selectedProductConfigurationId || ''}
+                  onChange={(e) => setSelectedProductConfigurationId(e.target.value ? Number(e.target.value) : null)}
+                  disabled={loadingConfigurations || !selectedProductTemplateId}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 >
-                  <option value="">All Products</option>
-                  {configurations.map((config) => (
-                    <option key={config.id} value={config.id}>
-                      {config.name}
-                    </option>
-                  ))}
+                  <option value="">All Configurations</option>
+                  {configurations
+                    .filter(config => !selectedProductTemplateId || config.template.id === selectedProductTemplateId)
+                    .map((config) => (
+                      <option key={config.id} value={config.id}>
+                        {config.name}
+                      </option>
+                    ))}
                 </select>
               </div>
 
@@ -672,48 +772,102 @@ export default function WinReportPage() {
           // Wins per Period Filters
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Game Template */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Game Template
+                </label>
+                <select
+                  value={selectedPeriodTemplateId || ''}
+                  onChange={(e) => {
+                    const templateId = e.target.value ? Number(e.target.value) : null;
+                    const selectedTemplate = templates.find(t => t.id === templateId);
+                    setSelectedPeriodTemplateId(templateId);
+                    setSelectedPeriodTemplateName(selectedTemplate?.name || '');
+                    setSelectedPeriodConfigurationId(null); // Reset configuration when template changes
+                  }}
+                  disabled={loadingTemplates}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="">All Templates</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Game Configuration */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Game Configuration
+                </label>
+                <select
+                  value={selectedPeriodConfigurationId || ''}
+                  onChange={(e) => setSelectedPeriodConfigurationId(e.target.value ? Number(e.target.value) : null)}
+                  disabled={loadingConfigurations || !selectedPeriodTemplateId}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="">All Configurations</option>
+                  {configurations
+                    .filter(config => !selectedPeriodTemplateId || config.template.id === selectedPeriodTemplateId)
+                    .map((config) => (
+                      <option key={config.id} value={config.id}>
+                        {config.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
               {/* Start Date */}
               <div>
-                <div className="flex items-center gap-1">
-                  <DatePicker
-                    id="period-start-date"
-                    label="Start Date"
-                    defaultDate={periodStartDate || undefined}
-                    onChange={(selectedDates: Date[]) => {
-                      if (selectedDates && selectedDates.length > 0) {
-                        const date = selectedDates[0];
-                        const formattedDate = date.toISOString().split('T')[0];
-                        setPeriodStartDate(formattedDate);
-                      } else {
-                        setPeriodStartDate('');
-                      }
-                    }}
-                    placeholder="Select start date"
-                  />
+                <div className="flex items-center gap-1 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Start Date
+                  </label>
                   <span className="text-red-500 text-sm">*</span>
                 </div>
+                <DatePicker
+                  id="period-start-date"
+                  label=""
+                  defaultDate={periodStartDate || undefined}
+                  onChange={(selectedDates: Date[]) => {
+                    if (selectedDates && selectedDates.length > 0) {
+                      const date = selectedDates[0];
+                      const formattedDate = date.toISOString().split('T')[0];
+                      setPeriodStartDate(formattedDate);
+                    } else {
+                      setPeriodStartDate('');
+                    }
+                  }}
+                  placeholder="Select start date"
+                />
               </div>
 
               {/* End Date */}
               <div>
-                <div className="flex items-center gap-1">
-                  <DatePicker
-                    id="period-end-date"
-                    label="End Date"
-                    defaultDate={periodEndDate || undefined}
-                    onChange={(selectedDates: Date[]) => {
-                      if (selectedDates && selectedDates.length > 0) {
-                        const date = selectedDates[0];
-                        const formattedDate = date.toISOString().split('T')[0];
-                        setPeriodEndDate(formattedDate);
-                      } else {
-                        setPeriodEndDate('');
-                      }
-                    }}
-                    placeholder="Select end date"
-                  />
+                <div className="flex items-center gap-1 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    End Date
+                  </label>
                   <span className="text-red-500 text-sm">*</span>
                 </div>
+                <DatePicker
+                  id="period-end-date"
+                  label=""
+                  defaultDate={periodEndDate || undefined}
+                  onChange={(selectedDates: Date[]) => {
+                    if (selectedDates && selectedDates.length > 0) {
+                      const date = selectedDates[0];
+                      const formattedDate = date.toISOString().split('T')[0];
+                      setPeriodEndDate(formattedDate);
+                    } else {
+                      setPeriodEndDate('');
+                    }
+                  }}
+                  placeholder="Select end date"
+                />
               </div>
 
               {/* LMC */}
@@ -853,112 +1007,58 @@ export default function WinReportPage() {
       )}
 
       {/* Summary Cards */}
-      {currentReport && (
+      {currentReport && activeView === 'period' && periodReport?.summary && (
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
           <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Summary</h3>
-
-          {activeView === 'product' && productReport?.summary && (
-            <div className="space-y-6">
-              {productReport.summary.map((product, index) => (
-                <div key={index} className="border-b border-gray-200 dark:border-gray-700 last:border-0 pb-6 last:pb-0">
-                  <h4 className="text-md font-semibold text-gray-800 dark:text-gray-200 mb-3">
-                    {product.product_name}
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Total Wins</div>
-                      <div className="text-xl font-bold text-blue-900 dark:text-blue-300 mt-1">
-                        {product.total_wins.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-yellow-700 dark:text-yellow-400">Pending Wins</div>
-                      <div className="text-xl font-bold text-yellow-900 dark:text-yellow-300 mt-1">
-                        {product.pending_wins.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-green-700 dark:text-green-400">Claimed Wins</div>
-                      <div className="text-xl font-bold text-green-900 dark:text-green-300 mt-1">
-                        {product.claimed_wins.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-red-700 dark:text-red-400">Expired Wins</div>
-                      <div className="text-xl font-bold text-red-900 dark:text-red-300 mt-1">
-                        {product.expired_wins.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-purple-700 dark:text-purple-400">Total Amount Won</div>
-                      <div className="text-xl font-bold text-purple-900 dark:text-purple-300 mt-1">
-                        GHS {Number(product.total_amount_won).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                    <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Sales Amount</div>
-                      <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
-                        GHS {Number(product.total_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeView === 'period' && periodReport?.summary && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-                <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Period</div>
-                <div className="text-sm font-bold text-gray-900 dark:text-white mt-1">
-                  {new Date(periodReport.summary.period_start).toLocaleDateString()} - {new Date(periodReport.summary.period_end).toLocaleDateString()}
-                </div>
-              </div>
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Total Wins</div>
-                <div className="text-xl font-bold text-blue-900 dark:text-blue-300 mt-1">
-                  {periodReport.summary.total_wins.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-yellow-700 dark:text-yellow-400">Pending Wins</div>
-                <div className="text-xl font-bold text-yellow-900 dark:text-yellow-300 mt-1">
-                  {periodReport.summary.pending_wins.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-green-700 dark:text-green-400">Claimed Wins</div>
-                <div className="text-xl font-bold text-green-900 dark:text-green-300 mt-1">
-                  {periodReport.summary.claimed_wins.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-red-700 dark:text-red-400">Expired Wins</div>
-                <div className="text-xl font-bold text-red-900 dark:text-red-300 mt-1">
-                  {periodReport.summary.expired_wins.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-purple-700 dark:text-purple-400">Total Amount Won</div>
-                <div className="text-xl font-bold text-purple-900 dark:text-purple-300 mt-1">
-                  GHS {Number(periodReport.summary.total_amount_won).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-              </div>
-              <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Sales Amount</div>
-                <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
-                  GHS {Number(periodReport.summary.total_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-              </div>
-              <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-teal-700 dark:text-teal-400">Products Count</div>
-                <div className="text-xl font-bold text-teal-900 dark:text-teal-300 mt-1">
-                  {periodReport.summary.products_count.toLocaleString()}
-                </div>
+          <div className="mb-3">
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Period: {new Date(periodReport.summary.period_start).toLocaleDateString()} - {new Date(periodReport.summary.period_end).toLocaleDateString()}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Total Wins</div>
+              <div className="text-xl font-bold text-blue-900 dark:text-blue-300 mt-1">
+                {periodReport.summary.total_wins.toLocaleString()}
               </div>
             </div>
-          )}
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-yellow-700 dark:text-yellow-400">Pending Wins</div>
+              <div className="text-xl font-bold text-yellow-900 dark:text-yellow-300 mt-1">
+                {periodReport.summary.pending_wins.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-green-700 dark:text-green-400">Claimed Wins</div>
+              <div className="text-xl font-bold text-green-900 dark:text-green-300 mt-1">
+                {periodReport.summary.claimed_wins.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-red-700 dark:text-red-400">Expired Wins</div>
+              <div className="text-xl font-bold text-red-900 dark:text-red-300 mt-1">
+                {periodReport.summary.expired_wins.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-purple-700 dark:text-purple-400">Total Amount Won</div>
+              <div className="text-xl font-bold text-purple-900 dark:text-purple-300 mt-1">
+                GHS {Number(periodReport.summary.total_amount_won).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Sales Amount</div>
+              <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
+                GHS {Number(periodReport.summary.total_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-teal-700 dark:text-teal-400">Products Count</div>
+              <div className="text-xl font-bold text-teal-900 dark:text-teal-300 mt-1">
+                {periodReport.summary.products_count.toLocaleString()}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -987,7 +1087,7 @@ export default function WinReportPage() {
             <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
                 <SortableTableHeader
-                  sortKey="product_name"
+                  sortKey="draw_name"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
                   onSort={requestSort}
@@ -995,7 +1095,7 @@ export default function WinReportPage() {
                 >
                   Product Name
                 </SortableTableHeader>
-                <SortableTableHeader
+                {/* <SortableTableHeader
                   sortKey="event_number"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -1003,7 +1103,7 @@ export default function WinReportPage() {
                   sortable={true}
                 >
                   Event Number
-                </SortableTableHeader>
+                </SortableTableHeader> */}
                 <SortableTableHeader
                   sortKey="ticket_number_masked"
                   currentSortKey={sortConfig?.key || null}
@@ -1079,18 +1179,20 @@ export default function WinReportPage() {
               </tr>
             </thead>
             <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {sortedItems.map((item: WinReportItem, index: number) => (
+              {sortedItems.map((item: WinReportItem, index: number) => {
+                // Get product name from item, or use fallback from selected filters
+                return (
                   <tr key={`${item.ticket_number_masked}-${index}`} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {item.product_name}
+                        {item.game_type}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    {/* <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {item.event_number}
                       </div>
-                    </td>
+                    </td> */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-blue-600 dark:text-blue-400">
                         {item.ticket_number_masked}
@@ -1135,7 +1237,8 @@ export default function WinReportPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                );
+              })}
             </TableBody>
           </SortableTable>
         )}
