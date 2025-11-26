@@ -693,8 +693,15 @@ export default function PaymentReportsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        {payment.payment_source || 'N/A'}
+                      <div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {payment.payment_source || 'N/A'}
+                        </div>
+                        {payment.phone_number_or_pos_id && (
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {payment.phone_number_or_pos_id}
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">

@@ -64,6 +64,7 @@ export default function UserDetailPage() {
   // Loading states
   const [updating, setUpdating] = useState(false);
   const [banning, setBanning] = useState(false);
+  const [unbanning, setUnbanning] = useState(false);
   const [toppingUp, setToppingUp] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
@@ -226,7 +227,7 @@ export default function UserDetailPage() {
       setUser(updatedUser);
       setShowBanModal(false);
       setBanForm({ reason: '', duration_days: undefined });
-      
+
       toast.success('User banned successfully');
     } catch (err) {
       const errorMessage = handleAPIError(err);
@@ -234,6 +235,24 @@ export default function UserDetailPage() {
       setError(errorMessage);
     } finally {
       setBanning(false);
+    }
+  };
+
+  const handleUnban = async () => {
+    if (!user) return;
+
+    try {
+      setUnbanning(true);
+      const updatedUser = await userAPI.unbanUser(userId);
+      setUser(updatedUser);
+
+      toast.success('User unbanned successfully');
+    } catch (err) {
+      const errorMessage = handleAPIError(err);
+      toast.error(`Failed to unban user: ${errorMessage}`);
+      setError(errorMessage);
+    } finally {
+      setUnbanning(false);
     }
   };
 
@@ -494,7 +513,7 @@ export default function UserDetailPage() {
               </div>
             </div>
             <div className="flex space-x-3">
-              {!user.is_banned && (
+              {/* {!user.is_banned && (
                 <button
                   onClick={handleStatusToggle}
                   disabled={updating}
@@ -506,7 +525,7 @@ export default function UserDetailPage() {
                 >
                   {updating ? 'Updating...' : user.is_active ? 'Deactivate' : 'Activate'}
                 </button>
-              )}
+              )} */}
               {(user.lmc_profile || user.retailer_profile) && (
                 <button
                   onClick={() => setShowEditModal(true)}
@@ -515,12 +534,22 @@ export default function UserDetailPage() {
                   Edit Profile
                 </button>
               )}
-              <button
-                onClick={() => setShowBanModal(true)}
-                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
-              >
-                Ban User
-              </button>
+              {user.is_banned ? (
+                <button
+                  onClick={handleUnban}
+                  disabled={unbanning}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+                >
+                  {unbanning ? 'Unbanning...' : 'Unban User'}
+                </button>
+              ) : (
+                <button
+                  onClick={() => setShowBanModal(true)}
+                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                >
+                  Ban User
+                </button>
+              )}
             </div>
           </div>
         </div>

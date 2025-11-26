@@ -571,6 +571,7 @@ export interface DetailedDrawAccountingItem {
   sales_channel: string;
   stakes_per_line: string;
   game_type: string;
+  bet_type: string;
   staked_no: string;
   retailer: string;
   winning_no: string | null;
@@ -1721,6 +1722,12 @@ export const userAPI = {
   // Ban a user
   banUser: async (userId: number, payload: BanUserPayload): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/ban`, payload);
+    return response.data;
+  },
+
+  // Unban a user
+  unbanUser: async (userId: number): Promise<User> => {
+    const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/unban`);
     return response.data;
   },
 

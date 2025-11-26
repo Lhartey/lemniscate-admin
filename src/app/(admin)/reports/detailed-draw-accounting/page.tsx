@@ -611,6 +611,9 @@ export default function DetailedDrawAccountingPage() {
                         {ticket.game_type}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Bet Type: {ticket.bet_type}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
                         Stakes: GHS {ticket.stakes_per_line}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
