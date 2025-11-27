@@ -601,6 +601,21 @@ export interface DetailedDrawAccountingParams extends PaginationParams {
   export_xlsx?: boolean;
 }
 
+export interface MultiDrawAccountingParams extends PaginationParams {
+  game_ids?: string | null;
+  game_configuration_ids?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  export_csv?: boolean;
+  export_xlsx?: boolean;
+  export_pdf?: boolean;
+}
+
+export interface MultiDrawAccountingReport {
+  total: number;
+  items: DetailedDrawAccountingItem[];
+}
+
 export interface PayoutDetail {
   ticket_id: number;
   winning_amount: number;
@@ -2028,6 +2043,67 @@ export const reportsAPI = {
     const link = document.createElement('a');
     link.href = url;
     link.download = `detailed-draw-accounting-${params.date || 'report'}-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  getMultiDrawAccounting: async (params: MultiDrawAccountingParams): Promise<MultiDrawAccountingReport> => {
+    const response: AxiosResponse<MultiDrawAccountingReport> = await apiClient.get('/admin/reports/multi-draw-accounting', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Export multi-draw accounting as CSV
+  exportMultiDrawAccountingCSV: async (params: Omit<MultiDrawAccountingParams, 'skip' | 'limit' | 'export_xlsx' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/multi-draw-accounting', {
+      params: { ...params, export_csv: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `multi-draw-accounting-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export multi-draw accounting as XLSX
+  exportMultiDrawAccountingXLSX: async (params: Omit<MultiDrawAccountingParams, 'skip' | 'limit' | 'export_csv' | 'export_pdf'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/multi-draw-accounting', {
+      params: { ...params, export_xlsx: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `multi-draw-accounting-${Date.now()}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  },
+
+  // Export multi-draw accounting as PDF
+  exportMultiDrawAccountingPDF: async (params: Omit<MultiDrawAccountingParams, 'skip' | 'limit' | 'export_csv' | 'export_xlsx'>): Promise<void> => {
+    const response = await apiClient.get('/admin/reports/multi-draw-accounting', {
+      params: { ...params, export_pdf: true },
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `multi-draw-accounting-${Date.now()}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -15,27 +15,28 @@ import {
 import DatePicker from '@/components/form/date-picker';
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
+import { GHANA_REGIONS } from '@/constants/regions';
 
 type ReportView = 'product' | 'day';
 
-const GHANA_REGIONS = [
-  'Greater Accra Region',
-  'Ashanti Region',
-  'Western Region',
-  'Volta Region',
-  'Eastern Region',
-  'Central Region',
-  'Northern Region',
-  'Upper East Region',
-  'Upper West Region',
-  'Bono Region',
-  'Bono East Region',
-  'Ahafo Region',
-  'Western North Region',
-  'Oti Region',
-  'Savannah Region',
-  'North East Region',
-];
+// const GHANA_REGIONS = [
+//   'Greater Accra Region',
+//   'Ashanti Region',
+//   'Western Region',
+//   'Volta Region',
+//   'Eastern Region',
+//   'Central Region',
+//   'Northern Region',
+//   'Upper East Region',
+//   'Upper West Region',
+//   'Bono Region',
+//   'Bono East Region',
+//   'Ahafo Region',
+//   'Western North Region',
+//   'Oti Region',
+//   'Savannah Region',
+//   'North East Region',
+// ];
 
 export default function SalesReportPage() {
   // View state

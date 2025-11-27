@@ -179,7 +179,7 @@ export default function GameStatisticsListPage() {
                   <tr key={game.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        {game.image_url && (
+                        {/* {game.image_url && (
                           <div className="flex-shrink-0 h-10 w-10">
                             <img
                               className="h-10 w-10 rounded-full object-cover"
@@ -187,7 +187,7 @@ export default function GameStatisticsListPage() {
                               alt={game.name}
                             />
                           </div>
-                        )}
+                        )} */}
                         <div className={game.image_url ? "ml-4" : ""}>
                           <div className="text-sm font-medium text-gray-900 dark:text-white">
                             {game.name}

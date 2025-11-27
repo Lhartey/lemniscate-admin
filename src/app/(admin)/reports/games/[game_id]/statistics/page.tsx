@@ -239,7 +239,7 @@ export default function GameStatisticsPage() {
               <div className="text-3xl font-bold text-green-600 dark:text-green-400">
                 {formatCurrency(statistics.total_stake_amount - statistics.total_winning_amount)}
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Net Profit</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Net Revenue</div>
             </div>
           </div>
           

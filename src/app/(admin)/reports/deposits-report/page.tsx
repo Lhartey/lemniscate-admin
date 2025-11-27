@@ -206,11 +206,11 @@ export default function DepositsReportPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Deposits Report
+              Intake Report
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Comprehensive deposits report with filtering and export capabilities
+            Comprehensive intake report with filtering and export capabilities
           </p>
         </div>
       </div>

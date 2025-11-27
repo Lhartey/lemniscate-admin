@@ -278,11 +278,11 @@ export default function CollectionReportPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              Collection Report
+               Bank Intake Report
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            View collection reports by LMC, Bank, or Detailed breakdown
+            View bank intake reports by LMC, Bank, or Detailed breakdown
           </p>
         </div>
       </div>
