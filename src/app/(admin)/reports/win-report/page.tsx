@@ -1260,6 +1260,15 @@ export default function WinReportPage() {
                   Ticket Number
                 </SortableTableHeader>
                 <SortableTableHeader
+                  sortKey="staked_numbers"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Staked Numbers
+                </SortableTableHeader>
+                <SortableTableHeader
                   sortKey="lmc_id"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -1342,6 +1351,11 @@ export default function WinReportPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-blue-600 dark:text-blue-400">
                         {item.ticket_number_masked}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        {item.staked_numbers || 'N/A'}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

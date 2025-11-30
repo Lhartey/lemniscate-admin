@@ -955,6 +955,27 @@ export default function UserDetailPage() {
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
               <h3 className="text-lg font-medium text-gray-900 dark:text-white">User Activity</h3>
             </div>
+
+            {/* Activity Summary */}
+            {activity.summary && (
+              <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
+                    <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Intakes</div>
+                    <div className="mt-1 text-2xl font-semibold text-green-600 dark:text-green-400">
+                      GHS {Number(activity.summary.total_intakes).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm">
+                    <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Stakes</div>
+                    <div className="mt-1 text-2xl font-semibold text-blue-600 dark:text-blue-400">
+                      GHS {Number(activity.summary.total_stakes).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="p-6">
               <div className="flow-root">
                 <ul className="-mb-8">

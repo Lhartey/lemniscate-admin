@@ -20,6 +20,7 @@ interface DashboardStats {
   pendingDraws: string;
   revenueThisMonth: string;
   totalWinnings: string;
+  winningTickets: string;
 }
 
 export default function Dashboard() {
@@ -34,6 +35,7 @@ export default function Dashboard() {
     pendingDraws: '-',
     revenueThisMonth: '-',
     totalWinnings: '-',
+    winningTickets: '-',
   });
   const [userRegistrations, setUserRegistrations] = useState<UserRegistrationAnalytics[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueAnalytics[]>([]);
@@ -81,6 +83,7 @@ export default function Dashboard() {
         pendingDrawsData,
         revenueThisMonthData,
         totalWinningsData,
+        winningTicketsData,
         userRegistrationsData,
         revenueAnalyticsData,
         gamePerformanceData,
@@ -96,6 +99,7 @@ export default function Dashboard() {
         dashboardAPI.getPendingDrawsCount(),
         dashboardAPI.getRevenueThisMonth(),
         dashboardAPI.getTotalWinnings(dateParams),
+        dashboardAPI.getWinningTicketsCount(dateParams),
         dashboardAPI.getUserRegistrationAnalytics(dateParams),
         dashboardAPI.getRevenueAnalytics(dateParams),
         dashboardAPI.getGamePerformanceAnalytics({ limit: 5 }),
@@ -116,6 +120,7 @@ export default function Dashboard() {
         pendingDraws: pendingDrawsData.value,
         revenueThisMonth: revenueThisMonthData.value,
         totalWinnings: totalWinningsData.value,
+        winningTickets: winningTicketsData.value,
       });
 
       setUserRegistrations(userRegistrationsData);
@@ -374,6 +379,15 @@ export default function Dashboard() {
                 ) : (
                   <span className="block break-words leading-tight" title={formatCurrency(stats.totalWinnings)}>
                     {formatCurrency(stats.totalWinnings)}
+                  </span>
+                )}
+              </div>
+              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {loading ? (
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-4 w-24 rounded"></div>
+                ) : (
+                  <span>
+                    {Number(stats.winningTickets).toLocaleString()} winning ticket{Number(stats.winningTickets) !== 1 ? 's' : ''}
                   </span>
                 )}
               </div>

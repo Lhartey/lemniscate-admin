@@ -436,6 +436,10 @@ export interface UserActivity {
 export interface PaginatedUserActivity {
   total: number;
   items: UserActivity[];
+  summary?: {
+    total_intakes: string;
+    total_stakes: string;
+  };
 }
 
 export interface WalletTransactionParams {
@@ -830,6 +834,7 @@ export interface WinReportItem {
   draw_name: string;
   event_number: string;
   ticket_number_masked: string;
+  staked_numbers?: string;
   lmc_id: string;
   retailer_id: string;
   sales_region: string;
@@ -3008,6 +3013,13 @@ export const dashboardAPI = {
 
   getTotalWinnings: async (params?: DashboardAnalyticsParams): Promise<{ value: string }> => {
     const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/total-winnings', {
+      params,
+    });
+    return response.data;
+  },
+
+  getWinningTicketsCount: async (params?: DashboardAnalyticsParams): Promise<{ value: string }> => {
+    const response: AxiosResponse<{ value: string }> = await apiClient.get('/admin/dashboard/stats/winning-tickets', {
       params,
     });
     return response.data;
