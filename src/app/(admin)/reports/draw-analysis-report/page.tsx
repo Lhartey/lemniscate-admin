@@ -10,30 +10,14 @@ import {
   gameConfigurationAPI,
   User,
   searchAPI,
+  userAPI,
+  Region,
+  Market,
 } from '@/lib/api';
 import DatePicker from '@/components/form/date-picker';
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
-import { GHANA_REGIONS } from '@/constants/regions';
-
-// const GHANA_REGIONS = [
-//   'Greater Accra Region',
-//   'Ashanti Region',
-//   'Western Region',
-//   'Volta Region',
-//   'Eastern Region',
-//   'Central Region',
-//   'Northern Region',
-//   'Upper East Region',
-//   'Upper West Region',
-//   'Bono Region',
-//   'Bono East Region',
-//   'Ahafo Region',
-//   'Western North Region',
-//   'Oti Region',
-//   'Savannah Region',
-//   'North East Region',
-// ];
+import toast from 'react-hot-toast';
 
 export default function DrawAnalysisReportPage() {
   // Data states
@@ -41,6 +25,8 @@ export default function DrawAnalysisReportPage() {
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [lmcSearchResults, setLmcSearchResults] = useState<User[]>([]);
   const [retailerSearchResults, setRetailerSearchResults] = useState<User[]>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [markets, setMarkets] = useState<Market[]>([]);
 
   // Loading states
   const [loading, setLoading] = useState(false);
@@ -54,6 +40,7 @@ export default function DrawAnalysisReportPage() {
   const [retailerSearchTerm, setRetailerSearchTerm] = useState('');
   const [showLmcDropdown, setShowLmcDropdown] = useState(false);
   const [showRetailerDropdown, setShowRetailerDropdown] = useState(false);
+  const [showMarketDropdown, setShowMarketDropdown] = useState(false);
 
   // Error state
   const [errorMessage, setErrorMessage] = useState('');
@@ -64,7 +51,8 @@ export default function DrawAnalysisReportPage() {
   const [endDate, setEndDate] = useState<string>('');
   const [lmcId, setLmcId] = useState<number | null>(null);
   const [retailerId, setRetailerId] = useState<number | null>(null);
-  const [region, setRegion] = useState<string>('');
+  const [regionId, setRegionId] = useState<number | undefined>(undefined);
+  const [marketIds, setMarketIds] = useState<number[]>([]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -81,6 +69,28 @@ export default function DrawAnalysisReportPage() {
       setErrorMessage(handleAPIError(error));
     } finally {
       setLoadingConfigurations(false);
+    }
+  }, []);
+
+  // Fetch regions
+  const fetchRegions = useCallback(async () => {
+    try {
+      const data = await userAPI.getRegions();
+      setRegions(data);
+    } catch (err) {
+      console.error('Error fetching regions:', err);
+      toast.error(`Failed to fetch regions: ${handleAPIError(err)}`);
+    }
+  }, []);
+
+  // Fetch markets
+  const fetchMarkets = useCallback(async () => {
+    try {
+      const data = await userAPI.getMarkets({ is_active: true });
+      setMarkets(data);
+    } catch (err) {
+      console.error('Error fetching markets:', err);
+      toast.error(`Failed to fetch markets: ${handleAPIError(err)}`);
     }
   }, []);
 
@@ -157,7 +167,8 @@ export default function DrawAnalysisReportPage() {
         end_date: endDate || undefined,
         lmc_id: lmcId,
         retailer_id: retailerId,
-        region: region || undefined,
+        region_id: regionId || undefined,
+        market_ids: marketIds.length > 0 ? marketIds : undefined,
       };
 
       const data = await reportsAPI.getDrawAnalysis(params);
@@ -176,13 +187,16 @@ export default function DrawAnalysisReportPage() {
     endDate,
     lmcId,
     retailerId,
-    region,
+    regionId,
+    marketIds,
   ]);
 
   // Load initial data
   useEffect(() => {
     fetchConfigurations();
-  }, [fetchConfigurations]);
+    fetchRegions();
+    fetchMarkets();
+  }, [fetchConfigurations, fetchRegions, fetchMarkets]);
 
   // Handle load report
   const handleLoadReport = () => {
@@ -200,7 +214,8 @@ export default function DrawAnalysisReportPage() {
         end_date: endDate || undefined,
         lmc_id: lmcId,
         retailer_id: retailerId,
-        region: region || undefined,
+        region_id: regionId || undefined,
+        market_ids: marketIds.length > 0 ? marketIds : undefined,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -219,7 +234,8 @@ export default function DrawAnalysisReportPage() {
         end_date: endDate || undefined,
         lmc_id: lmcId,
         retailer_id: retailerId,
-        region: region || undefined,
+        region_id: regionId || undefined,
+        market_ids: marketIds.length > 0 ? marketIds : undefined,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -238,7 +254,8 @@ export default function DrawAnalysisReportPage() {
         end_date: endDate || undefined,
         lmc_id: lmcId,
         retailer_id: retailerId,
-        region: region || undefined,
+        region_id: regionId || undefined,
+        market_ids: marketIds.length > 0 ? marketIds : undefined,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -485,19 +502,70 @@ export default function DrawAnalysisReportPage() {
                 Region
               </label>
               <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
+                value={regionId || ''}
+                onChange={(e) => {
+                  const regionId = e.target.value ? Number(e.target.value) : undefined;
+                  setRegionId(regionId);
+                  // Clear markets when region is selected
+                  if (regionId) {
+                    setMarketIds([]);
+                  }
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
               >
                 <option value="">All Regions</option>
-                {GHANA_REGIONS.map((regionOption) => (
-                  <option key={regionOption} value={regionOption}>
-                    {regionOption}
+                {regions.map((region) => (
+                  <option key={region.id} value={region.id}>
+                    {region.name}
                   </option>
                 ))}
               </select>
             </div>
           </div>
+
+          {/* Markets Row (only show if region is not selected) */}
+          {!regionId && markets.length > 0 && (
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Markets (select multiple)
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  readOnly
+                  value={marketIds.map(id => markets.find(m => m.id === id)?.name).filter(Boolean).join(', ')}
+                  onClick={() => setShowMarketDropdown(!showMarketDropdown)}
+                  placeholder="Click to select markets..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white cursor-pointer"
+                />
+                {showMarketDropdown && (
+                  <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    <div className="p-2">
+                      {markets.map(market => (
+                        <label
+                          key={market.id}
+                          className="flex items-center space-x-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marketIds.includes(market.id)}
+                            onChange={() => {
+                              const newSelection = marketIds.includes(market.id)
+                                ? marketIds.filter(id => id !== market.id)
+                                : [...marketIds, market.id];
+                              setMarketIds(newSelection);
+                            }}
+                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          />
+                          <span className="text-sm text-gray-700 dark:text-gray-300">{market.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Load Button */}

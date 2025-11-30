@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
-import { User, userAPI, ListUsersParams, handleAPIError } from '@/lib/api';
+import { User, userAPI, ListUsersParams, handleAPIError, Region, Market } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import UserFilters from '@/components/user-management/UserFilters';
 import UserCard from '@/components/user-management/UserCard';
@@ -57,6 +57,8 @@ const getStatusBadge = (user: User) => {
 export default function UserManagementPage() {
   const { user: _currentUser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [markets, setMarkets] = useState<Market[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -71,10 +73,34 @@ export default function UserManagementPage() {
     include_deleted: false,
     role: undefined,
     search: '',
+    region_id: undefined,
+    market_ids: undefined,
   });
 
   // Sorting hook
   const { sortedData: sortedUsers, sortConfig, requestSort } = useSortableData(users);
+
+  const fetchRegions = useCallback(async () => {
+    try {
+      const data = await userAPI.getRegions();
+      setRegions(data);
+    } catch (err) {
+      console.error('Error fetching regions:', err);
+      const errorMessage = handleAPIError(err);
+      toast.error(`Failed to fetch regions: ${errorMessage}`);
+    }
+  }, []);
+
+  const fetchMarkets = useCallback(async () => {
+    try {
+      const data = await userAPI.getMarkets({ is_active: true });
+      setMarkets(data);
+    } catch (err) {
+      console.error('Error fetching markets:', err);
+      const errorMessage = handleAPIError(err);
+      toast.error(`Failed to fetch markets: ${errorMessage}`);
+    }
+  }, []);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -87,6 +113,8 @@ export default function UserManagementPage() {
         include_deleted: filters.include_deleted,
         role: filters.role || undefined,
         search: filters.search || undefined,
+        region_id: filters.region_id || undefined,
+        market_ids: filters.market_ids || undefined,
       };
 
       // Fetch paginated users
@@ -106,10 +134,15 @@ export default function UserManagementPage() {
   }, [currentPage, pageSize, filters]);
 
   useEffect(() => {
+    fetchRegions();
+    fetchMarkets();
+  }, [fetchRegions, fetchMarkets]);
+
+  useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
 
-  const handleFilterChange = (key: keyof ListUsersParams, value: string | boolean | undefined) => {
+  const handleFilterChange = (key: keyof ListUsersParams, value: string | boolean | number | number[] | undefined) => {
     setFilters(prev => ({ ...prev, [key]: value }));
     setCurrentPage(1); // Reset to first page when filters change
   };
@@ -158,6 +191,8 @@ export default function UserManagementPage() {
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
         loading={loading}
+        regions={regions}
+        markets={markets}
       />
 
       {/* Error Message */}

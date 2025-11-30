@@ -1340,13 +1340,12 @@ export default function UserDetailPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Bank <span className="text-red-500">*</span>
+                      Bank
                     </label>
                     <select
                       value={(editForm as UpdateRetailerProfilePayload).bank_name || ''}
                       onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
-                      required
                     >
                       <option value="">Select Bank</option>
                       {GHANA_BANKS.map((bank) => (
@@ -1357,14 +1356,13 @@ export default function UserDetailPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Bank Account Number <span className="text-red-500">*</span>
+                      Bank Account Number
                     </label>
                     <input
                       type="text"
                       value={(editForm as UpdateRetailerProfilePayload).bank_account_number || ''}
                       onChange={(e) => setEditForm({...editForm, bank_account_number: e.target.value})}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
-                      required
                     />
                   </div>
 

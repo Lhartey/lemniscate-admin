@@ -12,12 +12,15 @@ import {
   GameConfiguration,
   gameConfigurationAPI,
   User,
+  userAPI,
   searchAPI,
+  Region,
+  Market,
 } from '@/lib/api';
 import DatePicker from '@/components/form/date-picker';
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
-import { GHANA_REGIONS } from '@/constants/regions';
+import toast from 'react-hot-toast';
 
 type ReportView = 'product' | 'period';
 
@@ -51,6 +54,8 @@ export default function WinReportPage() {
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [lmcSearchResults, setLmcSearchResults] = useState<User[]>([]);
   const [retailerSearchResults, setRetailerSearchResults] = useState<User[]>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [markets, setMarkets] = useState<Market[]>([]);
 
   // Loading states
   const [loading, setLoading] = useState(false);
@@ -65,6 +70,8 @@ export default function WinReportPage() {
   const [retailerSearchTerm, setRetailerSearchTerm] = useState('');
   const [showLmcDropdown, setShowLmcDropdown] = useState(false);
   const [showRetailerDropdown, setShowRetailerDropdown] = useState(false);
+  const [showProductMarketDropdown, setShowProductMarketDropdown] = useState(false);
+  const [showPeriodMarketDropdown, setShowPeriodMarketDropdown] = useState(false);
 
   // Error state
   const [errorMessage, setErrorMessage] = useState('');
@@ -77,7 +84,8 @@ export default function WinReportPage() {
   const [productEndDate, setProductEndDate] = useState<string>('');
   const [productLmcId, setProductLmcId] = useState<number | null>(null);
   const [productRetailerId, setProductRetailerId] = useState<number | null>(null);
-  const [productRegion, setProductRegion] = useState<string>('');
+  const [productRegionId, setProductRegionId] = useState<number | undefined>(undefined);
+  const [productMarketIds, setProductMarketIds] = useState<number[]>([]);
 
   // Filter states - Wins per Period
   const [selectedPeriodTemplateId, setSelectedPeriodTemplateId] = useState<number | null>(null);
@@ -87,7 +95,8 @@ export default function WinReportPage() {
   const [periodEndDate, setPeriodEndDate] = useState<string>('');
   const [periodLmcId, setPeriodLmcId] = useState<number | null>(null);
   const [periodRetailerId, setPeriodRetailerId] = useState<number | null>(null);
-  const [periodRegion, setPeriodRegion] = useState<string>('');
+  const [periodRegionId, setPeriodRegionId] = useState<number | undefined>(undefined);
+  const [periodMarketIds, setPeriodMarketIds] = useState<number[]>([]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -112,6 +121,28 @@ export default function WinReportPage() {
     } finally {
       setLoadingTemplates(false);
       setLoadingConfigurations(false);
+    }
+  }, []);
+
+  // Fetch regions
+  const fetchRegions = useCallback(async () => {
+    try {
+      const data = await userAPI.getRegions();
+      setRegions(data);
+    } catch (err) {
+      console.error('Error fetching regions:', err);
+      toast.error(`Failed to fetch regions: ${handleAPIError(err)}`);
+    }
+  }, []);
+
+  // Fetch markets
+  const fetchMarkets = useCallback(async () => {
+    try {
+      const data = await userAPI.getMarkets({ is_active: true });
+      setMarkets(data);
+    } catch (err) {
+      console.error('Error fetching markets:', err);
+      toast.error(`Failed to fetch markets: ${handleAPIError(err)}`);
     }
   }, []);
 
@@ -197,7 +228,8 @@ export default function WinReportPage() {
         end_date: productEndDate || undefined,
         lmc_id: productLmcId ?? undefined,
         retailer_id: productRetailerId ?? undefined,
-        region: productRegion || undefined,
+        region_id: productRegionId || undefined,
+        market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
@@ -221,7 +253,8 @@ export default function WinReportPage() {
     productEndDate,
     productLmcId,
     productRetailerId,
-    productRegion,
+    productRegionId,
+    productMarketIds,
   ]);
 
   // Fetch Wins per Period report
@@ -250,7 +283,8 @@ export default function WinReportPage() {
         end_date: periodEndDate,
         lmc_id: periodLmcId ?? undefined,
         retailer_id: periodRetailerId ?? undefined,
-        region: periodRegion || undefined,
+        region_id: periodRegionId || undefined,
+        market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
       };
 
       const data = await reportsAPI.getWinsPerPeriod(params);
@@ -270,13 +304,16 @@ export default function WinReportPage() {
     periodEndDate,
     periodLmcId,
     periodRetailerId,
-    periodRegion,
+    periodRegionId,
+    periodMarketIds,
   ]);
 
   // Load initial data
   useEffect(() => {
     fetchTemplatesAndConfigurations();
-  }, [fetchTemplatesAndConfigurations]);
+    fetchRegions();
+    fetchMarkets();
+  }, [fetchTemplatesAndConfigurations, fetchRegions, fetchMarkets]);
 
   // Handle view change
   const handleViewChange = (view: ReportView) => {
@@ -312,7 +349,8 @@ export default function WinReportPage() {
         end_date: productEndDate || undefined,
         lmc_id: productLmcId ?? undefined,
         retailer_id: productRetailerId ?? undefined,
-        region: productRegion || undefined,
+        region_id: productRegionId || undefined,
+        market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -336,7 +374,8 @@ export default function WinReportPage() {
         end_date: productEndDate || undefined,
         lmc_id: productLmcId ?? undefined,
         retailer_id: productRetailerId ?? undefined,
-        region: productRegion || undefined,
+        region_id: productRegionId || undefined,
+        market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -360,7 +399,8 @@ export default function WinReportPage() {
         end_date: productEndDate || undefined,
         lmc_id: productLmcId ?? undefined,
         retailer_id: productRetailerId ?? undefined,
-        region: productRegion || undefined,
+        region_id: productRegionId || undefined,
+        market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -386,7 +426,8 @@ export default function WinReportPage() {
         end_date: periodEndDate,
         lmc_id: periodLmcId ?? undefined,
         retailer_id: periodRetailerId ?? undefined,
-        region: periodRegion || undefined,
+        region_id: periodRegionId || undefined,
+        market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -411,7 +452,8 @@ export default function WinReportPage() {
         end_date: periodEndDate,
         lmc_id: periodLmcId ?? undefined,
         retailer_id: periodRetailerId ?? undefined,
-        region: periodRegion || undefined,
+        region_id: periodRegionId || undefined,
+        market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -436,7 +478,8 @@ export default function WinReportPage() {
         end_date: periodEndDate,
         lmc_id: periodLmcId ?? undefined,
         retailer_id: periodRetailerId ?? undefined,
-        region: periodRegion || undefined,
+        region_id: periodRegionId || undefined,
+        market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -755,19 +798,70 @@ export default function WinReportPage() {
                   Region
                 </label>
                 <select
-                  value={productRegion}
-                  onChange={(e) => setProductRegion(e.target.value)}
+                  value={productRegionId || ''}
+                  onChange={(e) => {
+                    const regionId = e.target.value ? Number(e.target.value) : undefined;
+                    setProductRegionId(regionId);
+                    // Clear markets when region is selected
+                    if (regionId) {
+                      setProductMarketIds([]);
+                    }
+                  }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 >
                   <option value="">All Regions</option>
-                  {GHANA_REGIONS.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
+                  {regions.map((region) => (
+                    <option key={region.id} value={region.id}>
+                      {region.name}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
+
+            {/* Markets Row (only show if region is not selected) */}
+            {!productRegionId && markets.length > 0 && (
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Markets (select multiple)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    readOnly
+                    value={productMarketIds.map(id => markets.find(m => m.id === id)?.name).filter(Boolean).join(', ')}
+                    onClick={() => setShowProductMarketDropdown(!showProductMarketDropdown)}
+                    placeholder="Click to select markets..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white cursor-pointer"
+                  />
+                  {showProductMarketDropdown && (
+                    <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      <div className="p-2">
+                        {markets.map(market => (
+                          <label
+                            key={market.id}
+                            className="flex items-center space-x-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 rounded cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={productMarketIds.includes(market.id)}
+                              onChange={() => {
+                                const newSelection = productMarketIds.includes(market.id)
+                                  ? productMarketIds.filter(id => id !== market.id)
+                                  : [...productMarketIds, market.id];
+                                setProductMarketIds(newSelection);
+                              }}
+                              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">{market.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           // Wins per Period Filters
@@ -963,19 +1057,70 @@ export default function WinReportPage() {
                   Region
                 </label>
                 <select
-                  value={periodRegion}
-                  onChange={(e) => setPeriodRegion(e.target.value)}
+                  value={periodRegionId || ''}
+                  onChange={(e) => {
+                    const regionId = e.target.value ? Number(e.target.value) : undefined;
+                    setPeriodRegionId(regionId);
+                    // Clear markets when region is selected
+                    if (regionId) {
+                      setPeriodMarketIds([]);
+                    }
+                  }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                 >
                   <option value="">All Regions</option>
-                  {GHANA_REGIONS.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
+                  {regions.map((region) => (
+                    <option key={region.id} value={region.id}>
+                      {region.name}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
+
+            {/* Markets Row (only show if region is not selected) */}
+            {!periodRegionId && markets.length > 0 && (
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Markets (select multiple)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    readOnly
+                    value={periodMarketIds.map(id => markets.find(m => m.id === id)?.name).filter(Boolean).join(', ')}
+                    onClick={() => setShowPeriodMarketDropdown(!showPeriodMarketDropdown)}
+                    placeholder="Click to select markets..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white cursor-pointer"
+                  />
+                  {showPeriodMarketDropdown && (
+                    <div className="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      <div className="p-2">
+                        {markets.map(market => (
+                          <label
+                            key={market.id}
+                            className="flex items-center space-x-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 rounded cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={periodMarketIds.includes(market.id)}
+                              onChange={() => {
+                                const newSelection = periodMarketIds.includes(market.id)
+                                  ? periodMarketIds.filter(id => id !== market.id)
+                                  : [...periodMarketIds, market.id];
+                                setPeriodMarketIds(newSelection);
+                              }}
+                              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">{market.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerForLMCPayload, WalletTopupPayload } from '@/lib/api';
+import { User, userAPI, financialAPI, handleAPIError, CreateLMCPayload, CreateRetailerForLMCPayload, WalletTopupPayload, Market } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { GHANA_REGIONS } from '@/constants/regions';
 import { Modal } from '@/components/ui/modal';
 import toast from 'react-hot-toast';
 
@@ -12,6 +11,7 @@ export default function LMCManagementPage() {
   const { user: _currentUser } = useAuth();
   const [lmcs, setLMCs] = useState<User[]>([]);
   const [allRetailers, setAllRetailers] = useState<User[]>([]);
+  const [markets, setMarkets] = useState<Market[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCreateRetailerModal, setShowCreateRetailerModal] = useState(false);
@@ -29,7 +29,7 @@ export default function LMCManagementPage() {
     password: '',
     business_name: '',
     lmc_contact_number: '',
-    region: '',
+    market_id: 0,
     address: '',
     ghana_card_number: '',
     bank_name: '',
@@ -46,7 +46,7 @@ export default function LMCManagementPage() {
     password: '',
     full_name: '',
     retailer_contact_number: '',
-    region: '',
+    market_id: 0,
     address: '',
     latitude: 0,
     longitude: 0,
@@ -106,6 +106,16 @@ export default function LMCManagementPage() {
     }
   }, []);
 
+  const fetchMarkets = React.useCallback(async () => {
+    try {
+      const data = await userAPI.getMarkets({ is_active: true });
+      setMarkets(data);
+    } catch (error) {
+      console.error('Error fetching markets:', error);
+      const errorMessage = handleAPIError(error);
+      toast.error(`Failed to fetch markets: ${errorMessage}`);
+    }
+  }, []);
 
   const getLMCRetailers = (lmcProfileId?: number): User[] => {
     if (!lmcProfileId) return [];
@@ -117,7 +127,8 @@ export default function LMCManagementPage() {
   useEffect(() => {
     fetchLMCs();
     fetchAllRetailers();
-  }, [fetchLMCs, fetchAllRetailers]);
+    fetchMarkets();
+  }, [fetchLMCs, fetchAllRetailers, fetchMarkets]);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -128,7 +139,7 @@ export default function LMCManagementPage() {
     if (!createForm.password.trim()) errors.password = 'Password is required';
     if (!createForm.business_name.trim()) errors.business_name = 'Business name is required';
     if (!createForm.lmc_contact_number.trim()) errors.lmc_contact_number = 'LMC contact number is required';
-    if (!createForm.region.trim()) errors.region = 'Region is required';
+    if (!createForm.market_id || createForm.market_id === 0) errors.market_id = 'Market is required';
     if (!createForm.address.trim()) errors.address = 'Address is required';
     if (!createForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
     // Financial information is optional - users can provide either bank or mobile money details
@@ -173,7 +184,7 @@ export default function LMCManagementPage() {
     if (!retailerForm.password.trim()) errors.password = 'Password is required';
     if (!retailerForm.full_name.trim()) errors.full_name = 'Full name is required';
     if (!retailerForm.retailer_contact_number.trim()) errors.retailer_contact_number = 'Retailer contact number is required';
-    if (!retailerForm.region.trim()) errors.region = 'Region is required';
+    if (!retailerForm.market_id || retailerForm.market_id === 0) errors.market_id = 'Market is required';
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
     // Ghana Card number is now optional
     if (!retailerForm.device_serial_number.trim()) errors.device_serial_number = 'Device serial number is required';
@@ -215,7 +226,7 @@ export default function LMCManagementPage() {
         password: '',
         business_name: '',
         lmc_contact_number: '',
-        region: '',
+        market_id: 0,
         address: '',
         ghana_card_number: '',
         bank_name: '',
@@ -243,7 +254,7 @@ export default function LMCManagementPage() {
     const handleInputChange = (field: string, value: string) => {
     setCreateForm(prev => ({
       ...prev,
-      [field]: value
+      [field]: field === 'market_id' ? Number(value) : value
     }));
   };
 
@@ -339,7 +350,7 @@ export default function LMCManagementPage() {
         password: '',
         business_name: '',
         lmc_contact_number: '',
-        region: '',
+        market_id: 0,
         address: '',
         ghana_card_number: '',
         bank_name: '',
@@ -382,7 +393,7 @@ export default function LMCManagementPage() {
         password: '',
         full_name: '',
         retailer_contact_number: '',
-        region: '',
+        market_id: 0,
         address: '',
         latitude: 0,
         longitude: 0,
@@ -417,7 +428,7 @@ export default function LMCManagementPage() {
       password: '',
       business_name: '',
       lmc_contact_number: '',
-      region: '',
+      market_id: 0,
       address: '',
       ghana_card_number: '',
       bank_name: '',
@@ -847,28 +858,28 @@ export default function LMCManagementPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="region" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Region <span className="text-red-500">*</span>
+                        <label htmlFor="market_id" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          Market <span className="text-red-500">*</span>
                         </label>
                         <div className="mt-2">
                           <select
-                            id="region"
-                            name="region"
-                            value={createForm.region}
-                            onChange={(e) => handleInputChange('region', e.target.value)}
+                            id="market_id"
+                            name="market_id"
+                            value={createForm.market_id}
+                            onChange={(e) => handleInputChange('market_id', e.target.value)}
                             className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.region ? 'ring-red-300' : 'ring-gray-300'
+                              formErrors.market_id ? 'ring-red-300' : 'ring-gray-300'
                             } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
                           >
-                            <option value="">Select a region</option>
-                            {GHANA_REGIONS.map((region) => (
-                              <option key={region} value={region}>
-                                {region}
+                            <option value="0">Select a market</option>
+                            {markets.map((market) => (
+                              <option key={market.id} value={market.id}>
+                                {market.name}
                               </option>
                             ))}
                           </select>
-                          {formErrors.region && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.region}</p>
+                          {formErrors.market_id && (
+                            <p className="mt-1 text-sm text-red-600">{formErrors.market_id}</p>
                           )}
                         </div>
                       </div>
@@ -1245,25 +1256,25 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Region */}
+              {/* Market */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Region <span className="text-red-500">*</span>
+                  Market <span className="text-red-500">*</span>
                 </label>
                 <select
-                  value={retailerForm.region}
-                  onChange={(e) => handleRetailerInputChange('region', e.target.value)}
+                  value={retailerForm.market_id}
+                  onChange={(e) => handleRetailerInputChange('market_id', Number(e.target.value))}
                   className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.region ? 'border-red-500' : 'border-gray-300'
+                    retailerFormErrors.market_id ? 'border-red-500' : 'border-gray-300'
                   }`}
                 >
-                  <option value="">Select region</option>
-                  {GHANA_REGIONS.map(region => (
-                    <option key={region} value={region}>{region}</option>
+                  <option value="0">Select a market</option>
+                  {markets.map(market => (
+                    <option key={market.id} value={market.id}>{market.name}</option>
                   ))}
                 </select>
-                {retailerFormErrors.region && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.region}</p>
+                {retailerFormErrors.market_id && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.market_id}</p>
                 )}
               </div>
 

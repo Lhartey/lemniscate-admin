@@ -235,6 +235,20 @@ export interface PaginatedUsers {
   items: User[];
 }
 
+export interface Region {
+  id: number;
+  name: string;
+  hex_code: string;
+}
+
+export interface Market {
+  id: number;
+  name: string;
+  region_id: number;
+  is_active: boolean;
+  region: Region;
+}
+
 export interface LMCProfile {
   id: number;
   public_id: string;
@@ -339,7 +353,7 @@ export interface CreateRetailerForLMCPayload {
   password: string;
   full_name: string;
   retailer_contact_number: string;
-  region: string;
+  market_id: number;  // Changed from region string to market_id
   address: string;
   latitude: number;
   longitude: number;
@@ -908,7 +922,8 @@ export interface WinsPerProductParams extends PaginationParams {
   end_date?: string | null;
   lmc_id?: number | null;
   retailer_id?: number | null;
-  region?: string | null;
+  region_id?: number | null;
+  market_ids?: number[] | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -921,7 +936,8 @@ export interface WinsPerPeriodParams extends PaginationParams {
   end_date: string;
   lmc_id?: number | null;
   retailer_id?: number | null;
-  region?: string | null;
+  region_id?: number | null;
+  market_ids?: number[] | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -991,7 +1007,8 @@ export interface SalesPerProductParams extends PaginationParams {
   end_date?: string | null;
   lmc_id?: number | null;
   retailer_id?: number | null;
-  region?: string | null;
+  region_id?: number | null;
+  market_ids?: number[] | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1002,7 +1019,8 @@ export interface SalesPerDayParams extends PaginationParams {
   end_date: string;
   lmc_id?: number | null;
   retailer_id?: number | null;
-  region?: string | null;
+  region_id?: number | null;
+  market_ids?: number[] | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1032,7 +1050,8 @@ export interface DrawAnalysisParams extends PaginationParams {
   end_date?: string | null;
   lmc_id?: number | null;
   retailer_id?: number | null;
-  region?: string | null;
+  region_id?: number | null;
+  market_ids?: number[] | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1215,6 +1234,8 @@ export interface DepositsReportParams extends PaginationParams {
 export interface SearchLmcRetailersParams extends PaginationParams {
   search?: string | null;
   lmc_id?: number | null;
+  region_id?: number | null;  // Filter by region (shows all markets within region)
+  market_ids?: number[] | null; // Filter by specific markets (array of IDs, ignored if region_id is set)
 }
 
 export interface SearchLmcRetailersResponse {
@@ -1281,6 +1302,8 @@ export interface ListUsersParams {
   offset?: number;
   skip?: number;
   include_deleted?: boolean;
+  region_id?: number;  // Filter by region (shows all markets within region)
+  market_ids?: number[]; // Filter by specific markets (array of IDs, ignored if region_id is set)
 }
 
 // Common report parameters
@@ -1301,7 +1324,7 @@ export interface CreateLMCPayload {
   password: string;
   business_name: string;
   lmc_contact_number: string;
-  region: string;
+  market_id: number;  // Changed from region string to market_id
   address: string;
   ghana_card_number: string;
   bank_name: string;
@@ -1318,7 +1341,7 @@ export interface CreateRetailerPayload {
   password: string;
   full_name: string;
   retailer_contact_number: string;
-  region: string;
+  market_id: number;  // Changed from region string to market_id
   address: string;
   ghana_card_number: string;
   bank_name: string;
@@ -1837,6 +1860,20 @@ export const userAPI = {
   // Approve a user
   approveUser: async (userId: number): Promise<User> => {
     const response: AxiosResponse<User> = await apiClient.post(`/admin/users/${userId}/approve`);
+    return response.data;
+  },
+
+  // Get regions
+  getRegions: async (): Promise<Region[]> => {
+    const response: AxiosResponse<Region[]> = await apiClient.get('/super-admin/regions');
+    return response.data;
+  },
+
+  // Get markets
+  getMarkets: async (params?: { region_id?: number; is_active?: boolean }): Promise<Market[]> => {
+    const response: AxiosResponse<Market[]> = await apiClient.get('/super-admin/markets', {
+      params: params || { is_active: true },
+    });
     return response.data;
   },
 };
