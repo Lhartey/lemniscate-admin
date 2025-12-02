@@ -844,8 +844,18 @@ export interface WinReportItem {
   win_status: string;
 }
 
+export interface WinsPerProductOverallSummary {
+  total_sales: string;
+  total_winnings: string;
+  total_tickets: number;
+  total_winning_tickets: number;
+  total_unclaimed_tickets: number;
+  ppr: string;
+}
+
 export interface WinsPerProductReport {
   total: number;
+  overall_summary?: WinsPerProductOverallSummary;
   summary: WinPerProductSummary[];
   items: WinReportItem[];
 }

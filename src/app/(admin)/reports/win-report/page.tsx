@@ -1152,7 +1152,52 @@ export default function WinReportPage() {
         </div>
       )}
 
-      {/* Summary Cards */}
+      {/* Product Summary Cards */}
+      {currentReport && activeView === 'product' && productReport?.overall_summary && (
+        <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Overall Summary</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Total Sales</div>
+              <div className="text-xl font-bold text-blue-900 dark:text-blue-300 mt-1">
+                GHS {Number(productReport.overall_summary.total_sales).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-green-700 dark:text-green-400">Total Winnings</div>
+              <div className="text-xl font-bold text-green-900 dark:text-green-300 mt-1">
+                GHS {Number(productReport.overall_summary.total_winnings).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-purple-700 dark:text-purple-400">Total Tickets</div>
+              <div className="text-xl font-bold text-purple-900 dark:text-purple-300 mt-1">
+                {productReport.overall_summary.total_tickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-yellow-700 dark:text-yellow-400">Winning Tickets</div>
+              <div className="text-xl font-bold text-yellow-900 dark:text-yellow-300 mt-1">
+                {productReport.overall_summary.total_winning_tickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-red-700 dark:text-red-400">Unclaimed Tickets</div>
+              <div className="text-xl font-bold text-red-900 dark:text-red-300 mt-1">
+                {productReport.overall_summary.total_unclaimed_tickets.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
+              <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">PPR</div>
+              <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
+                {Number(productReport.overall_summary.ppr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Period Summary Cards */}
       {currentReport && activeView === 'period' && periodReport?.summary && (
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
           <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Summary</h3>
