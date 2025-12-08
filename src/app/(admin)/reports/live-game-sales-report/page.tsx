@@ -247,7 +247,7 @@ export default function LiveGameSalesReportPage() {
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">tickets sold</div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Ticket Count</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
             {metrics.totalBets.toLocaleString()}
           </div>
@@ -317,7 +317,7 @@ export default function LiveGameSalesReportPage() {
                     Game & Draw
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Bet Details
+                    Ticket Details
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Retailer/LMC

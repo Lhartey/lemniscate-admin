@@ -584,6 +584,7 @@ export interface LiveGameSalesParams extends PaginationParams {
 export interface DetailedDrawAccountingItem {
   serial_no: number;
   draw_id: string;
+  product_name: string;
   ticket_public_id: string;
   sales_timestamp: string;
   sales_channel: string;
@@ -984,11 +985,14 @@ export interface SalesReportItem {
   product_name: string;
   lmc_id: string;
   retailer_id: string;
+  market_name: string;
+  region_name: string;
   stake_numbers: string;
   stake_type: string;
   number_of_bets: number;
   total_ticket_amount: string;
   sales_date_time: string;
+  draw_time: string;
   event_number: string;
   ticket_number_masked: string;
   status: string;
@@ -1046,6 +1050,8 @@ export interface DrawAnalysisReportItem {
   product_name: string;
   lmc_id: string;
   retailer_id: string;
+  market_name: string;
+  region_name: string;
   total_ticket_amount: string;
   total_win_amount: string;
   sales_date_time: string;
@@ -2548,6 +2554,22 @@ export const reportsAPI = {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
+  },
+
+  // Get sales per product summary only (no pagination)
+  getSalesPerProductSummary: async (params?: Omit<SalesPerProductParams, 'skip' | 'limit'>): Promise<SalesPerProductSummary[]> => {
+    const response: AxiosResponse<SalesPerProductSummary[]> = await apiClient.get('/admin/reports/sales-per-product/summary', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Get sales per day summary only (no pagination)
+  getSalesPerDaySummary: async (params: Omit<SalesPerDayParams, 'skip' | 'limit'>): Promise<SalesPerDaySummary[]> => {
+    const response: AxiosResponse<SalesPerDaySummary[]> = await apiClient.get('/admin/reports/sales-per-day/summary', {
+      params,
+    });
+    return response.data;
   },
 
   // Get draw analysis report

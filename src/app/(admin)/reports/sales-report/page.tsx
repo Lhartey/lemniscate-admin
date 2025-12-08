@@ -6,6 +6,8 @@ import {
   SalesPerProductReport,
   SalesPerDayReport,
   SalesReportItem,
+  SalesPerProductSummary,
+  SalesPerDaySummary,
   handleAPIError,
   GameConfiguration,
   gameConfigurationAPI,
@@ -48,6 +50,8 @@ export default function SalesReportPage() {
   // Data states
   const [productReport, setProductReport] = useState<SalesPerProductReport | null>(null);
   const [dayReport, setDayReport] = useState<SalesPerDayReport | null>(null);
+  const [productSummary, setProductSummary] = useState<SalesPerProductSummary[]>([]);
+  const [daySummary, setDaySummary] = useState<SalesPerDaySummary[]>([]);
   const [configurations, setConfigurations] = useState<GameConfiguration[]>([]);
   const [lmcSearchResults, setLmcSearchResults] = useState<User[]>([]);
   const [retailerSearchResults, setRetailerSearchResults] = useState<User[]>([]);
@@ -56,10 +60,12 @@ export default function SalesReportPage() {
 
   // Loading states
   const [loading, setLoading] = useState(false);
+  const [loadingSummary, setLoadingSummary] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
   const [loadingLmcs, setLoadingLmcs] = useState(false);
   const [loadingRetailers, setLoadingRetailers] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingSummary, setIsExportingSummary] = useState(false);
 
   // Search states
   const [lmcSearchTerm, setLmcSearchTerm] = useState('');
@@ -269,6 +275,74 @@ export default function SalesReportPage() {
     dayMarketIds,
   ]);
 
+  // Fetch Sales per Product Summary only
+  const fetchProductSummary = useCallback(async () => {
+    try {
+      setLoadingSummary(true);
+
+      const params = {
+        game_configuration_id: selectedConfigurationId,
+        start_date: productStartDate || undefined,
+        end_date: productEndDate || undefined,
+        lmc_id: productLmcId ?? undefined,
+        retailer_id: productRetailerId ?? undefined,
+        region_id: productRegionId || undefined,
+        market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+      };
+
+      const data = await reportsAPI.getSalesPerProductSummary(params);
+      setProductSummary(data);
+    } catch (error) {
+      console.error('Error fetching product summary:', error);
+      toast.error('Failed to fetch summary');
+    } finally {
+      setLoadingSummary(false);
+    }
+  }, [
+    selectedConfigurationId,
+    productStartDate,
+    productEndDate,
+    productLmcId,
+    productRetailerId,
+    productRegionId,
+    productMarketIds,
+  ]);
+
+  // Fetch Sales per Day Summary only
+  const fetchDaySummary = useCallback(async () => {
+    if (!dayStartDate || !dayEndDate) {
+      return;
+    }
+
+    try {
+      setLoadingSummary(true);
+
+      const params = {
+        start_date: dayStartDate,
+        end_date: dayEndDate,
+        lmc_id: dayLmcId ?? undefined,
+        retailer_id: dayRetailerId ?? undefined,
+        region_id: dayRegionId || undefined,
+        market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+      };
+
+      const data = await reportsAPI.getSalesPerDaySummary(params);
+      setDaySummary(data);
+    } catch (error) {
+      console.error('Error fetching day summary:', error);
+      toast.error('Failed to fetch summary');
+    } finally {
+      setLoadingSummary(false);
+    }
+  }, [
+    dayStartDate,
+    dayEndDate,
+    dayLmcId,
+    dayRetailerId,
+    dayRegionId,
+    dayMarketIds,
+  ]);
+
   // Load initial data
   useEffect(() => {
     fetchConfigurations();
@@ -283,6 +357,8 @@ export default function SalesReportPage() {
     setErrorMessage('');
     setProductReport(null);
     setDayReport(null);
+    setProductSummary([]);
+    setDaySummary([]);
   };
 
   // Handle load report
@@ -290,8 +366,10 @@ export default function SalesReportPage() {
     setCurrentPage(1);
     if (activeView === 'product') {
       fetchSalesPerProduct();
+      fetchProductSummary();
     } else {
       fetchSalesPerDay();
+      fetchDaySummary();
     }
   };
 
@@ -414,6 +492,94 @@ export default function SalesReportPage() {
       setErrorMessage('Failed to export PDF report. Please try again.');
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  // Export Summary handlers
+  const handleExportProductSummary = async () => {
+    if (productSummary.length === 0) {
+      toast.error('No summary data to export');
+      return;
+    }
+
+    setIsExportingSummary(true);
+    try {
+      // Create CSV content
+      const headers = ['Product Name', 'Total Tickets', 'Valid Tickets', 'Cancelled Tickets', 'Total Sales Amount', 'Total Ticket Count'];
+      const rows = productSummary.map(item => [
+        item.product_name,
+        item.total_tickets,
+        item.valid_tickets,
+        item.cancelled_tickets,
+        item.total_sales_amount,
+        item.total_bets,
+      ]);
+
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sales-per-product-summary-${Date.now()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Summary exported successfully');
+    } catch (error) {
+      console.error('Summary export error:', error);
+      toast.error('Failed to export summary');
+    } finally {
+      setIsExportingSummary(false);
+    }
+  };
+
+  const handleExportDaySummary = async () => {
+    if (daySummary.length === 0) {
+      toast.error('No summary data to export');
+      return;
+    }
+
+    setIsExportingSummary(true);
+    try {
+      // Create CSV content
+      const headers = ['Sales Date', 'Total Tickets', 'Valid Tickets', 'Cancelled Tickets', 'Total Sales Amount', 'Total Ticket Count', 'Products Count'];
+      const rows = daySummary.map(item => [
+        item.sales_date,
+        item.total_tickets,
+        item.valid_tickets,
+        item.cancelled_tickets,
+        item.total_sales_amount,
+        item.total_bets,
+        item.products_count,
+      ]);
+
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sales-per-day-summary-${dayStartDate}-to-${dayEndDate}-${Date.now()}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Summary exported successfully');
+    } catch (error) {
+      console.error('Summary export error:', error);
+      toast.error('Failed to export summary');
+    } finally {
+      setIsExportingSummary(false);
     }
   };
 
@@ -999,13 +1165,32 @@ export default function SalesReportPage() {
       )}
 
       {/* Summary Cards */}
-      {currentReport && (
+      {(productSummary.length > 0 || daySummary.length > 0) && (
         <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Summary</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white">Summary</h3>
+            <button
+              onClick={activeView === 'product' ? handleExportProductSummary : handleExportDaySummary}
+              disabled={isExportingSummary || (activeView === 'product' ? productSummary.length === 0 : daySummary.length === 0)}
+              className="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600"
+            >
+              {isExportingSummary ? (
+                <svg className="animate-spin -ml-0.5 mr-2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : (
+                <svg className="-ml-0.5 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              )}
+              Export Summary
+            </button>
+          </div>
 
-          {activeView === 'product' && productReport?.summary && (
+          {activeView === 'product' && productSummary.length > 0 && (
             <div className="space-y-6">
-              {productReport.summary.map((product, index) => (
+              {productSummary.map((product, index) => (
                 <div key={index} className="border-b border-gray-200 dark:border-gray-700 last:border-0 pb-6 last:pb-0">
                   <h4 className="text-md font-semibold text-gray-800 dark:text-gray-200 mb-3">
                     {product.product_name}
@@ -1036,7 +1221,7 @@ export default function SalesReportPage() {
                       </div>
                     </div>
                     <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Bets</div>
+                      <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Ticket Count</div>
                       <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
                         {product.total_bets.toLocaleString()}
                       </div>
@@ -1047,9 +1232,9 @@ export default function SalesReportPage() {
             </div>
           )}
 
-          {activeView === 'day' && dayReport?.summary && (
+          {activeView === 'day' && daySummary.length > 0 && (
             <div className="space-y-6">
-              {dayReport.summary.map((day, index) => (
+              {daySummary.map((day, index) => (
                 <div key={index} className="border-b border-gray-200 dark:border-gray-700 last:border-0 pb-6 last:pb-0">
                   <h4 className="text-md font-semibold text-gray-800 dark:text-gray-200 mb-3">
                     {new Date(day.sales_date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -1080,7 +1265,7 @@ export default function SalesReportPage() {
                       </div>
                     </div>
                     <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                      <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Bets</div>
+                      <div className="text-sm font-medium text-indigo-700 dark:text-indigo-400">Total Ticket Count</div>
                       <div className="text-xl font-bold text-indigo-900 dark:text-indigo-300 mt-1">
                         {day.total_bets.toLocaleString()}
                       </div>
@@ -1169,6 +1354,15 @@ export default function SalesReportPage() {
                   Retailer ID
                 </SortableTableHeader>
                 <SortableTableHeader
+                  sortKey="market_name"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Market
+                </SortableTableHeader>
+                <SortableTableHeader
                   sortKey="stake_numbers"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -1193,7 +1387,7 @@ export default function SalesReportPage() {
                   onSort={requestSort}
                   sortable={true}
                 >
-                  Bets
+                  Ticket Count
                 </SortableTableHeader>
                 <SortableTableHeader
                   sortKey="total_ticket_amount"
@@ -1250,6 +1444,11 @@ export default function SalesReportPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {item.retailer_id}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {item.market_name || '-'}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

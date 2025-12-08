@@ -207,7 +207,7 @@ export default function GameStatisticsPage() {
           </div>
           
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-            <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Payout Percentage</div>
+            <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Win Ratio</div>
             <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
               {formatPercentage(statistics.payout_percentage)}
             </div>
@@ -232,7 +232,7 @@ export default function GameStatisticsPage() {
               <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">
                 {formatCurrency(statistics.total_winning_amount)}
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Total Payouts</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Total Wins</div>
             </div>
             
             <div className="text-center">

@@ -67,7 +67,7 @@ export default function FinancialActivityPage() {
       const columns = [
         { header: 'Role', key: 'role', width: 15 },
         { header: 'Admin Top-ups', key: 'admin_topups', width: 15 },
-        { header: 'MoMo Deposits', key: 'momo_deposits', width: 15 },
+        { header: 'MoMo Intake', key: 'momo_deposits', width: 15 },
         { header: 'LMC Top-ups', key: 'lmc_topups', width: 15 },
         { header: 'P2P Transfers', key: 'p2p_transfers', width: 15 },
         { header: 'Winnings Reloaded', key: 'winnings_reloaded', width: 15 },
@@ -290,7 +290,7 @@ export default function FinancialActivityPage() {
                     Admin Top-ups
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    MoMo Deposits
+                    MoMo Intake
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     LMC Top-ups

@@ -94,7 +94,7 @@ export default function LiveGameSalesPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bets</div>
+          <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Ticket Count</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
             {totalBets.toLocaleString()}
           </div>
@@ -148,7 +148,7 @@ export default function LiveGameSalesPage() {
                     Game & Draw
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Bet Info
+                    Ticket Info
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Retailer
@@ -177,7 +177,7 @@ export default function LiveGameSalesPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        Game ID: {sale.game_id}
+                        Event Number: {sale.game_id}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Draw ID: {sale.draw_id}

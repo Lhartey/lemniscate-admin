@@ -197,7 +197,7 @@ export default function WinningNumbersPage() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Game ID</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Event Number</p>
                 <p className="text-lg font-medium text-gray-900 dark:text-white">
                   {winningResult.public_id}
                 </p>

@@ -270,16 +270,16 @@ export default function CompanyReportPage() {
 
           {/* Deposits Section */}
           <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Deposits & Top-ups</h3>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Intake & Top-ups</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Mobile Money Deposits</div>
+                <div className="text-sm font-medium text-blue-700 dark:text-blue-400">Mobile Money Intake</div>
                 <div className="text-xl font-bold text-blue-900 dark:text-blue-300 mt-1">
                   GHS {Number(report.total_momo_deposits).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
               <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                <div className="text-sm font-medium text-green-700 dark:text-green-400">Bank Deposits</div>
+                <div className="text-sm font-medium text-green-700 dark:text-green-400">Bank Intake</div>
                 <div className="text-xl font-bold text-green-900 dark:text-green-300 mt-1">
                   GHS {Number(report.total_bank_deposits).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
@@ -303,7 +303,7 @@ export default function CompanyReportPage() {
                 </div>
               </div>
               <div className="bg-cyan-50 dark:bg-cyan-900/20 p-4 rounded-lg border-2 border-cyan-300 dark:border-cyan-700">
-                <div className="text-sm font-medium text-cyan-700 dark:text-cyan-400">Total Deposits</div>
+                <div className="text-sm font-medium text-cyan-700 dark:text-cyan-400">Total Intake</div>
                 <div className="text-2xl font-bold text-cyan-900 dark:text-cyan-300 mt-1">
                   GHS {Number(report.total_deposits).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>

@@ -65,7 +65,7 @@ export default function GameActivityReportPage() {
 
       const columns = [
         { header: 'Game Name', key: 'game_name', width: 20 },
-        { header: 'Game ID', key: 'game_id', width: 15 },
+        { header: 'Event Number', key: 'game_id', width: 15 },
         { header: 'Status', key: 'status', width: 15 },
         { header: 'Tickets Sold', key: 'total_tickets_sold', width: 15 },
         { header: 'Total Stakes', key: 'total_stake_amount', width: 15 },

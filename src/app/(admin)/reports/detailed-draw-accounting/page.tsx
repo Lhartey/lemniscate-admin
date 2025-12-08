@@ -446,7 +446,7 @@ export default function DetailedDrawAccountingPage() {
               </div>
             </div>
             <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Lose Tickets</div>
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total No Win Tickets</div>
               <div className="text-xl font-bold text-red-600 dark:text-red-400 mt-1">
                 {totalLoseTickets.toLocaleString()}
               </div>
@@ -479,7 +479,7 @@ export default function DetailedDrawAccountingPage() {
           <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Cumulative Totals</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Cumulative Bets</div>
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Cumulative Ticket Count</div>
               <div className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">
                 {cumulativeBets.toLocaleString()}
               </div>
@@ -491,7 +491,7 @@ export default function DetailedDrawAccountingPage() {
               </div>
             </div>
             <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
-              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Cumulative Win Bets</div>
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Cumulative Win Tickets</div>
               <div className="text-xl font-bold text-green-600 dark:text-green-400 mt-1">
                 {cumulativeWinBets.toLocaleString()}
               </div>
@@ -566,7 +566,7 @@ export default function DetailedDrawAccountingPage() {
                     Retailer
                   </th>
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
-                    Bet Details
+                    Ticket Details
                   </th>
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">
                     Amount & Winnings
@@ -632,7 +632,7 @@ export default function DetailedDrawAccountingPage() {
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
-                        Bets: {ticket.no_of_bets}
+                        Tickets: {ticket.no_of_bets}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Cumulative: {ticket.no_of_bets_cumulative}
@@ -654,7 +654,7 @@ export default function DetailedDrawAccountingPage() {
                         Amount won: GHS {ticket.winning_amount_cumulative.toLocaleString()}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
-                        Win Bets: {ticket.win_bets_cumulative}
+                        Win Tickets: {ticket.win_bets_cumulative}
                       </div>
                     </td>
                     <td className="px-3 py-4 whitespace-nowrap">

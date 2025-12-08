@@ -397,6 +397,15 @@ export default function MultiDrawAccountingPage() {
                     Draw ID
                   </SortableTableHeader>
                   <SortableTableHeader
+                    sortKey="game_name"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Product Type
+                  </SortableTableHeader>
+                  <SortableTableHeader
                     sortKey="ticket_public_id"
                     currentSortKey={sortConfig?.key || null}
                     sortDirection={sortConfig?.direction || null}
@@ -475,7 +484,7 @@ export default function MultiDrawAccountingPage() {
                     onSort={requestSort}
                     sortable={true}
                   >
-                    Bets
+                    Tickets
                   </SortableTableHeader>
                   <SortableTableHeader
                     sortKey="no_of_bets_cumulative"
@@ -484,7 +493,7 @@ export default function MultiDrawAccountingPage() {
                     onSort={requestSort}
                     sortable={true}
                   >
-                    Cumulative Bets
+                    Cumulative Tickets
                   </SortableTableHeader>
                   <SortableTableHeader
                     sortKey="amount_staked"
@@ -511,7 +520,7 @@ export default function MultiDrawAccountingPage() {
                     onSort={requestSort}
                     sortable={true}
                   >
-                    Win/Lose
+                    Win/No Win
                   </SortableTableHeader>
                   <SortableTableHeader
                     sortKey="claim_status"
@@ -538,7 +547,7 @@ export default function MultiDrawAccountingPage() {
                     onSort={requestSort}
                     sortable={true}
                   >
-                    Win Bets (Cum.)
+                    Win Tickets (Cum.)
                   </SortableTableHeader>
                   <SortableTableHeader
                     sortKey="winning_amount"
@@ -568,6 +577,9 @@ export default function MultiDrawAccountingPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-blue-600 dark:text-blue-400">{item.draw_id}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">{item.product_name || '-'}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-mono text-gray-900 dark:text-white">{item.ticket_public_id}</div>

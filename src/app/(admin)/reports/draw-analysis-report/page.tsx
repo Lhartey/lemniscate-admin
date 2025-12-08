@@ -657,6 +657,15 @@ export default function DrawAnalysisReportPage() {
                   Retailer ID
                 </SortableTableHeader>
                 <SortableTableHeader
+                  sortKey="market_name"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Market
+                </SortableTableHeader>
+                <SortableTableHeader
                   sortKey="collection"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -690,7 +699,7 @@ export default function DrawAnalysisReportPage() {
                   onSort={requestSort}
                   sortable={true}
                 >
-                  Payout Ratio
+                  Win Ratio
                 </SortableTableHeader>
                 <SortableTableHeader
                   sortKey="sales_date_time"
@@ -724,6 +733,11 @@ export default function DrawAnalysisReportPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {item.retailer_id}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {item.market_name || '-'}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

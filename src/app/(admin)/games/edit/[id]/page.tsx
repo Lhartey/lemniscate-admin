@@ -243,7 +243,7 @@ const EditGame: React.FC = () => {
         </p>
         {originalGame && (
           <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Game ID: {originalGame.id} • Created: {originalGame.template?.created_at ? new Date(originalGame.template.created_at).toLocaleDateString() : 'N/A'}
+            Event Number: {originalGame.id} • Created: {originalGame.template?.created_at ? new Date(originalGame.template.created_at).toLocaleDateString() : 'N/A'}
           </div>
         )}
       </div>

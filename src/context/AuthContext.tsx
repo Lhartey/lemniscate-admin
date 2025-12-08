@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useRouter } from "next/navigation";
 import toast from 'react-hot-toast';
 import { getFirstAccessibleRoute } from '@/utils/privilegeRoutes';
+import { useIdleTimer } from 'react-idle-timer';
 
 // Types
 export interface Permission {
@@ -477,6 +478,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => clearInterval(interval);
   }, [tokens?.access_token, refreshToken]);
+
+  // Auto-logout after 3 minutes of inactivity
+  useIdleTimer({
+    timeout: 3 * 60 * 1000, // 3 minutes in milliseconds
+    onIdle: () => {
+      toast.error("You've been logged out due to inactivity", {
+        duration: 4000,
+        position: 'top-center',
+        style: {
+          background: '#FEF3C7',
+          color: '#92400E',
+          fontWeight: '500',
+        },
+      });
+      logout();
+    },
+    debounce: 500, // Debounce events for better performance
+    crossTab: true, // Sync activity across browser tabs
+    disabled: !isAuthenticated, // Only track when authenticated
+  });
 
   const value: AuthContextType = {
     user,
