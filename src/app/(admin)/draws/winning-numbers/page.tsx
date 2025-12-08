@@ -524,7 +524,7 @@ const EnterWinningNumbers: React.FC = () => {
                             <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
                               <div>
                                 <span className="text-gray-600 dark:text-gray-400">Draw ID:</span>
-                                <span className="ml-2 font-semibold text-gray-900 dark:text-white">{selectedGame.draw_id}</span>
+                                <span className="ml-2 font-semibold text-gray-900 dark:text-white">{selectedGame.public_id}</span>
                               </div>
                               <div>
                                 <span className="text-gray-600 dark:text-gray-400">End Time:</span>
@@ -777,7 +777,7 @@ const EnterWinningNumbers: React.FC = () => {
                 <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                   <div className="text-center">
                     <span className="text-sm text-gray-500 dark:text-gray-400">Draw ID: </span>
-                    <span className="text-lg font-semibold text-gray-900 dark:text-white">{selectedGame.draw_id}</span>
+                    <span className="text-lg font-semibold text-gray-900 dark:text-white">{selectedGame.public_id}</span>
                   </div>
                 </div>
               )}

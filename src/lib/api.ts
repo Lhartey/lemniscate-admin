@@ -84,6 +84,7 @@ export interface Game {
   start_time: string;
   end_time: string;
   image_url: string;
+  public_id: string;
   winning_numbers: number[];
   status: "scheduled" | "active" | "drawing" | "completed" | "cancelled" | "ended";
   template: GameTemplate;
