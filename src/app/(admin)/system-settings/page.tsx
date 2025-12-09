@@ -131,7 +131,7 @@ const SystemSettingsPage: React.FC = () => {
   if (isLoadingData) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1e3a70]"></div>
       </div>
     );
   }
@@ -296,7 +296,7 @@ const SystemSettingsPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 dark:bg-orange-700 dark:hover:bg-orange-800 ${
+                className={`inline-flex items-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-[#1e3a70] hover:bg-[#163057] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1e3a70] dark:bg-[#1e3a70] dark:hover:bg-[#163057] ${
                   isLoading ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >

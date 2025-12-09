@@ -216,7 +216,7 @@ const CreateGameConfiguration: React.FC = () => {
                   value={formData.name}
                   onChange={handleInputChange}
                   placeholder="Enter configuration name"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#1e3a70] focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                 />
                 {errors.name && (
                   <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.name}</p>
@@ -230,7 +230,7 @@ const CreateGameConfiguration: React.FC = () => {
                 </label>
                 {isLoadingTemplates ? (
                   <div className="flex items-center justify-center py-4">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500"></div>
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#1e3a70]"></div>
                     <span className="ml-2 text-gray-600 dark:text-gray-400">Loading templates...</span>
                   </div>
                 ) : (
@@ -238,7 +238,7 @@ const CreateGameConfiguration: React.FC = () => {
                     name="template_id"
                     value={formData.template_id}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#1e3a70] focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                   >
                     <option value={0}>Select a template</option>
                     {templates.map((template) => (
@@ -264,7 +264,7 @@ const CreateGameConfiguration: React.FC = () => {
                       type="file"
                       accept="image/*"
                       onChange={handleImageChange}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#1e3a70] focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                     />
                   </div>
                   {(imagePreview || selectedTemplate?.image_url) && (
@@ -381,7 +381,7 @@ const CreateGameConfiguration: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2 bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 text-white font-medium rounded-lg transition-colors duration-200 flex items-center"
+              className="px-6 py-2 bg-[#1e3a70] hover:bg-[#163057] disabled:bg-[#2a4a80] text-white font-medium rounded-lg transition-colors duration-200 flex items-center"
             >
               {isSubmitting ? (
                 <>

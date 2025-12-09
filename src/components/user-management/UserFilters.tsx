@@ -81,7 +81,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                 placeholder="Search by email or phone number..."
                 value={filters.search || ''}
                 onChange={(e) => onFilterChange('search', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
               />
             </div>
 
@@ -93,7 +93,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                 id="role"
                 value={filters.role || ''}
                 onChange={(e) => onFilterChange('role', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
               >
                 <option value="">All Roles</option>
                 <option value="super_admin">Super Admin</option>
@@ -112,7 +112,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                 id="region"
                 value={filters.region_id || ''}
                 onChange={(e) => handleRegionChange(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
               >
                 <option value="">All Regions</option>
                 {regions.map(region => (
@@ -136,7 +136,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                   value={getSelectedMarketNames()}
                   onClick={() => setShowMarketDropdown(!showMarketDropdown)}
                   placeholder="Click to select markets..."
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white cursor-pointer"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white cursor-pointer"
                 />
                 <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                   <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
@@ -158,7 +158,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                           type="checkbox"
                           checked={selectedMarkets.includes(market.id)}
                           onChange={() => handleMarketToggle(market.id)}
-                          className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                          className="h-4 w-4 text-[#1e3a70] focus:ring-[#1e3a70] border-gray-300 rounded"
                         />
                         <span className="text-sm text-gray-700 dark:text-gray-300">{market.name}</span>
                       </label>
@@ -177,7 +177,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
                 id="include_deleted"
                 checked={filters.include_deleted || false}
                 onChange={(e) => onFilterChange('include_deleted', e.target.checked)}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                className="h-4 w-4 text-[#1e3a70] focus:ring-[#1e3a70] border-gray-300 rounded"
               />
               <label htmlFor="include_deleted" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
                 Include deleted
@@ -187,7 +187,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
             <button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-[#1e3a70] text-white rounded-md hover:bg-[#163057] focus:ring-2 focus:ring-[#1e3a70] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <div className="flex items-center">

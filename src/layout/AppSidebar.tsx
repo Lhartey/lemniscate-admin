@@ -244,7 +244,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-orange-700 dark:bg-orange-800 dark:border-orange-600 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-orange-600 
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-[#163057]
         ${
           isExpanded || isMobileOpen
             ? "w-[290px]"
@@ -254,6 +254,7 @@ const AppSidebar: React.FC = () => {
         }
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0`}
+      style={{ backgroundColor: '#1e3a70' }}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -265,10 +266,11 @@ const AppSidebar: React.FC = () => {
         <Link href="/">
           <div className="flex flex-col items-center gap-3">
             <Image
-              src="/images/logo/nla-logo.png"
-              alt="NLA"
+              src="/images/logo.png"
+              alt="Logo"
               width={isExpanded || isHovered || isMobileOpen ? 130 : 60}
               height={isExpanded || isHovered || isMobileOpen ? 130 : 60}
+              className="rounded-xl"
             />
           </div>
         </Link>

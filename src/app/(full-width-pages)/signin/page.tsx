@@ -87,17 +87,17 @@ const SignIn: React.FC = () => {
     return (
       <div className="min-h-screen flex">
         <div className="flex-1 flex flex-col justify-center items-center bg-white dark:bg-gray-900">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-orange-600"></div>
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[#1e3a70]"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400">Loading...</p>
         </div>
-        <div className="hidden lg:block relative flex-1 bg-gradient-to-br from-orange-600 to-orange-800">
+        <div className="hidden lg:block relative flex-1" style={{ backgroundColor: '#1e3a70' }}>
           <div className="absolute inset-0 flex items-center justify-center">
             <Image
-              src="/images/logo/infinity-logo.svg"
-              alt="Infinity Lottery"
+              src="/images/logo.png"
+              alt="Logo"
               width={240}
-              height={48}
-              className="opacity-20"
+              height={240}
+              className="opacity-20 rounded-xl"
             />
           </div>
         </div>
@@ -111,20 +111,13 @@ const SignIn: React.FC = () => {
       <div className="flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:flex-none lg:px-20 xl:px-24 bg-white dark:bg-gray-900">
         <div className="mx-auto w-full max-w-sm lg:w-96">
           <div>
-            <div className="flex justify-start mb-8">
+            <div className="flex justify-center mb-8">
               <Image
-                className="dark:hidden"
-                src="/images/logo/infinity-logo-dark.svg"
-                alt="Infinity Lottery"
-                width={180}
-                height={32}
-              />
-              <Image
-                className="hidden dark:block"
-                src="/images/logo/infinity-logo.svg"
-                alt="Infinity Lottery"
-                width={180}
-                height={32}
+                src="/images/logo.png"
+                alt="Logo"
+                width={160}
+                height={160}
+                className="rounded-xl"
               />
             </div>
             <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-white">
@@ -162,7 +155,7 @@ const SignIn: React.FC = () => {
                         errors.username
                           ? "border-red-300 dark:border-red-600"
                           : "border-gray-300 dark:border-gray-600"
-                      } placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500 focus:z-10 sm:text-sm bg-white dark:bg-gray-800`}
+                      } placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-[#1e3a70] focus:border-[#1e3a70] focus:z-10 sm:text-sm bg-white dark:bg-gray-800`}
                       placeholder="Username/Email address"
                       value={formData.username}
                       onChange={handleInputChange}
@@ -193,7 +186,7 @@ const SignIn: React.FC = () => {
                         errors.password
                           ? "border-red-300 dark:border-red-600"
                           : "border-gray-300 dark:border-gray-600"
-                      } placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-orange-500 focus:border-orange-500 focus:z-10 sm:text-sm bg-white dark:bg-gray-800`}
+                      } placeholder-gray-500 dark:placeholder-gray-400 text-gray-900 dark:text-white rounded-md focus:outline-none focus:ring-[#1e3a70] focus:border-[#1e3a70] focus:z-10 sm:text-sm bg-white dark:bg-gray-800`}
                       placeholder="Password"
                       value={formData.password}
                       onChange={handleInputChange}
@@ -226,7 +219,7 @@ const SignIn: React.FC = () => {
                     id="remember-me"
                     name="remember-me"
                     type="checkbox"
-                    className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-[#1e3a70] focus:ring-[#1e3a70] border-gray-300 rounded"
                   />
                   <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900 dark:text-gray-300">
                     Remember me
@@ -247,8 +240,8 @@ const SignIn: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 ${
-                    isSubmitting ? "bg-orange-400" : ""
+                  className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-[#1e3a70] hover:bg-[#163057] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1e3a70] disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 ${
+                    isSubmitting ? "bg-[#2a4a80]" : ""
                   }`}
                 >
                   {isSubmitting ? (
@@ -279,26 +272,15 @@ const SignIn: React.FC = () => {
       </div>
 
       {/* Right side - Image */}
-      <div className="hidden lg:block relative flex-1 bg-orange-600">
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            // backgroundImage: 'url("/images/auth/login.jpg")'
-            backgroundImage: 'url("/images/logo/nla-logo.png")'
-          }}
-        >
-          {/* <div className="absolute inset-0" style={{ backgroundColor: 'rgba(212, 106, 0, 0.9)' }}></div> */}
-          <div className="relative h-full flex items-end justify-center p-12">
-            <div className="text-center text-white">
-              <Image
-                src="/images/logo/infinity-logo.svg"
-                alt="Infinity Lottery"
-                width={240}
-                height={48}
-                className="mx-auto"
-              />
-            </div>
-          </div>
+      <div className="hidden lg:block relative flex-1" style={{ backgroundColor: '#1e3a70' }}>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Image
+            src="/images/logo.png"
+            alt="Logo"
+            width={300}
+            height={300}
+            className="object-contain rounded-xl"
+          />
         </div>
       </div>
     </div>

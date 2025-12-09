@@ -207,11 +207,11 @@
 }
 
 @utility menu-item-active {
-  @apply bg-orange-800/50 text-white dark:bg-orange-600/30 dark:text-white;
+  @apply bg-white/20 text-white dark:bg-white/15 dark:text-white;
 }
 
 @utility menu-item-inactive {
-  @apply text-white/80 hover:bg-orange-800/30 hover:text-white dark:text-white/70 dark:hover:bg-orange-600/20 dark:hover:text-white;
+  @apply text-white/80 hover:bg-white/10 hover:text-white dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white;
 }
 
 @utility menu-item-icon {
@@ -243,11 +243,11 @@
 }
 
 @utility menu-dropdown-item-active {
-  @apply bg-orange-800/40 text-white dark:bg-orange-600/30 dark:text-white;
+  @apply bg-white/20 text-white dark:bg-white/15 dark:text-white;
 }
 
 @utility menu-dropdown-item-inactive {
-  @apply text-white/80 hover:bg-orange-800/20 hover:text-white dark:text-white/70 dark:hover:bg-orange-600/15 dark:hover:text-white;
+  @apply text-white/80 hover:bg-white/10 hover:text-white dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white;
 }
 
 @utility menu-dropdown-badge {

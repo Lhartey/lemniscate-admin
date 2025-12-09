@@ -451,7 +451,7 @@ export default function UserDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1e3a70]"></div>
       </div>
     );
   }
@@ -463,7 +463,7 @@ export default function UserDetailPage() {
           <div className="text-red-600 text-lg mb-4">{error}</div>
           <button
             onClick={() => router.back()}
-            className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700"
+            className="px-4 py-2 bg-[#1e3a70] text-white rounded-md hover:bg-[#163057]"
           >
             Go Back
           </button>
@@ -479,7 +479,7 @@ export default function UserDetailPage() {
           <div className="text-gray-600 dark:text-gray-400 text-lg mb-4">User not found</div>
           <button
             onClick={() => router.back()}
-            className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700"
+            className="px-4 py-2 bg-[#1e3a70] text-white rounded-md hover:bg-[#163057]"
           >
             Go Back
           </button>
@@ -575,7 +575,7 @@ export default function UserDetailPage() {
                 onClick={() => setActiveTab(tab as 'profile' | 'wallet' | 'activity' | 'retailers')}
                 className={`py-2 px-1 border-b-2 font-medium text-sm capitalize ${
                   activeTab === tab
-                    ? 'border-orange-500 text-orange-600 dark:text-orange-400'
+                    ? 'border-[#1e3a70] text-[#1e3a70] dark:text-[#5a8fd4]'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
                 }`}
               >
@@ -869,7 +869,7 @@ export default function UserDetailPage() {
                 <div className="flex items-end space-x-2">
                   <button
                     onClick={handleApplyFilters}
-                    className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 text-sm"
+                    className="px-4 py-2 bg-[#1e3a70] text-white rounded-md hover:bg-[#163057] text-sm"
                   >
                     Apply Filters
                   </button>
@@ -1154,7 +1154,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateLMCProfilePayload).business_name || ''}
                       onChange={(e) => setEditForm({...editForm, business_name: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1167,7 +1167,7 @@ export default function UserDetailPage() {
                       type="tel"
                       value={(editForm as UpdateLMCProfilePayload).lmc_contact_number || ''}
                       onChange={(e) => setEditForm({...editForm, lmc_contact_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1179,7 +1179,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateLMCProfilePayload).region || ''}
                       onChange={(e) => setEditForm({...editForm, region: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     >
                       <option value="">Select Region</option>
@@ -1197,7 +1197,7 @@ export default function UserDetailPage() {
                       value={(editForm as UpdateLMCProfilePayload).address || ''}
                       onChange={(e) => setEditForm({...editForm, address: e.target.value})}
                       rows={2}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1210,7 +1210,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateLMCProfilePayload).ghana_card_number || ''}
                       onChange={(e) => setEditForm({...editForm, ghana_card_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1222,7 +1222,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateLMCProfilePayload).bank_name || ''}
                       onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     >
                       <option value="">Select Bank</option>
@@ -1240,7 +1240,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateLMCProfilePayload).bank_account_number || ''}
                       onChange={(e) => setEditForm({...editForm, bank_account_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1253,7 +1253,7 @@ export default function UserDetailPage() {
                       type="tel"
                       value={(editForm as UpdateLMCProfilePayload).momo_number || ''}
                       onChange={(e) => setEditForm({...editForm, momo_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1265,7 +1265,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateLMCProfilePayload).momo_wallet_provider || 'MTN'}
                       onChange={(e) => setEditForm({...editForm, momo_wallet_provider: e.target.value as 'MTN' | 'Vodafone' | 'AirtelTigo'})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                     >
                       <option value="MTN">MTN</option>
                       <option value="Vodafone">Vodafone</option>
@@ -1281,7 +1281,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateLMCProfilePayload).type_of_lmc || ''}
                       onChange={(e) => setEditForm({...editForm, type_of_lmc: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       placeholder="e.g., Individual, Corporate"
                     />
                   </div>
@@ -1298,7 +1298,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateRetailerProfilePayload).full_name || ''}
                       onChange={(e) => setEditForm({...editForm, full_name: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1311,7 +1311,7 @@ export default function UserDetailPage() {
                       type="tel"
                       value={(editForm as UpdateRetailerProfilePayload).retailer_contact_number || ''}
                       onChange={(e) => setEditForm({...editForm, retailer_contact_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1323,7 +1323,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateRetailerProfilePayload).region || ''}
                       onChange={(e) => setEditForm({...editForm, region: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     >
                       <option value="">Select Region</option>
@@ -1341,7 +1341,7 @@ export default function UserDetailPage() {
                       value={(editForm as UpdateRetailerProfilePayload).address || ''}
                       onChange={(e) => setEditForm({...editForm, address: e.target.value})}
                       rows={2}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1354,7 +1354,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateRetailerProfilePayload).ghana_card_number || ''}
                       onChange={(e) => setEditForm({...editForm, ghana_card_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1366,7 +1366,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateRetailerProfilePayload).bank_name || ''}
                       onChange={(e) => setEditForm({...editForm, bank_name: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                     >
                       <option value="">Select Bank</option>
                       {GHANA_BANKS.map((bank) => (
@@ -1383,7 +1383,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateRetailerProfilePayload).bank_account_number || ''}
                       onChange={(e) => setEditForm({...editForm, bank_account_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                     />
                   </div>
 
@@ -1395,7 +1395,7 @@ export default function UserDetailPage() {
                       type="tel"
                       value={(editForm as UpdateRetailerProfilePayload).momo_number || ''}
                       onChange={(e) => setEditForm({...editForm, momo_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       required
                     />
                   </div>
@@ -1407,7 +1407,7 @@ export default function UserDetailPage() {
                     <select
                       value={(editForm as UpdateRetailerProfilePayload).momo_wallet_provider || 'MTN'}
                       onChange={(e) => setEditForm({...editForm, momo_wallet_provider: e.target.value as 'MTN' | 'Vodafone' | 'AirtelTigo'})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                     >
                       <option value="MTN">MTN</option>
                       <option value="Vodafone">Vodafone</option>
@@ -1423,7 +1423,7 @@ export default function UserDetailPage() {
                       type="text"
                       value={(editForm as UpdateRetailerProfilePayload).device_serial_number || ''}
                       onChange={(e) => setEditForm({...editForm, device_serial_number: e.target.value})}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                       placeholder="Optional"
                     />
                   </div>
@@ -1441,7 +1441,7 @@ export default function UserDetailPage() {
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50"
+                  className="px-4 py-2 bg-[#1e3a70] text-white rounded-md hover:bg-[#163057] disabled:opacity-50"
                 >
                   {updating ? 'Updating...' : 'Update Profile'}
                 </button>
@@ -1470,7 +1470,7 @@ export default function UserDetailPage() {
                   value={banForm.reason}
                   onChange={(e) => setBanForm({...banForm, reason: e.target.value})}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                   placeholder="Enter reason for banning this user..."
                   required
                 />
@@ -1484,7 +1484,7 @@ export default function UserDetailPage() {
                   min="1"
                   value={banForm.duration_days || ''}
                   onChange={(e) => setBanForm({...banForm, duration_days: e.target.value ? parseInt(e.target.value) : undefined})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                   placeholder="Leave empty for permanent ban"
                 />
               </div>
@@ -1530,7 +1530,7 @@ export default function UserDetailPage() {
                   min="0.01"
                   value={topupForm.amount || ''}
                   onChange={(e) => setTopupForm({...topupForm, amount: parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                   required
                 />
               </div>
@@ -1542,7 +1542,7 @@ export default function UserDetailPage() {
                   value={topupForm.description}
                   onChange={(e) => setTopupForm({...topupForm, description: e.target.value})}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                   placeholder="Enter description for this top-up..."
                   required
                 />
@@ -1587,7 +1587,7 @@ export default function UserDetailPage() {
                   type="password"
                   value={passwordForm.new_password}
                   onChange={(e) => setPasswordForm({...passwordForm, new_password: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:text-white"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-[#1e3a70] focus:border-[#1e3a70] dark:bg-gray-700 dark:text-white"
                   minLength={8}
                   required
                 />

@@ -66,12 +66,12 @@ export default function UploadAPKPage() {
         return;
       }
 
-      // Validate file size (e.g., max 100MB)
-      const maxSize = 100 * 1024 * 1024; // 100MB
+      // Validate file size (e.g., max 500MB)
+      const maxSize = 500 * 1024 * 1024; // 500MB
       if (file.size > maxSize) {
         setErrors(prev => ({
           ...prev,
-          file: 'File size must be less than 100MB'
+          file: 'File size must be less than 500MB'
         }));
         return;
       }
@@ -401,7 +401,7 @@ export default function UploadAPKPage() {
                   <p className="pl-1">or drag and drop</p>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  APK files up to 100MB
+                  APK files up to 500MB
                 </p>
               </div>
             </div>
