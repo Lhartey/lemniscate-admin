@@ -804,6 +804,7 @@ export interface CompanyReport {
   total_transactions: number;
   total_tickets_sold: number;
   total_winning_tickets: number;
+  total_winnings_reloaded: string;
 }
 
 export interface CompanyReportParams {
