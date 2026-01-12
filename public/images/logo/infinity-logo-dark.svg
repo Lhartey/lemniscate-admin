@@ -9,9 +9,9 @@
   <!-- "Infinity Lottery" Text -->
   <g transform="translate(40, 0)">
     <!-- "Infinity" -->
-    <text x="0" y="14" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="16" fill="#101828">Infinity</text>
+    <text x="0" y="14" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="16" fill="#101828">RichOne</text>
     <!-- "Lottery" -->
-    <text x="0" y="28" font-family="system-ui, -apple-system, sans-serif" font-weight="500" font-size="14" fill="#475467">Lottery</text>
+    <text x="0" y="28" font-family="system-ui, -apple-system, sans-serif" font-weight="500" font-size="14" fill="#475467">Lemniscate</text>
   </g>
   
   <!-- Gradients -->
