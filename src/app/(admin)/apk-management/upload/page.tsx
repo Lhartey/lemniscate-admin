@@ -130,6 +130,7 @@ export default function UploadAPKPage() {
         is_mandatory: formData.is_mandatory,
         release_notes: formData.release_notes || undefined,
         file: formData.file!,
+        file_size: formData.file!.size,
       };
 
       await apkAPI.uploadAPK(payload);

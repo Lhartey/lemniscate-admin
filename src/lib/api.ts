@@ -3136,6 +3136,7 @@ export interface UploadAPKPayload {
   is_mandatory: boolean;
   release_notes?: string;
   file: File;
+  file_size: number;
 }
 
 export interface ListAPKParams {
@@ -3155,6 +3156,7 @@ export const apkAPI = {
       formData.append('release_notes', payload.release_notes);
     }
     formData.append('file', payload.file);
+    formData.append('file_size', payload.file_size.toString());
 
     const response: AxiosResponse<APKVersion> = await apiClient.post(
       '/admin/pos-apks/upload',
