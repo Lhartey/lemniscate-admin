@@ -309,7 +309,7 @@ export default function CompanyReportPage() {
                 </div>
               </div>
               <div className="bg-cyan-50 dark:bg-cyan-900/20 p-4 rounded-lg border-2 border-cyan-300 dark:border-cyan-700">
-                <div className="text-sm font-medium text-cyan-700 dark:text-cyan-400">Total Intake</div>
+                <div className="text-sm font-medium text-cyan-700 dark:text-cyan-400">Total Winning Reloads</div>
                 <div className="text-2xl font-bold text-cyan-900 dark:text-cyan-300 mt-1">
                   GHS {Number(report.total_winnings_reloaded).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
