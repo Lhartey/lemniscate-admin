@@ -388,7 +388,8 @@ export default function CommissionPayoutsPage() {
                         Total Commission
                       </p>
                       <p className="text-2xl font-bold text-green-600">
-                        {formatCurrency(reportData.items.reduce((sum, item) => sum + item.total_commission, 0))}
+                        /* {formatCurrency(reportData.items.reduce((sum, item) => sum + item.total_commission, 0))} */
+                        {formatCurrency(reportData.total_commission_amount))}
                       </p>
                     </div>
                   </div>
