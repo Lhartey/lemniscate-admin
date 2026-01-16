@@ -773,6 +773,7 @@ export interface LMCCommissionPayoutItem {
 
 export interface LMCCommissionPayoutReport {
   total: number;
+  total_commission_amount: string;
   items: LMCCommissionPayoutItem[];
 }
 
