@@ -134,6 +134,20 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     icon: <PieChartIcon />,
     path: "/financial/payouts",
     order: 14,
+    financial_cash_payouts: {
+      privilegeKey: "financial_cash_payouts",
+      name: "Cash Payouts",
+      icon: <PieChartIcon />,
+      path: "/financial/cash-payouts",
+      order: 15,
+    },
+    financial_approvals: {
+      privilegeKey: "financial_approvals",
+      name: "Pending Approvals",
+      icon: <PieChartIcon />,
+      path: "/financial/approvals",
+      order: 16,
+    },
   },
 
   // Broadcast Messages - Individual page privileges
@@ -150,7 +164,7 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
       </svg>
     ),
     path: "/broadcasts/send",
-    order: 15,
+    order: 17,
   },
   broadcasts_view: {
     privilegeKey: "broadcasts_view",
@@ -165,7 +179,7 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
       </svg>
     ),
     path: "/broadcasts/view",
-    order: 16,
+    order: 18,
   },
 
   // APK Management - Individual page privileges
@@ -174,14 +188,14 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     name: "Manage APKs",
     icon: <DownloadIcon />,
     path: "/apk-management",
-    order: 17,
+    order: 19,
   },
   "apk-management_upload": {
     privilegeKey: "apk-management_upload",
     name: "Upload New APK",
     icon: <DownloadIcon />,
     path: "/apk-management/upload",
-    order: 18,
+    order: 20,
   },
 
   // System Settings
