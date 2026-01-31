@@ -478,6 +478,7 @@ export interface CommissionPayoutResponse {
     user_id: number;
     amount_paid: number;
   }>;
+}
 
 // Cash Payout API Types
 export type CashPayoutStatus = 
@@ -542,7 +543,6 @@ export interface CashPayoutListParams {
 export interface PaginatedCashPayouts {
   total: number;
   items: CashPayout[];
-}
 }
 
 // Reports API Types
@@ -1995,52 +1995,52 @@ export const financialAPI = {
   // Get all commission payouts
   getCommissionPayouts: async (params?: { skip?: number; limit?: number }): Promise<PaginatedWalletTransactions> => {
     const response: AxiosResponse<PaginatedWalletTransactions> = await apiClient.get('/admin/commissions/payout-history', {
-
-        // Cash Payouts - Create new payout request
-        createCashPayout: async (payload: CashPayoutCreateRequest): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.post('/admin/cash-payouts', payload);
-          return response.data;
-        },
-
-        // Cash Payouts - List all payouts with optional filters
-        getCashPayouts: async (params?: CashPayoutListParams): Promise<PaginatedCashPayouts> => {
-          const response: AxiosResponse<PaginatedCashPayouts> = await apiClient.get('/admin/cash-payouts', {
-            params: params || {},
-          });
-          return response.data;
-        },
-
-        // Cash Payouts - Get single payout details
-        getCashPayoutById: async (id: number): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.get(`/admin/cash-payouts/${id}`);
-          return response.data;
-        },
-
-        // Cash Payouts - First level approval
-        approveCashPayoutLevel1: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve`, payload || {});
-          return response.data;
-        },
-
-        // Cash Payouts - Second level approval (different user required)
-        approveCashPayoutLevel2: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve-final`, payload || {});
-          return response.data;
-        },
-
-        // Cash Payouts - Reject payout request
-        rejectCashPayout: async (id: number, payload: CashPayoutRejectRequest): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/reject`, payload);
-          return response.data;
-        },
-
-        // Cash Payouts - Process payment (partial or full)
-        processCashPayoutPayment: async (id: number, payload: CashPayoutPaymentRequest): Promise<CashPayout> => {
-          const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/pay-partial`, payload);
-          return response.data;
-        },
       params: params || {},
     });
+    return response.data;
+  },
+
+  // Cash Payouts - Create new payout request
+  createCashPayout: async (payload: CashPayoutCreateRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post('/admin/cash-payouts', payload);
+    return response.data;
+  },
+
+  // Cash Payouts - List all payouts with optional filters
+  getCashPayouts: async (params?: CashPayoutListParams): Promise<PaginatedCashPayouts> => {
+    const response: AxiosResponse<PaginatedCashPayouts> = await apiClient.get('/admin/cash-payouts', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Cash Payouts - Get single payout details
+  getCashPayoutById: async (id: number): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.get(`/admin/cash-payouts/${id}`);
+    return response.data;
+  },
+
+  // Cash Payouts - First level approval
+  approveCashPayoutLevel1: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve`, payload || {});
+    return response.data;
+  },
+
+  // Cash Payouts - Second level approval (different user required)
+  approveCashPayoutLevel2: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve-final`, payload || {});
+    return response.data;
+  },
+
+  // Cash Payouts - Reject payout request
+  rejectCashPayout: async (id: number, payload: CashPayoutRejectRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/reject`, payload);
+    return response.data;
+  },
+
+  // Cash Payouts - Process payment (partial or full)
+  processCashPayoutPayment: async (id: number, payload: CashPayoutPaymentRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/pay-partial`, payload);
     return response.data;
   },
 };

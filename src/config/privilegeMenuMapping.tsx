@@ -134,20 +134,20 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     icon: <PieChartIcon />,
     path: "/financial/payouts",
     order: 14,
-    financial_cash_payouts: {
-      privilegeKey: "financial_cash_payouts",
-      name: "Cash Payouts",
-      icon: <PieChartIcon />,
-      path: "/financial/cash-payouts",
-      order: 15,
-    },
-    financial_approvals: {
-      privilegeKey: "financial_approvals",
-      name: "Pending Approvals",
-      icon: <PieChartIcon />,
-      path: "/financial/approvals",
-      order: 16,
-    },
+  },
+  financial_cash_payouts: {
+    privilegeKey: "financial_cash_payouts",
+    name: "Cash Payouts",
+    icon: <PieChartIcon />,
+    path: "/financial/cash-payouts",
+    order: 15,
+  },
+  financial_approvals: {
+    privilegeKey: "financial_approvals",
+    name: "Pending Approvals",
+    icon: <PieChartIcon />,
+    path: "/financial/approvals",
+    order: 16,
   },
 
   // Broadcast Messages - Individual page privileges
