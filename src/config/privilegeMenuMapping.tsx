@@ -142,13 +142,6 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/financial/cash-payouts",
     order: 15,
   },
-  financial_approvals: {
-    privilegeKey: "financial_approvals",
-    name: "Pending Approvals",
-    icon: <PieChartIcon />,
-    path: "/financial/approvals",
-    order: 16,
-  },
 
   // Broadcast Messages - Individual page privileges
   broadcasts_send: {

@@ -483,10 +483,11 @@ export interface CommissionPayoutResponse {
 // Cash Payout API Types
 export type CashPayoutStatus = 
   | 'pending' 
-  | 'approved_level_1' 
-  | 'approved_level_2' 
-  | 'partial_paid' 
-  | 'fully_paid' 
+  | 'approved' 
+  | 'approved_final' 
+  | 'paid' 
+  | 'partial' 
+  | 'closed' 
   | 'rejected';
 
 export interface UserSummary {
@@ -495,31 +496,66 @@ export interface UserSummary {
   full_name: string | null;
 }
 
-export interface CashPayout {
+export interface Beneficiary {
+  name: string;
+  phone: string;
+  address?: string;
+  id_number?: string;
+}
+
+export interface PartialPayment {
   id: number;
   amount: number;
+  payment_date: string;
+  recorded_by: UserSummary;
+  notes?: string;
+}
+
+export interface TicketDetails {
+  public_id: string;
+  game_name: string;
+  draw_date: string;
+  amount_won: number;
+  player_email?: string;
+  player_phone?: string;
+  status: string;
+  payout_status?: string;
+  claimed_at?: string;
+}
+
+export interface CashPayout {
+  id: number;
+  ticket_number: string;
+  ticket_details?: TicketDetails;
+  amount: number;
   amount_paid: number;
-  reason: string;
+  payment_type: 'full' | 'partial';
+  payout_method: 'cash';
+  beneficiary: Beneficiary;
   status: CashPayoutStatus;
   requested_by_user: UserSummary;
   first_approver: UserSummary | null;
   first_approval_comment: string | null;
-  approved_at_level_1: string | null;
-  second_approver: UserSummary | null;
-  second_approval_comment: string | null;
-  approved_at_level_2: string | null;
+  approved_at: string | null;
+  final_approver: UserSummary | null;
+  final_approval_comment: string | null;
+  approved_at_final: string | null;
   rejection_reason: string | null;
   rejected_at: string | null;
   rejected_by_user: UserSummary | null;
+  payment_recorded_by: UserSummary | null;
   payment_date: string | null;
+  partial_payments: PartialPayment[];
   completed_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface CashPayoutCreateRequest {
+  ticket_number: string;
   amount: number;
-  reason: string;
+  payment_type: 'full' | 'partial';
+  beneficiary: Beneficiary;
 }
 
 export interface CashPayoutApproveRequest {
@@ -532,6 +568,7 @@ export interface CashPayoutRejectRequest {
 
 export interface CashPayoutPaymentRequest {
   amount: number;
+  notes?: string;
 }
 
 export interface CashPayoutListParams {
@@ -911,6 +948,7 @@ export interface WinReportItem {
   sales_date_time: string;
   total_amount_won: string;
   win_status: string;
+  payment_method?: string; // mobile_money, pos, cash_payout, cheque, or N/A
 }
 
 export interface WinsPerProductOverallSummary {
@@ -1008,6 +1046,7 @@ export interface WinsPerProductParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  payment_method?: string | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1022,6 +1061,7 @@ export interface WinsPerPeriodParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  payment_method?: string | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;

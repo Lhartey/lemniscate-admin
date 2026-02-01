@@ -1,26 +1,45 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { financialAPI, handleAPIError, CashPayout, CashPayoutStatus, CashPayoutCreateRequest, CashPayoutApproveRequest, CashPayoutRejectRequest, CashPayoutPaymentRequest } from '@/lib/api';
-import { Modal } from '@/components/ui/modal';
+import { financialAPI, handleAPIError, CashPayout, CashPayoutStatus, CashPayoutCreateRequest, TicketDetails, Beneficiary } from '@/lib/api';
 import Pagination from '@/components/user-management/Pagination';
+import { Table, TableHeader, TableBody, TableRow, TableCell } from '@/components/ui/table';
+import { 
+  PlusIcon, 
+  EyeIcon,
+  CedisLineIcon,
+  UserIcon,
+  CalenderIcon,
+  FileIcon,
+  CheckLineIcon,
+  CloseLineIcon,
+  CheckCircleIcon,
+} from '@/icons';
 import toast from 'react-hot-toast';
+import axios from 'axios';
+import { CreatePayoutModal } from './components/CreatePayoutModal';
+import { DetailPayoutModal } from './components/DetailPayoutModal';
+import { ApprovePayoutModal } from './components/ApprovePayoutModal';
+import { RejectPayoutModal } from './components/RejectPayoutModal';
+import { PaymentModal } from './components/PaymentModal';
 
 const STATUS_COLORS: Record<CashPayoutStatus, string> = {
   pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-  approved_level_1: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-  approved_level_2: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-  partial_paid: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
-  fully_paid: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
+  approved: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+  approved_final: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+  partial: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  paid: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
+  closed: 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200',
   rejected: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
 };
 
 const STATUS_LABELS: Record<CashPayoutStatus, string> = {
-  pending: 'Pending',
-  approved_level_1: 'Approved (Level 1)',
-  approved_level_2: 'Approved (Level 2)',
-  partial_paid: 'Partial Paid',
-  fully_paid: 'Fully Paid',
+  pending: 'Pending Approval',
+  approved: 'First Approval',
+  approved_final: 'Final Approval',
+  partial: 'Partial Payment',
+  paid: 'Paid',
+  closed: 'Completed',
   rejected: 'Rejected',
 };
 
@@ -42,36 +61,48 @@ export default function CashPayoutsPage() {
   
   // Selected payout
   const [selectedPayout, setSelectedPayout] = useState<CashPayout | null>(null);
-  const [approvalLevel, setApprovalLevel] = useState<1 | 2>(1);
   
-  // Form states
-  const [createForm, setCreateForm] = useState<CashPayoutCreateRequest>({
-    amount: 0,
-    reason: '',
+  // Ticket lookup
+  const [ticketNumber, setTicketNumber] = useState('');
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+  const [ticketLoading, setTicketLoading] = useState(false);
+  const [ticketError, setTicketError] = useState<string | null>(null);
+  
+  // Create form
+  const [paymentType, setPaymentType] = useState<'full' | 'partial'>('full');
+  const [payoutAmount, setPayoutAmount] = useState(0);
+  const [beneficiary, setBeneficiary] = useState<Beneficiary>({
+    name: '',
+    phone: '',
+    address: '',
+    id_number: '',
   });
-  const [approveComment, setApproveComment] = useState('');
-  const [rejectReason, setRejectReason] = useState('');
-  const [paymentAmount, setPaymentAmount] = useState(0);
+  
+  // Approval/Reject forms
+  const [approvalComment, setApprovalComment] = useState('');
+  const [rejectionReason, setRejectionReason] = useState('');
+  
+  // Payment form
+  const [partialAmount, setPartialAmount] = useState(0);
+  const [paymentNotes, setPaymentNotes] = useState('');
 
-  const fetchPayouts = useCallback(async (showLoader = true) => {
+  // Fetch payouts
+  const fetchPayouts = useCallback(async () => {
     try {
-      if (showLoader) {
-        setLoading(true);
-      }
-      const response = await financialAPI.getCashPayouts({
-        status: statusFilter === 'all' ? undefined : statusFilter,
+      setLoading(true);
+      const params = {
         skip: (currentPage - 1) * pageSize,
         limit: pageSize,
-      });
-      setPayouts(response.items);
-      setTotalPayouts(response.total);
+        ...(statusFilter !== 'all' && { status: statusFilter }),
+      };
+
+      const data = await financialAPI.getCashPayouts(params);
+      setPayouts(data.items);
+      setTotalPayouts(data.total);
     } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Failed to load payouts: ${errorMessage}`);
+      toast.error(handleAPIError(error));
     } finally {
-      if (showLoader) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }, [currentPage, pageSize, statusFilter]);
 
@@ -79,716 +110,558 @@ export default function CashPayoutsPage() {
     fetchPayouts();
   }, [fetchPayouts]);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchPayouts(false);
-    }, 20000);
-
-    return () => clearInterval(interval);
-  }, [fetchPayouts]);
-
-  const handleCreatePayout = async () => {
-    if (!createForm.amount || createForm.amount < 1000) {
-      toast.error('Amount must be at least ₵1000.00');
+  // Ticket lookup
+  const lookupTicket = async () => {
+    if (!ticketNumber.trim()) {
+      setTicketError('Please enter a ticket number');
       return;
     }
-    if (!createForm.reason || createForm.reason.length < 10) {
-      toast.error('Reason must be at least 10 characters');
+
+    try {
+      setTicketLoading(true);
+      setTicketError(null);
+      const response = await axios.get(
+        `${process.env.NEXT_PUBLIC_API_URL}/public/tickets/check/${ticketNumber.trim()}`
+      );
+      
+      const ticket = response.data;
+      
+      // Validate ticket is eligible for payout
+      if (!ticket.amount_won || ticket.amount_won <= 0) {
+        setTicketError('This ticket has no winnings to pay out');
+        setTicketDetails(null);
+        return;
+      }
+      
+      if (ticket.payout_status === 'completed') {
+        setTicketError('This ticket has already been fully paid out');
+        setTicketDetails(null);
+        return;
+      }
+      
+      setTicketDetails(ticket);
+      setPayoutAmount(ticket.amount_won);
+      
+      // Pre-fill player info if available
+      if (ticket.player_email || ticket.player_phone) {
+        setBeneficiary(prev => ({
+          ...prev,
+          phone: ticket.player_phone || prev.phone,
+        }));
+      }
+      
+      toast.success('Ticket found and validated');
+    } catch (error: any) {
+      console.error('Ticket lookup error:', error);
+      setTicketError(error.response?.data?.detail || 'Ticket not found or invalid');
+      setTicketDetails(null);
+    } finally {
+      setTicketLoading(false);
+    }
+  };
+
+  // Reset create form
+  const resetCreateForm = () => {
+    setTicketNumber('');
+    setTicketDetails(null);
+    setTicketError(null);
+    setPaymentType('full');
+    setPayoutAmount(0);
+    setBeneficiary({
+      name: '',
+      phone: '',
+      address: '',
+      id_number: '',
+    });
+  };
+
+  // Create payout
+  const handleCreate = async () => {
+    if (!ticketDetails) {
+      toast.error('Please lookup a valid ticket first');
+      return;
+    }
+
+    if (!beneficiary.name.trim() || !beneficiary.phone.trim()) {
+      toast.error('Beneficiary name and phone are required');
+      return;
+    }
+
+    if (paymentType === 'partial' && (payoutAmount <= 0 || payoutAmount > ticketDetails.amount_won)) {
+      toast.error('Invalid partial payment amount');
       return;
     }
 
     try {
       setSubmitting(true);
-      await financialAPI.createCashPayout(createForm);
-      toast.success('Cash payout request created successfully!');
+      const payload: CashPayoutCreateRequest = {
+        ticket_number: ticketNumber.trim(),
+        amount: paymentType === 'full' ? ticketDetails.amount_won : payoutAmount,
+        payment_type: paymentType,
+        beneficiary: {
+          name: beneficiary.name.trim(),
+          phone: beneficiary.phone.trim(),
+          ...(beneficiary.address?.trim() && { address: beneficiary.address.trim() }),
+          ...(beneficiary.id_number?.trim() && { id_number: beneficiary.id_number.trim() }),
+        },
+      };
+
+      await financialAPI.createCashPayout(payload);
+      toast.success('Cash payout request created successfully');
       setShowCreateModal(false);
-      setCreateForm({ amount: 0, reason: '' });
+      resetCreateForm();
       fetchPayouts();
     } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Failed to create payout: ${errorMessage}`);
+      toast.error(handleAPIError(error));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const openDetailModal = async (payout: CashPayout) => {
-    try {
-      // Fetch fresh data
-      const freshPayout = await financialAPI.getCashPayoutById(payout.id);
-      setSelectedPayout(freshPayout);
-      setShowDetailModal(true);
-    } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Failed to load payout details: ${errorMessage}`);
-    }
-  };
-
-  const handleApprove = async () => {
+  // First approval
+  const handleFirstApproval = async () => {
     if (!selectedPayout) return;
 
-    const payload: CashPayoutApproveRequest = approveComment ? { comment: approveComment } : {};
-
     try {
       setSubmitting(true);
-      if (approvalLevel === 1) {
-        await financialAPI.approveCashPayoutLevel1(selectedPayout.id, payload);
-        toast.success('Payout approved at Level 1!');
-      } else {
-        await financialAPI.approveCashPayoutLevel2(selectedPayout.id, payload);
-        toast.success('Payout approved at Level 2 - Ready for payment!');
-      }
+      await financialAPI.approveCashPayoutLevel1(selectedPayout.id, {
+        comment: approvalComment.trim() || undefined,
+      });
+      toast.success('First approval granted');
       setShowApproveModal(false);
-      setShowDetailModal(false);
-      setApproveComment('');
+      setApprovalComment('');
       fetchPayouts();
     } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Approval failed: ${errorMessage}`);
+      toast.error(handleAPIError(error));
     } finally {
       setSubmitting(false);
     }
   };
 
+  // Final approval
+  const handleFinalApproval = async () => {
+    if (!selectedPayout) return;
+
+    try {
+      setSubmitting(true);
+      await financialAPI.approveCashPayoutLevel2(selectedPayout.id, {
+        comment: approvalComment.trim() || undefined,
+      });
+      toast.success('Final approval granted - ready for payment');
+      setShowApproveModal(false);
+      setApprovalComment('');
+      fetchPayouts();
+    } catch (error) {
+      toast.error(handleAPIError(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Reject payout
   const handleReject = async () => {
-    if (!selectedPayout || !rejectReason || rejectReason.length < 10) {
-      toast.error('Rejection reason must be at least 10 characters');
+    if (!selectedPayout) return;
+
+    if (!rejectionReason.trim()) {
+      toast.error('Please provide a rejection reason');
       return;
     }
 
     try {
       setSubmitting(true);
-      await financialAPI.rejectCashPayout(selectedPayout.id, { reason: rejectReason });
+      await financialAPI.rejectCashPayout(selectedPayout.id, {
+        reason: rejectionReason.trim(),
+      });
       toast.success('Payout rejected');
       setShowRejectModal(false);
-      setShowDetailModal(false);
-      setRejectReason('');
+      setRejectionReason('');
       fetchPayouts();
     } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Rejection failed: ${errorMessage}`);
+      toast.error(handleAPIError(error));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleProcessPayment = async () => {
-    if (!selectedPayout || !paymentAmount || paymentAmount <= 0) {
-      toast.error('Payment amount must be greater than 0');
-      return;
-    }
+  // Record payment (full or partial)
+  const handleRecordPayment = async () => {
+    if (!selectedPayout) return;
 
-    const remaining = selectedPayout.amount - selectedPayout.amount_paid;
-    if (paymentAmount > remaining) {
-      toast.error(`Payment amount exceeds remaining balance (₵${remaining.toFixed(2)})`);
+    if (paymentType === 'partial' && (partialAmount <= 0 || partialAmount > getRemainingBalance(selectedPayout))) {
+      toast.error('Invalid payment amount');
       return;
     }
 
     try {
       setSubmitting(true);
-      await financialAPI.processCashPayoutPayment(selectedPayout.id, { amount: paymentAmount });
-      const isFinalPayment = paymentAmount === remaining;
-      toast.success(isFinalPayment ? 'Payment processed - Payout completed!' : 'Partial payment processed successfully');
+      const amount = paymentType === 'full' 
+        ? getRemainingBalance(selectedPayout) 
+        : partialAmount;
+
+      await financialAPI.processCashPayoutPayment(selectedPayout.id, {
+        amount,
+        notes: paymentNotes.trim() || undefined,
+      });
+      
+      toast.success(`Payment of ₦${amount.toLocaleString()} recorded successfully`);
       setShowPaymentModal(false);
-      setShowDetailModal(false);
-      setPaymentAmount(0);
+      setPartialAmount(0);
+      setPaymentNotes('');
       fetchPayouts();
     } catch (error) {
-      const errorMessage = handleAPIError(error);
-      toast.error(`Payment failed: ${errorMessage}`);
+      toast.error(handleAPIError(error));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const formatDate = (dateString: string | null) => {
+  // Helper functions
+  const getRemainingBalance = (payout: CashPayout): number => {
+    return payout.amount - payout.amount_paid;
+  };
+
+  const canFirstApprove = (payout: CashPayout, userId: number): boolean => {
+    return payout.status === 'pending' && payout.requested_by_user.id !== userId;
+  };
+
+  const canFinalApprove = (payout: CashPayout): boolean => {
+    return payout.status === 'approved';
+  };
+
+  const canReject = (payout: CashPayout): boolean => {
+    return payout.status === 'pending' || payout.status === 'approved';
+  };
+
+  const canRecordPayment = (payout: CashPayout): boolean => {
+    return payout.status === 'approved_final' || payout.status === 'partial';
+  };
+
+  // Get current user ID (you'll need to implement this based on your auth)
+  const getCurrentUserId = (): number => {
+    // TODO: Replace with actual user ID from auth context
+    const authUser = localStorage.getItem('auth_user');
+    if (authUser) {
+      try {
+        return JSON.parse(authUser).id;
+      } catch {
+        return 0;
+      }
+    }
+    return 0;
+  };
+
+  const currentUserId = getCurrentUserId();
+
+  // Format date
+  const formatDate = (dateString: string | null): string => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleString();
   };
 
-  const formatCurrency = (amount: number) => {
-    return `₵${amount.toFixed(2)}`;
-  };
-
-  const totalPages = Math.ceil(totalPayouts / pageSize);
+  const totalPages = Math.max(1, Math.ceil(totalPayouts / pageSize));
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Cash Payouts
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Cash Payouts</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Request and manage cash disbursements with two-level approval
+            Manage cash payouts for winning lottery tickets
           </p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 transition-colors"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Create Payout Request
+          <PlusIcon className="w-5 h-5" />
+          <span>New Payout Request</span>
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl p-4">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1">
-            <label htmlFor="status-filter" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Filter by Status
-            </label>
-            <select
-              id="status-filter"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as CashPayoutStatus | 'all');
-                setCurrentPage(1);
-              }}
-              className="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-            >
-              <option value="all">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved_level_1">Approved (Level 1)</option>
-              <option value="approved_level_2">Approved (Level 2)</option>
-              <option value="partial_paid">Partial Paid</option>
-              <option value="fully_paid">Fully Paid</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </div>
-          <div className="flex items-end">
-            <button
-              onClick={() => fetchPayouts()}
-              disabled={loading}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors"
-            >
-              {loading ? 'Loading...' : 'Refresh'}
-            </button>
-          </div>
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+        <div className="flex flex-wrap gap-4 items-center">
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Filter by Status:
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as CashPayoutStatus | 'all');
+              setCurrentPage(1);
+            }}
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="all">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">First Approval</option>
+            <option value="approved_final">Final Approval</option>
+            <option value="partial">Partial Payment</option>
+            <option value="paid">Paid</option>
+            <option value="closed">Closed</option>
+            <option value="rejected">Rejected</option>
+          </select>
         </div>
       </div>
 
-      {/* Payouts List */}
-      <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto"></div>
-              <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">Loading payouts...</p>
-            </div>
-          ) : payouts.length === 0 ? (
-            <div className="text-center py-12">
-              <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-              <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No payouts found</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {statusFilter === 'all' ? 'Get started by creating a new payout request.' : 'Try changing the filter.'}
-              </p>
-            </div>
-          ) : (
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-900/50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    ID & Date
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+      {/* Payouts Table */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Loading payouts...</p>
+        </div>
+      ) : payouts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <FileIcon className="w-12 h-12 text-gray-400 mb-2" />
+          <p className="text-gray-500 dark:text-gray-400">No payouts found</p>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+          <div className="max-w-full overflow-x-auto">
+            <Table>
+              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+                <TableRow>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
+                    Ticket #
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
+                    Beneficiary
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
                     Amount
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Requested By
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
                     Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Reason
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
+                    Requested By
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-start text-xs dark:text-gray-400 uppercase tracking-wider">
+                    Created
+                  </TableCell>
+                  <TableCell isHeader className="px-5 py-3 font-medium text-gray-500 text-end text-xs dark:text-gray-400 uppercase tracking-wider">
                     Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
                 {payouts.map((payout) => (
-                  <tr key={payout.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        #{payout.id}
-                      </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {formatDate(payout.created_at)}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                        {formatCurrency(payout.amount)}
-                      </div>
-                      {payout.amount_paid > 0 && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          Paid: {formatCurrency(payout.amount_paid)}
+                  <TableRow key={payout.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
+                    <TableCell className="px-5 py-4 whitespace-nowrap">
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                        {payout.ticket_number}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <UserIcon className="w-4 h-4 text-gray-400" />
+                        <div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">{payout.beneficiary.name}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">{payout.beneficiary.phone}</div>
                         </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-white">
-                        {payout.requested_by_user.full_name || payout.requested_by_user.email}
                       </div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {payout.requested_by_user.email}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap">
+                      <div>
+                        <div className="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
+                          <CedisLineIcon className="w-4 h-4" />
+                          {payout.amount.toLocaleString()}
+                        </div>
+                        {payout.amount_paid > 0 && (
+                          <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <span>Paid: ₦{payout.amount_paid.toLocaleString()}</span>
+                          </div>
+                        )}
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${STATUS_COLORS[payout.status]}`}>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${STATUS_COLORS[payout.status]}`}>
                         {STATUS_LABELS[payout.status]}
                       </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 dark:text-white max-w-xs truncate">
-                        {payout.reason}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                      {payout.requested_by_user.full_name || payout.requested_by_user.email}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
+                        <CalenderIcon className="w-4 h-4" />
+                        {new Date(payout.created_at).toLocaleDateString()}
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => openDetailModal(payout)}
-                        className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
-                      >
-                        View Details
-                      </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 whitespace-nowrap text-end">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setSelectedPayout(payout);
+                            setShowDetailModal(true);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-md transition-colors"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          View
+                        </button>
+                        
+                        {canFirstApprove(payout, currentUserId) && (
+                          <button
+                            onClick={() => {
+                              setSelectedPayout(payout);
+                              setShowApproveModal(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20 rounded-md transition-colors"
+                          >
+                            <CheckLineIcon className="w-4 h-4" />
+                            Approve
+                          </button>
+                        )}
+                        
+                        {canFinalApprove(payout) && (
+                          <button
+                            onClick={() => {
+                              setSelectedPayout(payout);
+                              setShowApproveModal(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20 rounded-md transition-colors"
+                          >
+                            <CheckCircleIcon className="w-4 h-4" />
+                            Final Approve
+                          </button>
+                        )}
+                        
+                        {canReject(payout) && (
+                          <button
+                            onClick={() => {
+                              setSelectedPayout(payout);
+                              setShowRejectModal(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                          >
+                            <CloseLineIcon className="w-4 h-4" />
+                            Reject
+                          </button>
+                        )}
+                        
+                        {canRecordPayment(payout) && (
+                          <button
+                            onClick={() => {
+                              setSelectedPayout(payout);
+                              setPaymentType(getRemainingBalance(payout) === payout.amount ? 'full' : 'partial');
+                              setShowPaymentModal(true);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-md transition-colors"
+                          >
+                            <CedisLineIcon className="w-4 h-4" />
+                            Record Payment
+                          </button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          {totalPayouts > pageSize && (
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={totalPayouts}
+                onPageChange={setCurrentPage}
+              />
+            </div>
           )}
         </div>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-          totalItems={totalPayouts}
-          pageSize={pageSize}
-        />
       )}
 
-      {/* Create Payout Modal */}
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} className="max-w-lg">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
-            Create Cash Payout Request
-          </h3>
+      {/* Modals */}
+      <CreatePayoutModal
+        isOpen={showCreateModal}
+        onClose={() => {
+          setShowCreateModal(false);
+          resetCreateForm();
+        }}
+        ticketNumber={ticketNumber}
+        setTicketNumber={setTicketNumber}
+        ticketDetails={ticketDetails}
+        ticketLoading={ticketLoading}
+        ticketError={ticketError}
+        paymentType={paymentType}
+        setPaymentType={setPaymentType}
+        payoutAmount={payoutAmount}
+        setPayoutAmount={setPayoutAmount}
+        beneficiary={beneficiary}
+        setBeneficiary={setBeneficiary}
+        submitting={submitting}
+        lookupTicket={lookupTicket}
+        resetCreateForm={resetCreateForm}
+        handleCreate={handleCreate}
+      />
 
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Amount (₵) <span className="text-red-500">*</span>
-              </label>
-              <div className="mt-2">
-                <input
-                  id="amount"
-                  type="number"
-                  min="1000"
-                  step="0.01"
-                  value={createForm.amount || ''}
-                  onChange={(e) => setCreateForm(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-                  placeholder="Minimum: 1000.00"
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                />
-              </div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Minimum amount: ₵1000.00
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Reason <span className="text-red-500">*</span>
-              </label>
-              <div className="mt-2">
-                <textarea
-                  id="reason"
-                  rows={4}
-                  value={createForm.reason}
-                  onChange={(e) => setCreateForm(prev => ({ ...prev, reason: e.target.value }))}
-                  placeholder="Provide a detailed reason for this payout request (10-500 characters)"
-                  maxLength={500}
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                />
-              </div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {createForm.reason.length}/500 characters (minimum 10)
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setShowCreateModal(false)}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleCreatePayout}
-              disabled={submitting || createForm.amount < 1000 || createForm.reason.length < 10}
-              className="px-6 py-2 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-            >
-              {submitting ? 'Creating...' : 'Create Request'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Detail Modal */}
       {selectedPayout && (
-        <Modal isOpen={showDetailModal} onClose={() => setShowDetailModal(false)} className="max-w-3xl">
-          <div className="p-6">
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Cash Payout Details #{selectedPayout.id}
-                </h3>
-                <span className={`inline-flex mt-2 px-3 py-1 text-sm font-semibold rounded-full ${STATUS_COLORS[selectedPayout.status]}`}>
-                  {STATUS_LABELS[selectedPayout.status]}
-                </span>
-              </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-              >
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+        <>
+          <DetailPayoutModal
+            isOpen={showDetailModal}
+            onClose={() => {
+              setShowDetailModal(false);
+              setSelectedPayout(null);
+            }}
+            payout={selectedPayout}
+            getRemainingBalance={getRemainingBalance}
+            formatDate={formatDate}
+            STATUS_COLORS={STATUS_COLORS}
+            STATUS_LABELS={STATUS_LABELS}
+          />
 
-            <div className="space-y-6">
-              {/* Basic Info */}
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
-                <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Basic Information</h4>
-                <dl className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <dt className="text-gray-500 dark:text-gray-400">Total Amount</dt>
-                    <dd className="mt-1 font-semibold text-gray-900 dark:text-white">{formatCurrency(selectedPayout.amount)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-gray-500 dark:text-gray-400">Amount Paid</dt>
-                    <dd className="mt-1 font-semibold text-green-600 dark:text-green-400">{formatCurrency(selectedPayout.amount_paid)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-gray-500 dark:text-gray-400">Remaining</dt>
-                    <dd className="mt-1 font-semibold text-purple-600 dark:text-purple-400">
-                      {formatCurrency(selectedPayout.amount - selectedPayout.amount_paid)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-gray-500 dark:text-gray-400">Created</dt>
-                    <dd className="mt-1 text-gray-900 dark:text-white">{formatDate(selectedPayout.created_at)}</dd>
-                  </div>
-                </dl>
-              </div>
+          <ApprovePayoutModal
+            isOpen={showApproveModal}
+            onClose={() => {
+              setShowApproveModal(false);
+              setApprovalComment('');
+            }}
+            payout={selectedPayout}
+            approvalComment={approvalComment}
+            setApprovalComment={setApprovalComment}
+            submitting={submitting}
+            handleApproval={selectedPayout.status === 'pending' ? handleFirstApproval : handleFinalApproval}
+          />
 
-              {/* Reason */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-2">Reason</h4>
-                <p className="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
-                  {selectedPayout.reason}
-                </p>
-              </div>
+          <RejectPayoutModal
+            isOpen={showRejectModal}
+            onClose={() => {
+              setShowRejectModal(false);
+              setRejectionReason('');
+            }}
+            payout={selectedPayout}
+            rejectionReason={rejectionReason}
+            setRejectionReason={setRejectionReason}
+            submitting={submitting}
+            handleReject={handleReject}
+          />
 
-              {/* Requested By */}
-              <div>
-                <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-2">Requested By</h4>
-                <div className="text-sm bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
-                  <p className="font-medium text-gray-900 dark:text-white">
-                    {selectedPayout.requested_by_user.full_name || 'N/A'}
-                  </p>
-                  <p className="text-gray-500 dark:text-gray-400">{selectedPayout.requested_by_user.email}</p>
-                </div>
-              </div>
-
-              {/* Approval Chain */}
-              {(selectedPayout.first_approver || selectedPayout.second_approver) && (
-                <div>
-                  <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Approval Chain</h4>
-                  <div className="space-y-3">
-                    {selectedPayout.first_approver && (
-                      <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-blue-900 dark:text-blue-300">Level 1 Approval</p>
-                            <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
-                              {selectedPayout.first_approver.full_name || selectedPayout.first_approver.email}
-                            </p>
-                            {selectedPayout.first_approval_comment && (
-                              <p className="text-xs text-blue-600 dark:text-blue-500 mt-1 italic">
-                                &quot;{selectedPayout.first_approval_comment}&quot;
-                              </p>
-                            )}
-                          </div>
-                          <div className="text-right">
-                            <p className="text-xs text-blue-600 dark:text-blue-400">
-                              {formatDate(selectedPayout.approved_at_level_1)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {selectedPayout.second_approver && (
-                      <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3 border border-green-200 dark:border-green-800">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <p className="text-sm font-medium text-green-900 dark:text-green-300">Level 2 Approval</p>
-                            <p className="text-sm text-green-700 dark:text-green-400 mt-1">
-                              {selectedPayout.second_approver.full_name || selectedPayout.second_approver.email}
-                            </p>
-                            {selectedPayout.second_approval_comment && (
-                              <p className="text-xs text-green-600 dark:text-green-500 mt-1 italic">
-                                &quot;{selectedPayout.second_approval_comment}&quot;
-                              </p>
-                            )}
-                          </div>
-                          <div className="text-right">
-                            <p className="text-xs text-green-600 dark:text-green-400">
-                              {formatDate(selectedPayout.approved_at_level_2)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Rejection Info */}
-              {selectedPayout.status === 'rejected' && selectedPayout.rejected_by_user && (
-                <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-4 border border-red-200 dark:border-red-800">
-                  <h4 className="text-sm font-medium text-red-900 dark:text-red-300 mb-2">Rejection Details</h4>
-                  <p className="text-sm text-red-700 dark:text-red-400 mb-2">
-                    Rejected by: {selectedPayout.rejected_by_user.full_name || selectedPayout.rejected_by_user.email}
-                  </p>
-                  <p className="text-xs text-red-600 dark:text-red-500 mb-2">
-                    {formatDate(selectedPayout.rejected_at)}
-                  </p>
-                  <p className="text-sm text-red-800 dark:text-red-300 bg-red-100 dark:bg-red-900/30 rounded p-2">
-                    {selectedPayout.rejection_reason}
-                  </p>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-                {selectedPayout.status === 'pending' && (
-                  <>
-                    <button
-                      onClick={() => {
-                        setApprovalLevel(1);
-                        setShowApproveModal(true);
-                      }}
-                      className="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
-                    >
-                      Approve (Level 1)
-                    </button>
-                    <button
-                      onClick={() => setShowRejectModal(true)}
-                      className="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm"
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
-
-                {selectedPayout.status === 'approved_level_1' && (
-                  <>
-                    <button
-                      onClick={() => {
-                        setApprovalLevel(2);
-                        setShowApproveModal(true);
-                      }}
-                      className="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition-colors shadow-sm"
-                    >
-                      Approve (Level 2)
-                    </button>
-                    <button
-                      onClick={() => setShowRejectModal(true)}
-                      className="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 transition-colors shadow-sm"
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
-
-                {(selectedPayout.status === 'approved_level_2' || selectedPayout.status === 'partial_paid') && (
-                  <button
-                    onClick={() => {
-                      setPaymentAmount(selectedPayout.amount - selectedPayout.amount_paid);
-                      setShowPaymentModal(true);
-                    }}
-                    className="flex-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 transition-colors shadow-sm"
-                  >
-                    Process Payment
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </Modal>
+          <PaymentModal
+            isOpen={showPaymentModal}
+            onClose={() => {
+              setShowPaymentModal(false);
+              setPartialAmount(0);
+              setPaymentNotes('');
+            }}
+            payout={selectedPayout}
+            paymentType={paymentType}
+            setPaymentType={setPaymentType}
+            partialAmount={partialAmount}
+            setPartialAmount={setPartialAmount}
+            paymentNotes={paymentNotes}
+            setPaymentNotes={setPaymentNotes}
+            submitting={submitting}
+            getRemainingBalance={getRemainingBalance}
+            handleRecordPayment={handleRecordPayment}
+          />
+        </>
       )}
-
-      {/* Approve Modal */}
-      <Modal isOpen={showApproveModal} onClose={() => setShowApproveModal(false)} className="max-w-md">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-            Approve Payout (Level {approvalLevel})
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            {approvalLevel === 2 && 'Note: You must be a different user from the Level 1 approver.'}
-          </p>
-          <div>
-            <label htmlFor="approve-comment" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Comment (Optional)
-            </label>
-            <textarea
-              id="approve-comment"
-              rows={3}
-              value={approveComment}
-              onChange={(e) => setApproveComment(e.target.value)}
-              placeholder="Add any review notes..."
-              className="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-            />
-          </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setShowApproveModal(false)}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleApprove}
-              disabled={submitting}
-              className="px-6 py-2 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-            >
-              {submitting ? 'Approving...' : 'Approve'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Reject Modal */}
-      <Modal isOpen={showRejectModal} onClose={() => setShowRejectModal(false)} className="max-w-md">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-            Reject Payout Request
-          </h3>
-          <div>
-            <label htmlFor="reject-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Rejection Reason <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="reject-reason"
-              rows={4}
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Provide a clear reason for rejection (10-500 characters)"
-              maxLength={500}
-              className="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-            />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {rejectReason.length}/500 characters (minimum 10)
-            </p>
-          </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setShowRejectModal(false)}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleReject}
-              disabled={submitting || rejectReason.length < 10}
-              className="px-6 py-2 text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-            >
-              {submitting ? 'Rejecting...' : 'Reject'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Payment Modal */}
-      <Modal isOpen={showPaymentModal} onClose={() => setShowPaymentModal(false)} className="max-w-md">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-            Process Payment
-          </h3>
-          {selectedPayout && (
-            <>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 mb-4">
-                <dl className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Total Amount:</dt>
-                    <dd className="font-semibold text-gray-900 dark:text-white">{formatCurrency(selectedPayout.amount)}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Already Paid:</dt>
-                    <dd className="font-semibold text-gray-900 dark:text-white">{formatCurrency(selectedPayout.amount_paid)}</dd>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-600">
-                    <dt className="text-gray-700 dark:text-gray-300 font-medium">Remaining:</dt>
-                    <dd className="font-bold text-purple-600 dark:text-purple-400">
-                      {formatCurrency(selectedPayout.amount - selectedPayout.amount_paid)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              <div>
-                <label htmlFor="payment-amount" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Payment Amount (₵) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="payment-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  max={selectedPayout.amount - selectedPayout.amount_paid}
-                  value={paymentAmount || ''}
-                  onChange={(e) => setPaymentAmount(parseFloat(e.target.value) || 0)}
-                  className="mt-2 block w-full rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white sm:text-sm"
-                />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  Enter full or partial payment amount
-                </p>
-              </div>
-            </>
-          )}
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              onClick={() => setShowPaymentModal(false)}
-              className="px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleProcessPayment}
-              disabled={submitting || paymentAmount <= 0}
-              className="px-6 py-2 text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
-            >
-              {submitting ? 'Processing...' : 'Process Payment'}
-            </button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }
