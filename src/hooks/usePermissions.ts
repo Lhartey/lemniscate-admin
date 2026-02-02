@@ -121,6 +121,7 @@ export const usePermissions = () => {
       // Financial Management - each page has its own privilege
       '/financial/topup': 'financial_topup',
       '/financial/payouts': 'financial_payouts',
+      '/financial/cash-payouts': 'financial_cash_payouts',
 
       // Broadcast Messages - each page has its own privilege
       '/broadcasts/send': 'broadcasts_send',
