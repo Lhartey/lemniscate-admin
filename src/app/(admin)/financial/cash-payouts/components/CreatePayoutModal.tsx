@@ -92,7 +92,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
             <button
               onClick={lookupTicket}
               disabled={ticketLoading || !!ticketDetails || !ticketNumber.trim()}
-              className="inline-flex items-center gap-2 px-7 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-semibold shadow-lg shadow-blue-500/30 disabled:shadow-none"
+              className="inline-flex items-center gap-2 px-7 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-bold shadow-lg shadow-blue-500/40 disabled:shadow-none hover:shadow-xl"
             >
               {ticketLoading ? (
                 <>
@@ -111,11 +111,11 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
             {ticketDetails && (
               <button
                 onClick={resetCreateForm}
-                className="inline-flex items-center gap-1.5 px-4 py-3 bg-gray-500 text-white rounded-xl hover:bg-gray-600 transition-all shadow-lg shadow-gray-500/20"
+                className="inline-flex items-center gap-1.5 px-5 py-3 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-xl hover:from-orange-600 hover:to-red-700 transition-all font-semibold shadow-lg shadow-orange-500/40 hover:shadow-xl border-2 border-orange-600/50"
                 title="Reset and lookup another ticket"
               >
-                <CloseIcon className="w-4 h-4" />
-                <span className="sr-only">Reset</span>
+                <CloseIcon className="w-5 h-5" />
+                <span>Reset</span>
               </button>
             )}
           </div>
