@@ -512,15 +512,27 @@ export interface PartialPayment {
 }
 
 export interface TicketDetails {
+  id?: number;
   public_id: string;
   game_name: string;
   draw_date: string;
   amount_won: number;
+  winning_amount?: number;
   player_email?: string;
   player_phone?: string;
   status: string;
   payout_status?: string;
   claimed_at?: string;
+  message?: string;
+  user_id?: number;
+  game_id?: number;
+  expires_at?: string;
+  created_at?: string;
+  stake_date?: string;
+  bet_lines?: Array<any>;
+  game?: any;
+  staked_bets?: Array<any>;
+  draw_id?: string;
 }
 
 export interface CashPayout {

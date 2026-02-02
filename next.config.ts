@@ -15,6 +15,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack(config) {
+    // Configure SVG imports to be treated as React components
+    config.module.rules.push({
+      test: /\.svg$/i,
+      use: ['@svgr/webpack'],
+    });
+
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -150,7 +150,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                     <CalenderIcon className="w-3 h-3" />
                     Draw Date
                   </span>
-                  <span className="font-semibold text-gray-900 dark:text-white block">{new Date(ticketDetails.draw_date).toLocaleDateString()}</span>
+                  <span className="font-semibold text-gray-900 dark:text-white block">{new Date(ticketDetails.draw_date || ticketDetails.created_at || new Date().toISOString()).toLocaleDateString()}</span>
                 </div>
                 <div className="col-span-2 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl p-4 shadow-lg shadow-green-500/30">
                   <div className="flex items-center justify-between">
@@ -159,7 +159,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                         <CedisLineIcon className="w-3.5 h-3.5" />
                         Amount Won
                       </span>
-                      <span className="text-2xl font-bold text-white">₦{ticketDetails.amount_won.toLocaleString()}</span>
+                      <span className="text-2xl font-bold text-white">₦{(ticketDetails?.amount_won ?? 0).toLocaleString()}</span>
                     </div>
                     <div className="p-3 bg-white/20 rounded-lg">
                       <CedisLineIcon className="w-8 h-8 text-white" />
@@ -198,7 +198,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                       checked={paymentType === 'full'}
                       onChange={() => {
                         setPaymentType('full');
-                        setPayoutAmount(ticketDetails.amount_won);
+                        setPayoutAmount(ticketDetails?.amount_won ?? 0);
                       }}
                       className="w-5 h-5 text-blue-600 focus:ring-blue-500 focus:ring-2"
                     />
@@ -214,7 +214,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="block text-lg font-bold text-blue-600 dark:text-blue-400">
-                        ₦{ticketDetails.amount_won.toLocaleString()}
+                        ₦{(ticketDetails?.amount_won ?? 0).toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -247,7 +247,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                           value={payoutAmount}
                           onChange={(e) => setPayoutAmount(Number(e.target.value))}
                           placeholder="Enter partial amount"
-                          max={ticketDetails.amount_won}
+                          max={ticketDetails?.amount_won ?? 0}
                           min={1}
                           className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-gray-400"
                         />

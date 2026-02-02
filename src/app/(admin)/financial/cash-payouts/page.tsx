@@ -120,14 +120,23 @@ export default function CashPayoutsPage() {
     try {
       setTicketLoading(true);
       setTicketError(null);
-      const response = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/public/tickets/check/${ticketNumber.trim()}`
-      );
+      const url = `${process.env.NEXT_PUBLIC_API_URL}/public/tickets/check/${ticketNumber.trim()}`;
+      console.log('Calling ticket lookup with URL:', url);
+      const response = await axios.get(url);
       
       const ticket = response.data;
       
+      // Get the winning amount (backend returns winning_amount, not amount_won)
+      const winningAmount = ticket.winning_amount || ticket.amount_won;
+      
       // Validate ticket is eligible for payout
-      if (!ticket.amount_won || ticket.amount_won <= 0) {
+      if (!ticket.status || ticket.status !== 'won') {
+        setTicketError('This ticket has not won or is ineligible for payout');
+        setTicketDetails(null);
+        return;
+      }
+      
+      if (!winningAmount || winningAmount <= 0) {
         setTicketError('This ticket has no winnings to pay out');
         setTicketDetails(null);
         return;
@@ -139,8 +148,16 @@ export default function CashPayoutsPage() {
         return;
       }
       
-      setTicketDetails(ticket);
-      setPayoutAmount(ticket.amount_won);
+      // Normalize the ticket object for display
+      const normalizedTicket = {
+        ...ticket,
+        amount_won: winningAmount,
+        public_id: ticket.public_id || ticketNumber.trim(),
+        game_name: ticket.game?.name || 'Unknown Game',
+      };
+      
+      setTicketDetails(normalizedTicket as TicketDetails);
+      setPayoutAmount(winningAmount);
       
       // Pre-fill player info if available
       if (ticket.player_email || ticket.player_phone) {
@@ -179,6 +196,11 @@ export default function CashPayoutsPage() {
   const handleCreate = async () => {
     if (!ticketDetails) {
       toast.error('Please lookup a valid ticket first');
+      return;
+    }
+
+    if (!ticketDetails) {
+      toast.error('Ticket details not loaded');
       return;
     }
 
