@@ -159,7 +159,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                         <CedisLineIcon className="w-3.5 h-3.5" />
                         Amount Won
                       </span>
-                      <span className="text-2xl font-bold text-white">₦{(ticketDetails?.amount_won ?? 0).toLocaleString()}</span>
+                      <span className="text-2xl font-bold text-white">₵{(ticketDetails?.amount_won ?? 0).toLocaleString()}</span>
                     </div>
                     <div className="p-3 bg-white/20 rounded-lg">
                       <CedisLineIcon className="w-8 h-8 text-white" />
@@ -214,7 +214,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="block text-lg font-bold text-blue-600 dark:text-blue-400">
-                        ₦{(ticketDetails?.amount_won ?? 0).toLocaleString()}
+                        ₵{(ticketDetails?.amount_won ?? 0).toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -326,7 +326,7 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
         <div className="flex justify-end gap-3 pt-6 border-t-2 border-gray-100 dark:border-gray-700/50">
           <button
             onClick={onClose}
-            className="inline-flex items-center gap-2 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition-all font-semibold shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-6 py-3 border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/40 hover:border-red-400 dark:hover:border-red-600 transition-all font-semibold shadow-sm hover:shadow-md hover:shadow-red-200 dark:hover:shadow-red-900/30 disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={submitting}
           >
             <CloseIcon className="w-4 h-4" />

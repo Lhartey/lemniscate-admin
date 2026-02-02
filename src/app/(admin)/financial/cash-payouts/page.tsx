@@ -325,7 +325,7 @@ export default function CashPayoutsPage() {
         notes: paymentNotes.trim() || undefined,
       });
       
-      toast.success(`Payment of ₦${amount.toLocaleString()} recorded successfully`);
+      toast.success(`Payment of ₵${amount.toLocaleString()} recorded successfully`);
       setShowPaymentModal(false);
       setPartialAmount(0);
       setPaymentNotes('');
@@ -492,7 +492,7 @@ export default function CashPayoutsPage() {
                         </div>
                         {payout.amount_paid > 0 && (
                           <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
-                            <span>Paid: ₦{payout.amount_paid.toLocaleString()}</span>
+                            <span>Paid: ₵{payout.amount_paid.toLocaleString()}</span>
                           </div>
                         )}
                       </div>

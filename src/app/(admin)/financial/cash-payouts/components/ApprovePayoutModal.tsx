@@ -45,7 +45,7 @@ export const ApprovePayoutModal: React.FC<ApprovePayoutModalProps> = ({
             <span className="text-sm font-medium text-blue-900 dark:text-blue-300">Payout Amount</span>
           </div>
           <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-            ₦{payout.amount.toLocaleString()}
+            ₵{payout.amount.toLocaleString()}
           </p>
         </div>
         
@@ -65,7 +65,7 @@ export const ApprovePayoutModal: React.FC<ApprovePayoutModalProps> = ({
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
           <button
             onClick={onClose}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 hover:border-red-400 dark:hover:border-red-600 transition-colors font-medium"
             disabled={submitting}
           >
             <CloseIcon className="w-4 h-4" />

@@ -70,21 +70,21 @@ export const DetailPayoutModal: React.FC<DetailPayoutModalProps> = ({
               <CedisLineIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
               <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Amount</span>
             </div>
-            <p className="text-lg font-semibold text-gray-900 dark:text-white">₦{payout.amount.toLocaleString()}</p>
+            <p className="text-lg font-semibold text-gray-900 dark:text-white">₵{payout.amount.toLocaleString()}</p>
           </div>
           <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <CheckCircleIcon className="w-4 h-4 text-green-600 dark:text-green-400" />
               <span className="text-sm font-medium text-green-600 dark:text-green-400">Amount Paid</span>
             </div>
-            <p className="text-lg font-semibold text-green-600 dark:text-green-400">₦{payout.amount_paid.toLocaleString()}</p>
+            <p className="text-lg font-semibold text-green-600 dark:text-green-400">₵{payout.amount_paid.toLocaleString()}</p>
           </div>
           <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
               <TimeIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Remaining Balance</span>
             </div>
-            <p className="text-lg font-semibold text-blue-600 dark:text-blue-400">₦{getRemainingBalance(payout).toLocaleString()}</p>
+            <p className="text-lg font-semibold text-blue-600 dark:text-blue-400">₵{getRemainingBalance(payout).toLocaleString()}</p>
           </div>
         </div>
 
@@ -214,7 +214,7 @@ export const DetailPayoutModal: React.FC<DetailPayoutModalProps> = ({
                   <div className="flex justify-between items-start">
                     <div>
                       <p className="text-sm font-semibold text-blue-600 dark:text-blue-400">
-                        ₦{payment.amount.toLocaleString()}
+                        ₵{payment.amount.toLocaleString()}
                       </p>
                       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                         Recorded by: {payment.recorded_by.full_name || payment.recorded_by.email}
