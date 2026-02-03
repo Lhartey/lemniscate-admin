@@ -6,11 +6,11 @@ import Pagination from '@/components/user-management/Pagination';
 import { Table, TableHeader, TableBody, TableRow, TableCell } from '@/components/ui/table';
 import toast from 'react-hot-toast';
 import axios from 'axios';
-import { CreatePayoutModal } from './components/CreatePayoutModal';
-import { DetailPayoutModal } from './components/DetailPayoutModal';
-import { ApprovePayoutModal } from './components/ApprovePayoutModal';
-import { RejectPayoutModal } from './components/RejectPayoutModal';
-import { PaymentModal } from './components/PaymentModal';
+import { CreatePayoutModal } from '@/components/cash-payouts/CreatePayoutModal';
+import { DetailPayoutModal } from '@/components/cash-payouts/DetailPayoutModal';
+import { ApprovePayoutModal } from '@/components/cash-payouts/ApprovePayoutModal';
+import { RejectPayoutModal } from '@/components/cash-payouts/RejectPayoutModal';
+import { PaymentModal } from '@/components/cash-payouts/PaymentModal';
 
 const STATUS_COLORS: Record<CashPayoutStatus, string> = {
   pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
