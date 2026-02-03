@@ -1,7 +1,6 @@
 import React from 'react';
 import { Modal } from '@/components/ui/modal';
 import { CashPayout } from '@/lib/api';
-import { CheckCircleIcon, CloseIcon, CedisLineIcon } from '@/icons';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -33,23 +32,18 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   handleRecordPayment,
 }) => {
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="space-y-4">
-        <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-            <CedisLineIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-              Record Payment
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Record payment for ticket #{payout.ticket_number}
-            </p>
-          </div>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-2xl">
+      <div className="p-6 space-y-6">
+        <div className="pb-5 border-b-2 border-gray-100 dark:border-gray-700/50">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Record Payment
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Record payment for ticket #{payout.ticket_number}
+          </p>
         </div>
 
-        <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 space-y-2">
+        <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-4 space-y-2 border border-gray-200 dark:border-gray-700">
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-600 dark:text-gray-400">Total Amount:</span>
             <span className="text-sm font-medium text-gray-900 dark:text-white">₵{payout.amount.toLocaleString()}</span>
@@ -101,7 +95,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   placeholder="Enter amount"
                   max={getRemainingBalance(payout)}
                   min={1}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500"
                 />
               )}
             </div>
@@ -116,35 +110,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             value={paymentNotes}
             onChange={(e) => setPaymentNotes(e.target.value)}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500"
             placeholder="Add any notes about this payment..."
           />
         </div>
-
-        <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <div className="flex justify-end gap-3 pt-5 border-t-2 border-gray-100 dark:border-gray-700/50">
           <button
             onClick={onClose}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 hover:border-red-400 dark:hover:border-red-600 transition-colors font-medium"
+            className="inline-flex items-center gap-2 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-semibold"
             disabled={submitting}
           >
-            <CloseIcon className="w-4 h-4" />
             Cancel
           </button>
           <button
             onClick={handleRecordPayment}
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors font-semibold"
           >
             {submitting ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                <span>Recording...</span>
-              </>
+              <span>Recording...</span>
             ) : (
-              <>
-                <CheckCircleIcon className="w-5 h-5" />
-                <span>Record Payment</span>
-              </>
+              <span>Record Payment</span>
             )}
           </button>
         </div>

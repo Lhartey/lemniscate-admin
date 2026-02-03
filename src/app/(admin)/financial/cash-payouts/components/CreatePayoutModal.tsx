@@ -1,16 +1,6 @@
 import React from 'react';
 import { Modal } from '@/components/ui/modal';
 import { TicketDetails, Beneficiary } from '@/lib/api';
-import { 
-  PlusIcon, 
-  CheckCircleIcon, 
-  CloseIcon,
-  CedisLineIcon,
-  UserIcon,
-  CalenderIcon,
-  FileIcon,
-  AlertIcon
-} from '@/icons';
 
 interface CreatePayoutModalProps {
   isOpen: boolean;
@@ -72,17 +62,16 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
         <div className="bg-gray-50 dark:bg-gray-900/30 rounded-xl p-5 border border-gray-200 dark:border-gray-700">
           <h3 className="text-base font-bold text-gray-900 dark:text-white uppercase tracking-wide mb-4">Ticket Lookup</h3>
           <div className="flex gap-2.5">
-            <div className="flex-1 relative">
+            <div className="flex-1">
               <input
                 type="text"
                 value={ticketNumber}
                 onChange={(e) => setTicketNumber(e.target.value)}
                 placeholder="Enter ticket number (e.g., TKT-123456)"
-                className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 transition-all disabled:bg-gray-100 dark:disabled:bg-gray-800/50 disabled:cursor-not-allowed"
+                className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:focus:border-blue-500 transition-all disabled:bg-gray-100 dark:disabled:bg-gray-800/50 disabled:cursor-not-allowed"
                 disabled={ticketLoading || !!ticketDetails}
                 onKeyPress={(e) => e.key === 'Enter' && !ticketLoading && !ticketDetails && lookupTicket()}
               />
-              <FileIcon className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             </div>
             <button
               onClick={lookupTicket}
@@ -91,14 +80,10 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
             >
               {ticketLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
                   <span>Checking...</span>
                 </>
               ) : (
                 <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
                   <span>Lookup</span>
                 </>
               )}
@@ -109,18 +94,14 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-5 py-3 bg-gradient-to-r from-orange-500 to-red-600 text-white rounded-xl hover:from-orange-600 hover:to-red-700 transition-all font-semibold shadow-lg shadow-orange-500/40 hover:shadow-xl border-2 border-orange-600/50"
                 title="Reset and lookup another ticket"
               >
-                <CloseIcon className="w-5 h-5" />
                 <span>Reset</span>
               </button>
             )}
           </div>
           {ticketError && (
-            <div className="mt-3 flex items-start gap-3 p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 rounded-lg shadow-sm">
-              <AlertIcon className="w-5 h-5 flex-shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-red-900 dark:text-red-200">Ticket Lookup Failed</p>
-                <p className="text-sm text-red-700 dark:text-red-300 mt-0.5">{ticketError}</p>
-              </div>
+            <div className="mt-3 p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 rounded-lg shadow-sm">
+              <p className="text-sm font-medium text-red-900 dark:text-red-200">Ticket Lookup Failed</p>
+              <p className="text-sm text-red-700 dark:text-red-300 mt-0.5">{ticketError}</p>
             </div>
           )}
         </div>
@@ -129,44 +110,27 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
         {ticketDetails && (
           <>
             <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-2 border-green-300 dark:border-green-700 rounded-xl p-5 shadow-lg shadow-green-500/10">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-green-600 rounded-lg shadow-md">
-                  <CheckCircleIcon className="w-5 h-5 text-white" />
-                </div>
-                <h4 className="text-base font-bold text-green-900 dark:text-green-200">Ticket Validated Successfully</h4>
-              </div>
+              <h4 className="text-base font-bold text-green-900 dark:text-green-200 mb-4">Ticket Validated Successfully</h4>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="bg-white/60 dark:bg-gray-800/40 rounded-lg p-3 border border-green-200 dark:border-green-700/50">
                   <span className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Game</span>
                   <span className="font-semibold text-gray-900 dark:text-white block">{ticketDetails.game_name}</span>
                 </div>
                 <div className="bg-white/60 dark:bg-gray-800/40 rounded-lg p-3 border border-green-200 dark:border-green-700/50">
-                  <span className="text-xs text-gray-500 dark:text-gray-400 block mb-1 flex items-center gap-1">
-                    <CalenderIcon className="w-3 h-3" />
-                    Draw Date
-                  </span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Draw Date</span>
                   <span className="font-semibold text-gray-900 dark:text-white block">{new Date(ticketDetails.draw_date || ticketDetails.created_at || new Date().toISOString()).toLocaleDateString()}</span>
                 </div>
                 <div className="col-span-2 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl p-4 shadow-lg shadow-green-500/30">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-xs text-green-100 block mb-1 flex items-center gap-1">
-                        <CedisLineIcon className="w-3.5 h-3.5" />
-                        Amount Won
-                      </span>
+                      <span className="text-xs text-green-100 block mb-1">Amount Won</span>
                       <span className="text-2xl font-bold text-white">₵{(ticketDetails?.amount_won ?? 0).toLocaleString()}</span>
-                    </div>
-                    <div className="p-3 bg-white/20 rounded-lg">
-                      <CedisLineIcon className="w-8 h-8 text-white" />
                     </div>
                   </div>
                 </div>
                 {ticketDetails.player_email && (
                   <div className="col-span-2 bg-white/60 dark:bg-gray-800/40 rounded-lg p-3 border border-green-200 dark:border-green-700/50">
-                    <span className="text-xs text-gray-500 dark:text-gray-400 block mb-1 flex items-center gap-1">
-                      <UserIcon className="w-3 h-3" />
-                      Player Email
-                    </span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Player Email</span>
                     <span className="font-semibold text-gray-900 dark:text-white">{ticketDetails.player_email}</span>
                   </div>
                 )}
@@ -230,16 +194,15 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
                       </span>
                     </div>
                     {paymentType === 'partial' && (
-                      <div className="relative">
-                        <CedisLineIcon className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <div>
                         <input
                           type="number"
                           value={payoutAmount}
                           onChange={(e) => setPayoutAmount(Number(e.target.value))}
-                          placeholder="Enter partial amount"
+                          placeholder="Enter partial amount (₵)"
                           max={ticketDetails?.amount_won ?? 0}
                           min={1}
-                          className="w-full pl-10 pr-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-gray-400"
+                          className="w-full px-4 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-gray-400"
                         />
                       </div>
                     )}
@@ -314,7 +277,6 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
             className="inline-flex items-center gap-2 px-6 py-3 border-2 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/40 hover:border-red-400 dark:hover:border-red-600 transition-all font-semibold shadow-sm hover:shadow-md hover:shadow-red-200 dark:hover:shadow-red-900/30 disabled:opacity-50 disabled:cursor-not-allowed"
             disabled={submitting}
           >
-            <CloseIcon className="w-4 h-4" />
             <span>Cancel</span>
           </button>
           <button
@@ -324,14 +286,10 @@ export const CreatePayoutModal: React.FC<CreatePayoutModalProps> = ({
           >
             {submitting ? (
               <>
-                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
                 <span>Creating...</span>
               </>
             ) : (
-              <>
-                <CheckCircleIcon className="w-5 h-5" />
-                <span>Create Payout Request</span>
-              </>
+              <span>Create Payout Request</span>
             )}
           </button>
         </div>

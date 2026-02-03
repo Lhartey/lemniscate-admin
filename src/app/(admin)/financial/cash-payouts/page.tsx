@@ -4,17 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { financialAPI, handleAPIError, CashPayout, CashPayoutStatus, CashPayoutCreateRequest, TicketDetails, Beneficiary } from '@/lib/api';
 import Pagination from '@/components/user-management/Pagination';
 import { Table, TableHeader, TableBody, TableRow, TableCell } from '@/components/ui/table';
-import { 
-  PlusIcon, 
-  EyeIcon,
-  CedisLineIcon,
-  UserIcon,
-  CalenderIcon,
-  FileIcon,
-  CheckLineIcon,
-  CloseLineIcon,
-  CheckCircleIcon,
-} from '@/icons';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { CreatePayoutModal } from './components/CreatePayoutModal';
@@ -396,7 +385,6 @@ export default function CashPayoutsPage() {
           onClick={() => setShowCreateModal(true)}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 transition-colors"
         >
-          <PlusIcon className="w-5 h-5" />
           <span>New Payout Request</span>
         </button>
       </div>
@@ -430,12 +418,10 @@ export default function CashPayoutsPage() {
       {/* Payouts Table */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Loading payouts...</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Loading payouts...</p>
         </div>
       ) : payouts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-          <FileIcon className="w-12 h-12 text-gray-400 mb-2" />
           <p className="text-gray-500 dark:text-gray-400">No payouts found</p>
         </div>
       ) : (
@@ -476,19 +462,15 @@ export default function CashPayoutsPage() {
                       </span>
                     </TableCell>
                     <TableCell className="px-5 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <UserIcon className="w-4 h-4 text-gray-400" />
-                        <div>
-                          <div className="text-sm font-medium text-gray-900 dark:text-white">{payout.beneficiary.name}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">{payout.beneficiary.phone}</div>
-                        </div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">{payout.beneficiary.name}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{payout.beneficiary.phone}</div>
                       </div>
                     </TableCell>
                     <TableCell className="px-5 py-4 whitespace-nowrap">
                       <div>
-                        <div className="flex items-center gap-1 text-sm font-medium text-gray-900 dark:text-white">
-                          <CedisLineIcon className="w-4 h-4" />
-                          {payout.amount.toLocaleString()}
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          ₵{payout.amount.toLocaleString()}
                         </div>
                         {payout.amount_paid > 0 && (
                           <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
@@ -506,8 +488,7 @@ export default function CashPayoutsPage() {
                       {payout.requested_by_user.full_name || payout.requested_by_user.email}
                     </TableCell>
                     <TableCell className="px-5 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-                        <CalenderIcon className="w-4 h-4" />
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
                         {new Date(payout.created_at).toLocaleDateString()}
                       </div>
                     </TableCell>
@@ -520,7 +501,6 @@ export default function CashPayoutsPage() {
                           }}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-md transition-colors"
                         >
-                          <EyeIcon className="w-4 h-4" />
                           View
                         </button>
                         
@@ -532,7 +512,6 @@ export default function CashPayoutsPage() {
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20 rounded-md transition-colors"
                           >
-                            <CheckLineIcon className="w-4 h-4" />
                             Approve
                           </button>
                         )}
@@ -545,7 +524,6 @@ export default function CashPayoutsPage() {
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-900/20 rounded-md transition-colors"
                           >
-                            <CheckCircleIcon className="w-4 h-4" />
                             Final Approve
                           </button>
                         )}
@@ -558,7 +536,6 @@ export default function CashPayoutsPage() {
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 rounded-md transition-colors"
                           >
-                            <CloseLineIcon className="w-4 h-4" />
                             Reject
                           </button>
                         )}
@@ -572,7 +549,6 @@ export default function CashPayoutsPage() {
                             }}
                             className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20 rounded-md transition-colors"
                           >
-                            <CedisLineIcon className="w-4 h-4" />
                             Record Payment
                           </button>
                         )}
