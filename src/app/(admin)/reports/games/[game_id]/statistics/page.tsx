@@ -1,24 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { reportsAPI, handleAPIError, Game, gameAPI } from '@/lib/api';
-
-interface GameStatistics {
-  game_id: number;
-  game_name: string;
-  total_tickets_sold: number;
-  total_stake_amount: number;
-  total_winning_amount: number;
-  payout_percentage: number;
-}
+import { reportsAPI, handleAPIError, Game, gameAPI, GameStatistics as ApiGameStatistics } from '@/lib/api';
 
 export default function GameStatisticsPage() {
   const params = useParams();
   const gameId = Number(params.game_id);
   
-  const [statistics, setStatistics] = useState<GameStatistics | null>(null);
+  const [statistics, setStatistics] = useState<ApiGameStatistics | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
@@ -53,6 +44,17 @@ export default function GameStatisticsPage() {
       fetchGameStatistics();
     }
   }, [gameId, fetchGameDetails, fetchGameStatistics]);
+
+  // Normalize API response: backend may send total_sale/total_win instead of total_stake_amount/total_winning_amount
+  const stakeAmount = useMemo(() => {
+    if (!statistics) return 0;
+    return statistics.total_stake_amount ?? statistics.total_sale ?? 0;
+  }, [statistics]);
+
+  const winningAmount = useMemo(() => {
+    if (!statistics) return 0;
+    return statistics.total_winning_amount ?? statistics.total_win ?? 0;
+  }, [statistics]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-GH', {
@@ -193,7 +195,7 @@ export default function GameStatisticsPage() {
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
             <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Stake Amount</div>
             <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-              {formatCurrency(statistics.total_stake_amount)}
+              {formatCurrency(stakeAmount)}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">revenue generated</div>
           </div>
@@ -201,7 +203,7 @@ export default function GameStatisticsPage() {
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
             <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Winning Amount</div>
             <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
-              {formatCurrency(statistics.total_winning_amount)}
+              {formatCurrency(winningAmount)}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">paid to winners</div>
           </div>
@@ -223,21 +225,21 @@ export default function GameStatisticsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="text-center">
               <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                {formatCurrency(statistics.total_stake_amount)}
+                {formatCurrency(stakeAmount)}
               </div>
               <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Total Revenue</div>
             </div>
             
             <div className="text-center">
               <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">
-                {formatCurrency(statistics.total_winning_amount)}
+                {formatCurrency(winningAmount)}
               </div>
               <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Total Wins</div>
             </div>
             
             <div className="text-center">
               <div className="text-3xl font-bold text-green-600 dark:text-green-400">
-                {formatCurrency(statistics.total_stake_amount - statistics.total_winning_amount)}
+                {formatCurrency(stakeAmount - winningAmount)}
               </div>
               <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">Net Revenue</div>
             </div>
@@ -249,7 +251,7 @@ export default function GameStatisticsPage() {
                 <span className="text-gray-600 dark:text-gray-400">Average Ticket Value:</span>
                 <span className="font-medium text-gray-900 dark:text-white">
                   {statistics.total_tickets_sold > 0 
-                    ? formatCurrency(statistics.total_stake_amount / statistics.total_tickets_sold)
+                    ? formatCurrency(stakeAmount / statistics.total_tickets_sold)
                     : formatCurrency(0)
                   }
                 </span>
@@ -257,8 +259,8 @@ export default function GameStatisticsPage() {
               <div className="flex justify-between">
                 <span className="text-gray-600 dark:text-gray-400">Profit Margin:</span>
                 <span className="font-medium text-gray-900 dark:text-white">
-                  {statistics.total_stake_amount > 0 
-                    ? formatPercentage(((statistics.total_stake_amount - statistics.total_winning_amount) / statistics.total_stake_amount) * 100)
+                  {stakeAmount > 0 
+                    ? formatPercentage(((stakeAmount - winningAmount) / stakeAmount) * 100)
                     : '0.00%'
                   }
                 </span>

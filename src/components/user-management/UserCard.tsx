@@ -80,7 +80,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
           <div className="flex-shrink-0">
             <div className="h-12 w-12 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center">
               <span className="text-lg font-medium text-gray-700 dark:text-gray-300">
-                {user.email.charAt(0).toUpperCase()}
+                {(user.email ?? user.phone_number ?? '?').charAt(0).toUpperCase()}
               </span>
             </div>
           </div>
@@ -94,13 +94,13 @@ const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopu
               </p>
             )}
             <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-              {user.email}
+              {user.email ?? '—'}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {user.phone_number}
+              {user.phone_number ?? '—'}
             </p>
             <div className="flex items-center space-x-2 mt-2">
-              {getRoleBadge(user.role)}
+              {getRoleBadge(user.role ?? '')}
               {getStatusBadge(user)}
             </div>
           </div>

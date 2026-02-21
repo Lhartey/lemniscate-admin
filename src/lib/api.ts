@@ -893,10 +893,15 @@ export interface LMCCommissionPayoutReport {
 
 export interface GameStatistics {
   game_id: number;
+  draw_id?: string;
   game_name: string;
   total_tickets_sold: number;
-  total_stake_amount: number;
-  total_winning_amount: number;
+  /** API returns total_sale; frontend may alias to total_stake_amount */
+  total_sale?: number;
+  /** API returns total_win; frontend may alias to total_winning_amount */
+  total_win?: number;
+  total_stake_amount?: number;
+  total_winning_amount?: number;
   payout_percentage: number;
 }
 

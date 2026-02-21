@@ -195,6 +195,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       setIsLoading(true);
 
+      if (!API_BASE_URL) {
+        console.error("Login: NEXT_PUBLIC_API_URL is not set");
+        return {
+          success: false,
+          error: "App misconfiguration: API URL not set. Please set NEXT_PUBLIC_API_URL.",
+        };
+      }
+
       const formData = new FormData();
       formData.append("username", username);
       formData.append("password", password);
@@ -206,7 +214,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || "Login failed");
+        // Support common API error shapes: detail (string or array), message
+        let message = "Login failed";
+        if (typeof errorData.detail === "string") {
+          message = errorData.detail;
+        } else if (Array.isArray(errorData.detail) && errorData.detail[0]?.msg) {
+          message = errorData.detail[0].msg;
+        } else if (errorData.message) {
+          message = errorData.message;
+        }
+        return { success: false, error: message };
       }
 
       const data: LoginResponse = await response.json();
@@ -340,10 +357,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return { success: true };
     } catch (error) {
       console.error("Login error:", error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Login failed",
-      };
+      const isNetworkError =
+        error instanceof TypeError && error.message === "Failed to fetch";
+      const message = isNetworkError
+        ? "Cannot reach server. Check your connection and that NEXT_PUBLIC_API_URL is correct."
+        : error instanceof Error
+          ? error.message
+          : "Login failed";
+      return { success: false, error: message };
     } finally {
       setIsLoading(false);
     }

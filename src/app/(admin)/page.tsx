@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getFirstAccessibleRoute } from "@/utils/privilegeRoutes";
-import { dashboardAPI, userAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics, User } from "@/lib/api";
+import { dashboardAPI, userAPI, reportsAPI, handleAPIError, RecentActivity, UserRegistrationAnalytics, RevenueAnalytics, GamePerformanceAnalytics, User, WinReportItem } from "@/lib/api";
+import Link from "next/link";
 import DashboardChart from "@/components/charts/DashboardChart";
 import RetailerMap from "@/components/maps/RetailerMap";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
@@ -41,6 +42,7 @@ export default function Dashboard() {
   const [revenueData, setRevenueData] = useState<RevenueAnalytics[]>([]);
   const [gamePerformance, setGamePerformance] = useState<GamePerformanceAnalytics[]>([]);
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [winningTicketsList, setWinningTicketsList] = useState<WinReportItem[]>([]);
   const [retailers, setRetailers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +109,20 @@ export default function Dashboard() {
         userAPI.getAllRetailers({ limit: 100 }),
       ]);
 
+      // Fetch recent winning tickets (wins per period, same date range); don't block dashboard on failure
+      let winningTickets: WinReportItem[] = [];
+      try {
+        const winsReport = await reportsAPI.getWinsPerPeriod({
+          start_date: startDate,
+          end_date: endDate,
+          limit: 10,
+          skip: 0,
+        });
+        winningTickets = winsReport.items ?? [];
+      } catch {
+        // Non-critical: dashboard still works without this list
+      }
+
       // Calculate total staff (admin + super_admin + support)
       const staffCount = parseInt(adminCountData.value || '0') +
                         parseInt(superAdminCountData.value || '0') +
@@ -127,6 +143,7 @@ export default function Dashboard() {
       setRevenueData(revenueAnalyticsData);
       setGamePerformance(gamePerformanceData);
       setRecentActivities(recentActivitiesData);
+      setWinningTicketsList(winningTickets);
       setRetailers(retailersData);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
@@ -382,17 +399,29 @@ export default function Dashboard() {
                   </span>
                 )}
               </div>
-              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+            </div>
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+              <FontAwesomeIcon icon={faTrophy} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
+            </div>
+          </div>
+        </div>
+
+        {/* Winning Tickets count card - shows value from /admin/dashboard/stats/winning-tickets */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 lg:p-6 hover:shadow-md transition-shadow duration-200">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Winning Tickets</p>
+              <div className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 {loading ? (
-                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-4 w-24 rounded"></div>
+                  <div className="animate-pulse bg-gray-200 dark:bg-gray-700 h-8 w-full max-w-[4rem] rounded"></div>
                 ) : (
-                  <span>
-                    {Number(stats.winningTickets).toLocaleString()} winning ticket{Number(stats.winningTickets) !== 1 ? 's' : ''}
+                  <span className="block break-words" title={stats.winningTickets}>
+                    {stats.winningTickets}
                   </span>
                 )}
               </div>
             </div>
-            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
               <FontAwesomeIcon icon={faTrophy} className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
           </div>
@@ -652,6 +681,86 @@ export default function Dashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <p className="text-gray-500 dark:text-gray-400">No recent activities</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Winning Tickets Card */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Winning Tickets</h2>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                {startDate} – {endDate}
+              </span>
+              <Link
+                href="/reports/win-report"
+                className="text-sm font-medium text-[#1e3a70] dark:text-blue-400 hover:underline"
+              >
+                View all
+              </Link>
+            </div>
+          </div>
+        </div>
+        <div className="p-6">
+          {loading ? (
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="animate-pulse flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-gray-200 dark:bg-gray-700 h-10 w-24 rounded-lg"></div>
+                    <div className="bg-gray-200 dark:bg-gray-700 h-4 w-32 rounded"></div>
+                  </div>
+                  <div className="bg-gray-200 dark:bg-gray-700 h-4 w-20 rounded"></div>
+                </div>
+              ))}
+            </div>
+          ) : winningTicketsList.length > 0 ? (
+            <div className="space-y-3">
+              {winningTicketsList.map((ticket, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-100 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
+                >
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className="font-mono text-sm font-medium text-gray-900 dark:text-white truncate" title={ticket.ticket_number_masked}>
+                      {ticket.ticket_number_masked}
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                      {ticket.product_name} · {ticket.draw_name}
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {ticket.sales_date_time}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                      ticket.win_status === 'claimed' ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' :
+                      ticket.win_status === 'pending' ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' :
+                      'bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300'
+                    }`}>
+                      {ticket.win_status}
+                    </span>
+                    <p className="text-lg font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                      {formatCurrency(ticket.total_amount_won)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <FontAwesomeIcon icon={faTrophy} className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500 dark:text-gray-400">No winning tickets in this period</p>
+              <Link
+                href="/reports/win-report"
+                className="mt-2 inline-block text-sm font-medium text-[#1e3a70] dark:text-blue-400 hover:underline"
+              >
+                Open Win Report
+              </Link>
             </div>
           )}
         </div>
