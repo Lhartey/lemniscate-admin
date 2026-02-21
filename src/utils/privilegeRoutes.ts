@@ -27,6 +27,7 @@ export const privilegeRouteMap: Record<string, string> = {
   // Financial Management - page-specific
   'financial_topup': '/financial/topup',
   'financial_payouts': '/financial/payouts',
+  'financial_cash_payouts': '/financial/cash-payouts',
 
   // Broadcast Messages - page-specific
   'broadcasts_send': '/broadcasts/send',

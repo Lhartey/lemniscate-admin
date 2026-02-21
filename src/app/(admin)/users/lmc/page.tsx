@@ -73,6 +73,7 @@ export default function LMCManagementPage() {
   // Password visibility
   const [showLMCPassword, setShowLMCPassword] = useState(false);
   const [showRetailerPassword, setShowRetailerPassword] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Payment method selection
   const [paymentMethod, setPaymentMethod] = useState<'bank' | 'momo' | ''>('');
@@ -461,6 +462,68 @@ export default function LMCManagementPage() {
     return 'Inactive';
   };
 
+  const escapeCsvCell = (value: string | number | undefined | null): string => {
+    if (value === undefined || value === null) return '';
+    const s = String(value);
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+
+  const handleExport = () => {
+    if (lmcs.length === 0) {
+      toast.error('No LMCs to export');
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const headers = [
+        'Business Name',
+        'LMC ID',
+        'Scheme',
+        'Email',
+        'Phone / Contact',
+        'Region',
+        'Address',
+        'Status',
+        'Retailers Count',
+        'Wallet Balance (₵)',
+        'Last Login',
+      ];
+      const rows = lmcs.map((lmc) => {
+        const lmcRetailers = getLMCRetailers(lmc.lmc_profile?.id);
+        return [
+          escapeCsvCell(lmc.lmc_profile?.business_name || lmc.business_name || ''),
+          escapeCsvCell(lmc.lmc_profile?.public_id ?? lmc.id),
+          escapeCsvCell(lmc.lmc_profile?.scheme?.name ?? ''),
+          escapeCsvCell(lmc.email),
+          escapeCsvCell(lmc.lmc_profile?.lmc_contact_number || lmc.phone_number),
+          escapeCsvCell(lmc.lmc_profile?.region),
+          escapeCsvCell(lmc.lmc_profile?.address),
+          escapeCsvCell(getStatusText(lmc)),
+          escapeCsvCell(lmcRetailers.length),
+          escapeCsvCell(lmc.wallet != null ? Number(lmc.wallet.balance).toFixed(2) : ''),
+          escapeCsvCell(lmc.last_login_at || ''),
+        ];
+      });
+      const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `lmc-management-${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${lmcs.length} LMC(s) to CSV`);
+    } catch (err) {
+      console.error('Export failed:', err);
+      toast.error('Failed to export LMCs');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -487,15 +550,36 @@ export default function LMCManagementPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
           LMC Management
         </h1>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Create New LMC
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            disabled={isExporting || lmcs.length === 0}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isExporting ? (
+              <>
+                <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export CSV
+              </>
+            )}
+          </button>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            Create New LMC
+          </button>
+        </div>
       </div>
 
 

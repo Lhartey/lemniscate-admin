@@ -480,6 +480,120 @@ export interface CommissionPayoutResponse {
   }>;
 }
 
+// Cash Payout API Types
+export type CashPayoutStatus = 
+  | 'pending' 
+  | 'approved' 
+  | 'approved_final' 
+  | 'paid' 
+  | 'partial' 
+  | 'closed' 
+  | 'rejected';
+
+export interface UserSummary {
+  id: number;
+  email: string;
+  full_name: string | null;
+}
+
+export interface Beneficiary {
+  name: string;
+  phone: string;
+  address?: string;
+  id_number?: string;
+}
+
+export interface PartialPayment {
+  id: number;
+  amount: number;
+  payment_date: string;
+  recorded_by: UserSummary;
+  notes?: string;
+}
+
+export interface TicketDetails {
+  id?: number;
+  public_id: string;
+  game_name: string;
+  draw_date: string;
+  amount_won: number;
+  winning_amount?: number;
+  player_email?: string;
+  player_phone?: string;
+  status: string;
+  payout_status?: string;
+  claimed_at?: string;
+  message?: string;
+  user_id?: number;
+  game_id?: number;
+  expires_at?: string;
+  created_at?: string;
+  stake_date?: string;
+  bet_lines?: Array<any>;
+  game?: any;
+  staked_bets?: Array<any>;
+  draw_id?: string;
+}
+
+export interface CashPayout {
+  id: number;
+  ticket_number: string;
+  ticket_details?: TicketDetails;
+  amount: number;
+  amount_paid: number;
+  payment_type: 'full' | 'partial';
+  payout_method: 'cash';
+  beneficiary: Beneficiary;
+  status: CashPayoutStatus;
+  requested_by_user: UserSummary;
+  first_approver: UserSummary | null;
+  first_approval_comment: string | null;
+  approved_at: string | null;
+  final_approver: UserSummary | null;
+  final_approval_comment: string | null;
+  approved_at_final: string | null;
+  rejection_reason: string | null;
+  rejected_at: string | null;
+  rejected_by_user: UserSummary | null;
+  payment_recorded_by: UserSummary | null;
+  payment_date: string | null;
+  partial_payments: PartialPayment[];
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CashPayoutCreateRequest {
+  ticket_number: string;
+  amount: number;
+  payment_type: 'full' | 'partial';
+  beneficiary: Beneficiary;
+}
+
+export interface CashPayoutApproveRequest {
+  comment?: string;
+}
+
+export interface CashPayoutRejectRequest {
+  reason: string;
+}
+
+export interface CashPayoutPaymentRequest {
+  amount: number;
+  notes?: string;
+}
+
+export interface CashPayoutListParams {
+  status?: CashPayoutStatus;
+  skip?: number;
+  limit?: number;
+}
+
+export interface PaginatedCashPayouts {
+  total: number;
+  items: CashPayout[];
+}
+
 // Reports API Types
 export interface GameActivityReport {
   game_id: number;
@@ -779,10 +893,15 @@ export interface LMCCommissionPayoutReport {
 
 export interface GameStatistics {
   game_id: number;
+  draw_id?: string;
   game_name: string;
   total_tickets_sold: number;
-  total_stake_amount: number;
-  total_winning_amount: number;
+  /** API returns total_sale; frontend may alias to total_stake_amount */
+  total_sale?: number;
+  /** API returns total_win; frontend may alias to total_winning_amount */
+  total_win?: number;
+  total_stake_amount?: number;
+  total_winning_amount?: number;
   payout_percentage: number;
 }
 
@@ -846,6 +965,7 @@ export interface WinReportItem {
   sales_date_time: string;
   total_amount_won: string;
   win_status: string;
+  payment_method?: string; // mobile_money, pos, cash_payout, cheque, or N/A
 }
 
 export interface WinsPerProductOverallSummary {
@@ -943,6 +1063,7 @@ export interface WinsPerProductParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  payment_method?: string | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -957,6 +1078,7 @@ export interface WinsPerPeriodParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  payment_method?: string | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1932,6 +2054,50 @@ export const financialAPI = {
     const response: AxiosResponse<PaginatedWalletTransactions> = await apiClient.get('/admin/commissions/payout-history', {
       params: params || {},
     });
+    return response.data;
+  },
+
+  // Cash Payouts - Create new payout request
+  createCashPayout: async (payload: CashPayoutCreateRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post('/admin/cash-payouts', payload);
+    return response.data;
+  },
+
+  // Cash Payouts - List all payouts with optional filters
+  getCashPayouts: async (params?: CashPayoutListParams): Promise<PaginatedCashPayouts> => {
+    const response: AxiosResponse<PaginatedCashPayouts> = await apiClient.get('/admin/cash-payouts', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  // Cash Payouts - Get single payout details
+  getCashPayoutById: async (id: number): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.get(`/admin/cash-payouts/${id}`);
+    return response.data;
+  },
+
+  // Cash Payouts - First level approval
+  approveCashPayoutLevel1: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve`, payload || {});
+    return response.data;
+  },
+
+  // Cash Payouts - Second level approval (different user required)
+  approveCashPayoutLevel2: async (id: number, payload?: CashPayoutApproveRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/approve-final`, payload || {});
+    return response.data;
+  },
+
+  // Cash Payouts - Reject payout request
+  rejectCashPayout: async (id: number, payload: CashPayoutRejectRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/reject`, payload);
+    return response.data;
+  },
+
+  // Cash Payouts - Process payment (partial or full)
+  processCashPayoutPayment: async (id: number, payload: CashPayoutPaymentRequest): Promise<CashPayout> => {
+    const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/pay-partial`, payload);
     return response.data;
   },
 };

@@ -86,6 +86,7 @@ export default function WinReportPage() {
   const [productRetailerId, setProductRetailerId] = useState<number | null>(null);
   const [productRegionId, setProductRegionId] = useState<number | undefined>(undefined);
   const [productMarketIds, setProductMarketIds] = useState<number[]>([]);
+  const [productPaymentMethod, setProductPaymentMethod] = useState<string>('');
 
   // Filter states - Wins per Period
   const [selectedPeriodTemplateId, setSelectedPeriodTemplateId] = useState<number | null>(null);
@@ -97,6 +98,7 @@ export default function WinReportPage() {
   const [periodRetailerId, setPeriodRetailerId] = useState<number | null>(null);
   const [periodRegionId, setPeriodRegionId] = useState<number | undefined>(undefined);
   const [periodMarketIds, setPeriodMarketIds] = useState<number[]>([]);
+  const [periodPaymentMethod, setPeriodPaymentMethod] = useState<string>('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -230,6 +232,7 @@ export default function WinReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        payment_method: productPaymentMethod || undefined,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
@@ -255,6 +258,7 @@ export default function WinReportPage() {
     productRetailerId,
     productRegionId,
     productMarketIds,
+    productPaymentMethod,
   ]);
 
   // Fetch Wins per Period report
@@ -285,6 +289,7 @@ export default function WinReportPage() {
         retailer_id: periodRetailerId ?? undefined,
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
+        payment_method: periodPaymentMethod || undefined,
       };
 
       const data = await reportsAPI.getWinsPerPeriod(params);
@@ -306,6 +311,7 @@ export default function WinReportPage() {
     periodRetailerId,
     periodRegionId,
     periodMarketIds,
+    periodPaymentMethod,
   ]);
 
   // Load initial data
@@ -351,6 +357,7 @@ export default function WinReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        payment_method: productPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -376,6 +383,7 @@ export default function WinReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        payment_method: productPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -401,6 +409,7 @@ export default function WinReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        payment_method: productPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -428,6 +437,7 @@ export default function WinReportPage() {
         retailer_id: periodRetailerId ?? undefined,
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
+        payment_method: periodPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -454,6 +464,7 @@ export default function WinReportPage() {
         retailer_id: periodRetailerId ?? undefined,
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
+        payment_method: periodPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -480,6 +491,7 @@ export default function WinReportPage() {
         retailer_id: periodRetailerId ?? undefined,
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
+        payment_method: periodPaymentMethod || undefined,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -790,6 +802,44 @@ export default function WinReportPage() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* Payment Method */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Payment Method
+                </label>
+                <select
+                  value={productPaymentMethod}
+                  onChange={(e) => setProductPaymentMethod(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="">All Methods</option>
+                  <option value="cash_payout">Cash Payout</option>
+                  <option value="mobile_money">Mobile Money</option>
+                  <option value="pos">POS</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="mixed">Mixed</option>
+                </select>
+              </div>
+
+              {/* Payment Method */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Payment Method
+                </label>
+                <select
+                  value={periodPaymentMethod}
+                  onChange={(e) => setPeriodPaymentMethod(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="">All Methods</option>
+                  <option value="cash_payout">Cash Payout</option>
+                  <option value="mobile_money">Mobile Money</option>
+                  <option value="pos">POS</option>
+                  <option value="cheque">Cheque</option>
+                  <option value="mixed">Mixed</option>
+                </select>
               </div>
 
               {/* Region */}
@@ -1368,6 +1418,15 @@ export default function WinReportPage() {
                   Status
                 </SortableTableHeader>
                 <SortableTableHeader
+                  sortKey="payment_method"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Payment Method
+                </SortableTableHeader>
+                <SortableTableHeader
                   sortKey="sales_date_time"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -1432,6 +1491,11 @@ export default function WinReportPage() {
                       <span className={getWinStatusBadge(item.win_status)}>
                         {item.win_status}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {item.payment_method || 'N/A'}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">

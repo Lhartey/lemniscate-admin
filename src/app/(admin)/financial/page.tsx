@@ -13,13 +13,13 @@ export default function FinancialManagementPage() {
             Financial Management
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage user wallets and commission payouts
+            Manage user wallets, commission payouts, and cash disbursements
           </p>
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
         {/* Top-Up Wallet Card */}
         <Link href="/financial/topup" className="group">
           <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-transparent group-hover:border-green-200 dark:group-hover:border-green-700 transition-colors duration-200">
@@ -72,6 +72,66 @@ export default function FinancialManagementPage() {
                 </div>
                 <div className="ml-4">
                   <svg className="w-5 h-5 text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+
+                            {/* Cash Payouts Card */}
+                            <Link href="/financial/cash-payouts" className="group">
+                              <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-transparent group-hover:border-purple-200 dark:group-hover:border-purple-700 transition-colors duration-200">
+                                <div className="p-6">
+                                  <div className="flex items-center">
+                                    <div className="flex-shrink-0">
+                                      <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center group-hover:bg-purple-200 dark:group-hover:bg-purple-800 transition-colors duration-200">
+                                        <svg className="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        </svg>
+                                      </div>
+                                    </div>
+                                    <div className="ml-4 flex-1">
+                                      <h3 className="text-lg font-medium text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-200">
+                                        Cash Payouts
+                                      </h3>
+                                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                        Request and manage cash disbursements with two-level approval
+                                      </p>
+                                    </div>
+                                    <div className="ml-4">
+                                      <svg className="w-5 h-5 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                      </svg>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </Link>
+
+                            {/* Pending Approvals Card */}
+                            <Link href="/financial/approvals" className="group">
+                              <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-transparent group-hover:border-orange-200 dark:group-hover:border-orange-700 transition-colors duration-200">
+                                <div className="p-6">
+                                  <div className="flex items-center">
+                                    <div className="flex-shrink-0">
+                                      <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center group-hover:bg-orange-200 dark:group-hover:bg-orange-800 transition-colors duration-200">
+                                        <svg className="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                      </div>
+                                    </div>
+                                    <div className="ml-4 flex-1">
+                                      <h3 className="text-lg font-medium text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-200">
+                                        Pending Approvals
+                                      </h3>
+                                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                        Review and approve pending cash payout requests
+                                      </p>
+                                    </div>
+                                    <div className="ml-4">
+                                      <svg className="w-5 h-5 text-gray-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                      </svg>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </Link>
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </div>
@@ -95,9 +155,9 @@ export default function FinancialManagementPage() {
             </h3>
             <div className="mt-2 text-sm text-blue-700 dark:text-blue-400 space-y-2">
               <p>
-                The Financial Management system provides tools for managing user wallets and processing commission payouts:
+                The Financial Management system provides tools for managing user wallets, processing commission payouts, and handling cash disbursements:
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 mt-4">
                 <div>
                   <h4 className="font-medium text-blue-800 dark:text-blue-300">Top-Up Wallet Features:</h4>
                   <ul className="list-disc list-inside mt-1 space-y-1">
@@ -116,6 +176,26 @@ export default function FinancialManagementPage() {
                     <li>Automatic aggregation per user</li>
                     <li>Complete audit trail of all transactions</li>
                     <li>Real-time payout results and summaries</li>
+                                  <div>
+                                    <h4 className="font-medium text-blue-800 dark:text-blue-300">Cash Payout Features:</h4>
+                                    <ul className="list-disc list-inside mt-1 space-y-1">
+                                      <li>Create cash disbursement requests</li>
+                                      <li>Two-level approval workflow (segregation of duties)</li>
+                                      <li>Partial and full payment processing</li>
+                                      <li>Complete approval chain tracking</li>
+                                      <li>Minimum amount enforcement (1000 GHS)</li>
+                                    </ul>
+                                  </div>
+                                  <div>
+                                    <h4 className="font-medium text-blue-800 dark:text-blue-300">Approval Dashboard Features:</h4>
+                                    <ul className="list-disc list-inside mt-1 space-y-1">
+                                      <li>View all pending approval requests</li>
+                                      <li>Filter by approval level (L1/L2)</li>
+                                      <li>Quick approve or reject actions</li>
+                                      <li>View request details and history</li>
+                                      <li>Two-person rule enforcement</li>
+                                    </ul>
+                                  </div>
                   </ul>
                 </div>
               </div>
@@ -138,7 +218,7 @@ export default function FinancialManagementPage() {
             </h3>
             <div className="mt-2 text-sm text-yellow-700 dark:text-yellow-400">
               <p>
-                All financial operations are logged and audited. Ensure you have proper authorization before performing wallet top-ups or triggering commission payouts. These actions affect user balances and cannot be easily reversed.
+                All financial operations are logged and audited. Ensure you have proper authorization before performing wallet top-ups, triggering commission payouts, or approving cash disbursements. Cash payouts require two different approvers for compliance. These actions affect balances and cannot be easily reversed.
               </p>
             </div>
           </div>
