@@ -30,9 +30,41 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle token refresh
+// Normalize user objects where the API now returns `role` as an object instead of a string.
+// Extracts role.name → role (string) and role.privileges → privileges (array) for backward compat.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeUserInResponse(obj: any): any {
+  if (obj === null || obj === undefined || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) return obj.map(normalizeUserInResponse);
+
+  // Detect a user-like object: has `role` as an object with a `name` string
+  if (obj.role && typeof obj.role === 'object' && typeof obj.role.name === 'string') {
+    const roleObj = obj.role;
+    obj.role = roleObj.name;
+    if (roleObj.privileges && !obj.privileges) {
+      obj.privileges = roleObj.privileges;
+    }
+  }
+
+  // Handle paginated responses (e.g. { total, items: [...] })
+  if (Array.isArray(obj.items)) {
+    obj.items = obj.items.map(normalizeUserInResponse);
+  }
+
+  // Handle nested user references (e.g. banned_by)
+  if (obj.banned_by && typeof obj.banned_by === 'object') {
+    obj.banned_by = normalizeUserInResponse(obj.banned_by);
+  }
+
+  return obj;
+}
+
+// Response interceptor to handle token refresh and normalize user data
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    response.data = normalizeUserInResponse(response.data);
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
@@ -210,24 +242,35 @@ export interface LaunchGameFromConfigurationPayload {
 // User Management API Types
 export interface User {
   id: number;
-  email: string;
+  email: string | null;
   phone_number: string;
   full_name?: string | null;
   business_name?: string | null;
   role: string;
+  role_id?: number;
   is_active: boolean;
   is_banned: boolean;
   banned_until: string | null;
   ban_reason?: string | null;
   created_at?: string;
+  updated_at?: string;
   last_login_at?: string | null;
   lmc_public_id?: string | null;
   retailer_public_id?: string | null;
   lmc_profile?: LMCProfile;
   retailer_profile?: RetailerProfile;
+  bank_cashier_profile?: Record<string, unknown> | null;
   wallet?: Wallet;
   banned_by?: User;
+  banned_by_id?: number | null;
   deleted_at?: string | null;
+  is_soft_deleted?: boolean;
+  first_login_pending?: boolean;
+  force_password_change?: boolean;
+  department?: string | null;
+  region?: string | null;
+  privileges?: Privilege[];
+  permissions?: string[];
   roles?: string[];
 }
 
@@ -3519,18 +3562,20 @@ export const handleAPIError = (error: unknown): string => {
   const apiError = error as {
     response?: {
       data?: {
-        detail?: string;
-        message?: string;
+        detail?: unknown;
+        message?: unknown;
       };
     };
     message?: string;
   };
 
-  if (apiError.response?.data?.detail) {
-    return apiError.response.data.detail;
+  const detail = apiError.response?.data?.detail;
+  if (detail) {
+    return typeof detail === 'string' ? detail : JSON.stringify(detail);
   }
-  if (apiError.response?.data?.message) {
-    return apiError.response.data.message;
+  const message = apiError.response?.data?.message;
+  if (message) {
+    return typeof message === 'string' ? message : JSON.stringify(message);
   }
   if (apiError.message) {
     return apiError.message;

@@ -9,8 +9,22 @@ export interface Permission {
 }
 
 interface User {
-  role: string;
+  role: string | { name: string; privileges?: Privilege[] };
   privileges?: Privilege[];
+}
+
+function getRoleName(role: string | { name: string }): string {
+  return typeof role === 'object' && role !== null ? role.name : role;
+}
+
+function getUserPrivileges(user: User): Privilege[] {
+  if (user.privileges && Array.isArray(user.privileges)) {
+    return user.privileges;
+  }
+  if (typeof user.role === 'object' && user.role?.privileges) {
+    return user.role.privileges;
+  }
+  return [];
 }
 
 export const usePermissions = () => {
@@ -25,11 +39,11 @@ export const usePermissions = () => {
         if (storedUser) {
           const user: User = JSON.parse(storedUser);
 
-          if (user.privileges && Array.isArray(user.privileges)) {
-            setPrivileges(user.privileges);
+          const userPrivileges = getUserPrivileges(user);
+          if (userPrivileges.length > 0) {
+            setPrivileges(userPrivileges);
 
-            // Flatten all permissions from all privileges
-            const allPermissions: Permission[] = user.privileges.flatMap(
+            const allPermissions: Permission[] = userPrivileges.flatMap(
               privilege => privilege.permissions || []
             );
 
@@ -89,7 +103,7 @@ export const usePermissions = () => {
     if (storedUser) {
       try {
         const user: User = JSON.parse(storedUser);
-        if (user.role === 'super_admin') {
+        if (getRoleName(user.role) === 'super_admin') {
           return true;
         }
       } catch (error) {

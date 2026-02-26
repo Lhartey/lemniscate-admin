@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'backend.infinity-lotto.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'staging-backend.lemniscatehub.com',
+      },
     ],
   },
   webpack(config) {

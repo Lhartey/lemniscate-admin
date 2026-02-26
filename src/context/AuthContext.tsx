@@ -84,23 +84,39 @@ interface BannedByUser {
 }
 
 interface User {
-  email: string;
+  email: string | null;
   phone_number: string;
   id: number;
   is_active: boolean;
   is_banned: boolean;
   banned_until: string | null;
   role: string;
+  role_id?: number;
   last_login_at: string | null;
   privileges?: Privilege[];
+  permissions?: string[];
   lmc_profile?: LMCProfile;
   retailer_profile?: RetailerProfile;
   wallet?: Wallet;
   ban_reason?: string;
   banned_by?: BannedByUser;
   deleted_at?: string;
-  // Legacy fields for backward compatibility
+  full_name?: string | null;
+  first_login_pending?: boolean;
+  force_password_change?: boolean;
   username?: string;
+}
+
+function normalizeUser(data: Record<string, unknown>): User {
+  const user = { ...data } as unknown as Record<string, unknown>;
+  if (user.role && typeof user.role === 'object' && user.role !== null) {
+    const roleObj = user.role as { name: string; privileges?: Privilege[] };
+    if (!user.privileges && roleObj.privileges) {
+      user.privileges = roleObj.privileges;
+    }
+    user.role = roleObj.name;
+  }
+  return user as unknown as User;
 }
 
 interface AuthTokens {
@@ -157,7 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         }
 
         if (storedUser) {
-          parsedUser = JSON.parse(storedUser);
+          parsedUser = normalizeUser(JSON.parse(storedUser));
         }
 
         // Batch state updates together to minimize re-renders
@@ -258,7 +274,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           throw new Error("Failed to fetch user details");
         }
 
-        const userData: User = await response.json();
+        const userData: User = normalizeUser(await response.json());
 
         console.log('=== USER DATA FROM /api/auth/me ===');
         console.log('Full user data:', JSON.stringify(userData, null, 2));
@@ -401,7 +417,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         throw new Error("Failed to fetch user details");
       }
 
-      const userData: User = await response.json();
+      const userData: User = normalizeUser(await response.json());
 
       // Check if user is banned
       if (userData.is_banned) {

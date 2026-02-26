@@ -265,7 +265,7 @@ export default function TopUpWalletPage() {
                     <div className="flex items-center space-x-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                          {user.full_name || user.email.split('@')[0]}
+                          {user.full_name || user.email?.split('@')[0] || user.phone_number}
                         </p>
                         <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
                           {user.email}
