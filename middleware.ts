@@ -28,7 +28,10 @@ export function middleware(request: NextRequest) {
   }
 
   // Redirect unauthenticated users to login for protected routes
-  if (protectedRoutes.some(route => pathname.startsWith(route)) && !isAuthenticated) {
+  const isProtected = protectedRoutes.some(route =>
+    route === '/' ? pathname === '/' : pathname.startsWith(route)
+  );
+  if (isProtected && !isAuthenticated) {
     const signInUrl = new URL('/signin', request.url);
     signInUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(signInUrl);

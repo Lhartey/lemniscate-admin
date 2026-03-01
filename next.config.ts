@@ -1,8 +1,6 @@
-
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   images: {
     remotePatterns: [
       {
@@ -13,19 +11,23 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'backend.infinity-lotto.com',
       },
-      {
-        protocol: 'https',
-        hostname: 'staging-backend.lemniscatehub.com',
-      },
     ],
   },
+  // In Next.js 16, turbopack is a root-level property
+  turbopack: {
+    rules: {
+      "*.svg": {
+        loaders: ["@svgr/webpack"],
+        as: "*.js",
+      },
+    },
+  },
+  // Keep webpack for non-turbo fallback builds
   webpack(config) {
-    // Configure SVG imports to be treated as React components
     config.module.rules.push({
-      test: /\.svg$/i,
-      use: ['@svgr/webpack'],
+      test: /\.svg$/,
+      use: ["@svgr/webpack"],
     });
-
     return config;
   },
 };
