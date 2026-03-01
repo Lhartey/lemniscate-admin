@@ -277,7 +277,7 @@ export default function TopUpWalletPage() {
                         )}
                       </div>
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize w-fit ${getRoleColor(user.role)}`}>
-                        {user.role.replace('_', ' ')}
+                        {user.role?.replace('_', ' ') || 'N/A'}
                       </span>
                     </div>
                   </div>
@@ -423,7 +423,7 @@ export default function TopUpWalletPage() {
                       className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400 dark:focus:ring-blue-500"
                     />
                     <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                      This description will be recorded for auditing purposes
+                      This description will be recorded for auditing purposes (minimum 5 characters)
                     </p>
                   </div>
                 </div>
@@ -448,7 +448,7 @@ export default function TopUpWalletPage() {
             <button
               type="button"
               onClick={handleTopup}
-              disabled={!topupForm.amount.trim() || !topupForm.description.trim() || submitting}
+              disabled={!topupForm.amount.trim() || topupForm.description.trim().length < 5 || submitting}
               className="px-6 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
             >
               {submitting ? 'Processing...' : 'Top-Up Wallet'}

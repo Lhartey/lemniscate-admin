@@ -572,9 +572,9 @@ export interface TicketDetails {
   expires_at?: string;
   created_at?: string;
   stake_date?: string;
-  bet_lines?: Array<any>;
-  game?: any;
-  staked_bets?: Array<any>;
+  bet_lines?: Array<Record<string, unknown>>;
+  game?: Record<string, unknown>;
+  staked_bets?: Array<Record<string, unknown>>;
   draw_id?: string;
 }
 

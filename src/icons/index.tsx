@@ -56,7 +56,7 @@ import BellIconSvg from "./bell.svg";
 
 type SvgComponent = React.FC<{ className?: string; title?: string }>;
 
-const wrapSvg = (Svg: any): SvgComponent => {
+const wrapSvg = (Svg: SvgComponent | React.ComponentType<Record<string, unknown>>): SvgComponent => {
   const Wrapped: SvgComponent = (props) => {
     // Only render if Svg is a valid React component function
     if (typeof Svg === "function") {

@@ -157,9 +157,10 @@ export default function CashPayoutsPage() {
       }
       
       toast.success('Ticket found and validated');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Ticket lookup error:', error);
-      setTicketError(error.response?.data?.detail || 'Ticket not found or invalid');
+      const err = error as { response?: { data?: { detail?: string } } };
+      setTicketError(err.response?.data?.detail || 'Ticket not found or invalid');
       setTicketDetails(null);
     } finally {
       setTicketLoading(false);
