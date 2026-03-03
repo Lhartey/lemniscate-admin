@@ -2202,6 +2202,72 @@ export const drawAPI = {
   },
 };
 
+// Shika Transaction Fees Types
+export interface ShikaTransactionFeeItem {
+  id: number;
+  correlation_id: string;
+  fee_type: 'deposit' | 'withdrawal';
+  original_transaction_id: string;
+  original_amount: string;
+  fee_percentage: string;
+  fee_amount: string;
+  status: 'pending' | 'charged' | 'failed' | 'skipped';
+  attempts: number;
+  last_error: string | null;
+  shika_charge_id: string | null;
+  shika_balance_after: string | null;
+  retailer_user_id: number;
+  wallet_transaction_id: number;
+  ticket_id: number | null;
+  charged_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ShikaTransactionFeesReport {
+  total: number;
+  page: number;
+  page_size: number;
+  items: ShikaTransactionFeeItem[];
+}
+
+export interface ShikaTransactionFeesParams {
+  fee_type?: 'deposit' | 'withdrawal' | null;
+  status?: 'pending' | 'charged' | 'failed' | 'skipped' | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  retailer_user_id?: number | null;
+  page?: number;
+  page_size?: number;
+}
+
+export interface ShikaTransactionFeeTypeBreakdown {
+  count: number;
+  total_original_amount: string;
+  total_fee_charged: string;
+  charged_count: number;
+  failed_count: number;
+  skipped_count: number;
+  pending_count: number;
+}
+
+export interface ShikaTransactionFeesSummary {
+  period_start: string | null;
+  period_end: string | null;
+  deposit_fees: ShikaTransactionFeeTypeBreakdown;
+  withdrawal_fees: ShikaTransactionFeeTypeBreakdown;
+  grand_total_fees_charged: string;
+  current_deposit_fee_percentage: string;
+  current_withdrawal_fee_percentage: string;
+  generated_at: string;
+}
+
+export interface ShikaTransactionFeesSummaryParams {
+  start_date?: string | null;
+  end_date?: string | null;
+  fee_type?: 'deposit' | 'withdrawal' | null;
+}
+
 // Reports API Functions
 export const reportsAPI = {
   // Admin Reports
@@ -3227,6 +3293,21 @@ export const reportsAPI = {
   getDrawResult: async (params: DrawResultParams): Promise<DrawResult> => {
     const response: AxiosResponse<DrawResult> = await apiClient.get('/admin/reports/draw-result', {
       params,
+    });
+    return response.data;
+  },
+
+  // Shika Transaction Fees
+  getShikaTransactionFees: async (params?: ShikaTransactionFeesParams): Promise<ShikaTransactionFeesReport> => {
+    const response: AxiosResponse<ShikaTransactionFeesReport> = await apiClient.get('/super-admin/shika-transaction-fees', {
+      params: params || {},
+    });
+    return response.data;
+  },
+
+  getShikaTransactionFeesSummary: async (params?: ShikaTransactionFeesSummaryParams): Promise<ShikaTransactionFeesSummary> => {
+    const response: AxiosResponse<ShikaTransactionFeesSummary> = await apiClient.get('/super-admin/shika-transaction-fees/summary', {
+      params: params || {},
     });
     return response.data;
   },

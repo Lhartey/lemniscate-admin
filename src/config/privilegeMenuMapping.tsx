@@ -353,6 +353,13 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/reports/deposits-report",
     order: 35,
   },
+  "financial_shika-transaction-fees": {
+    privilegeKey: "financial_shika-transaction-fees",
+    name: "Transaction Fees",
+    icon: <PieChartIcon />,
+    path: "/financial/shika-transaction-fees",
+    order: 36,
+  },
 };
 
 /**
