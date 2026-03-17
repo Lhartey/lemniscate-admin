@@ -360,6 +360,15 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/financial/shika-transaction-fees",
     order: 36,
   },
+
+  // Ticket Management
+  "admin_tickets_ban-management": {
+    privilegeKey: "admin_tickets_ban-management",
+    name: "Ban/Unban Tickets",
+    icon: <TaskIcon />,
+    path: "/tickets/banned",
+    order: 37,
+  },
 };
 
 /**

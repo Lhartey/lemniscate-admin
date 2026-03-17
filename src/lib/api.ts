@@ -700,16 +700,66 @@ export interface BannedTicketItem {
 export interface BetLine {
   bet_type: string;
   numbers_staked: string;
-  stake_per_line: number;
+  stake_per_line: string;
   id: number;
-  line_cost: number;
-  winning_amount: number;
+  line_cost: string;
+  winning_amount: string;
   matched_numbers: string;
 }
 
 export interface BannedTicketsReport {
   total: number;
   items: BannedTicketItem[];
+}
+
+export interface BannedTicketListItem {
+  total_stake_amount: string;
+  status: string;
+  winning_amount: string;
+  ban_reason: string;
+  id: number;
+  public_id: string;
+  user_id: number;
+  game_id: number;
+  expires_at: string;
+  created_at: string;
+  stake_date: string;
+  bet_lines: BetLine[];
+  game: {
+    name: string;
+    is_active: boolean;
+    start_time: string;
+    end_time: string;
+    image_url: string;
+    winning_numbers: number[];
+    status: string;
+    id: number;
+    public_id: string;
+    template: {
+      name: string;
+      description: string;
+      game_type: string;
+      ticket_price: number;
+      winning_numbers_count: number;
+      number_range: number;
+      image_url: string;
+      id: number;
+      created_at: string;
+      updated_at: string;
+    };
+  };
+  draw_id: string;
+}
+
+export interface BannedTicketListResponse {
+  total: number;
+  items: BannedTicketListItem[];
+}
+
+export interface BannedTicketListParams {
+  skip?: number;
+  limit?: number;
+  public_id?: string;
 }
 
 export interface LiveGameSalesItem {
@@ -2154,14 +2204,22 @@ export const ticketAPI = {
   },
 
   // Ban a ticket
-  banTicket: async (ticketId: number, payload: TicketBanPayload): Promise<TicketActionResponse> => {
-    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketId}/ban`, payload);
+  banTicket: async (ticketPublicId: string, payload: TicketBanPayload): Promise<TicketActionResponse> => {
+    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketPublicId}/ban`, payload);
     return response.data;
   },
 
   // Unban a ticket
-  unbanTicket: async (ticketId: number): Promise<TicketActionResponse> => {
-    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketId}/unban`);
+  unbanTicket: async (ticketPublicId: string): Promise<TicketActionResponse> => {
+    const response: AxiosResponse<TicketActionResponse> = await apiClient.put(`/admin/tickets/${ticketPublicId}/unban`);
+    return response.data;
+  },
+
+  // List banned tickets
+  getBannedTickets: async (params?: BannedTicketListParams): Promise<BannedTicketListResponse> => {
+    const response: AxiosResponse<BannedTicketListResponse> = await apiClient.get('/admin/tickets/banned', {
+      params,
+    });
     return response.data;
   },
 };

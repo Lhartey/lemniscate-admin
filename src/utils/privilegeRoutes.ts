@@ -58,6 +58,9 @@ export const privilegeRouteMap: Record<string, string> = {
   'admin_reports_collection_lmc-wise': '/reports/collection-report',
   'admin_reports_collection_bank-wise': '/reports/collection-report',
   'admin_reports_collection_detailed': '/reports/collection-report',
+
+  // Ticket Management
+  'admin_tickets_ban-management': '/tickets/banned',
 };
 
 /**
