@@ -27,7 +27,7 @@ export const privilegeRouteMap: Record<string, string> = {
   // Financial Management - page-specific
   'financial_topup': '/financial/topup',
   'financial_payouts': '/financial/payouts',
-  'financial_cash_payouts': '/financial/cash-payouts',
+  'financial_cash-payouts': '/financial/cash-payouts',
 
   // Broadcast Messages - page-specific
   'broadcasts_send': '/broadcasts/send',
@@ -58,6 +58,9 @@ export const privilegeRouteMap: Record<string, string> = {
   'admin_reports_collection_lmc-wise': '/reports/collection-report',
   'admin_reports_collection_bank-wise': '/reports/collection-report',
   'admin_reports_collection_detailed': '/reports/collection-report',
+
+  // Reports
+  'reports_reloaded-wins': '/reports/reloaded-wins',
 
   // Ticket Management
   'admin_tickets_ban-management': '/tickets/banned',

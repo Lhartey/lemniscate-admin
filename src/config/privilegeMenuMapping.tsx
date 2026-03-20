@@ -135,8 +135,8 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     path: "/financial/payouts",
     order: 14,
   },
-  financial_cash_payouts: {
-    privilegeKey: "financial_cash_payouts",
+  "financial_cash-payouts": {
+    privilegeKey: "financial_cash-payouts",
     name: "Cash Payouts",
     icon: <PieChartIcon />,
     path: "/financial/cash-payouts",
@@ -361,13 +361,21 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
     order: 36,
   },
 
+  "reports_reloaded-wins": {
+    privilegeKey: "reports_reloaded-wins",
+    name: "Reloaded Wins",
+    icon: <PieChartIcon />,
+    path: "/reports/reloaded-wins",
+    order: 37,
+  },
+
   // Ticket Management
   "admin_tickets_ban-management": {
     privilegeKey: "admin_tickets_ban-management",
     name: "Ban/Unban Tickets",
     icon: <TaskIcon />,
     path: "/tickets/banned",
-    order: 37,
+    order: 38,
   },
 };
 

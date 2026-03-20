@@ -2326,6 +2326,52 @@ export interface ShikaTransactionFeesSummaryParams {
   fee_type?: 'deposit' | 'withdrawal' | null;
 }
 
+// Reloaded Wins types
+export interface ReloadedWinsParams {
+  start_date?: string;
+  end_date?: string;
+}
+
+export interface ReloadedWinsSummaryItem {
+  lmc_id: number;
+  lmc_public_id: string;
+  lmc_business_name: string;
+  total_reloaded: string;
+  reload_count: number;
+}
+
+export interface ReloadedWinsSummary {
+  total_reloaded: string;
+  reload_count: number;
+  items: ReloadedWinsSummaryItem[];
+}
+
+export interface ReloadedWinsDetailParams {
+  start_date?: string;
+  end_date?: string;
+  lmc_id?: number;
+  retailer_id?: number;
+  skip?: number;
+  limit?: number;
+}
+
+export interface ReloadedWinsDetailItem {
+  transaction_id: number;
+  amount: string;
+  created_at: string;
+  retailer_id: number;
+  retailer_public_id: string;
+  retailer_name: string;
+  lmc_id: number;
+  lmc_public_id: string;
+  lmc_business_name: string;
+}
+
+export interface ReloadedWinsDetailResponse {
+  total: number;
+  items: ReloadedWinsDetailItem[];
+}
+
 // Reports API Functions
 export const reportsAPI = {
   // Admin Reports
@@ -3366,6 +3412,21 @@ export const reportsAPI = {
   getShikaTransactionFeesSummary: async (params?: ShikaTransactionFeesSummaryParams): Promise<ShikaTransactionFeesSummary> => {
     const response: AxiosResponse<ShikaTransactionFeesSummary> = await apiClient.get('/super-admin/shika-transaction-fees/summary', {
       params: params || {},
+    });
+    return response.data;
+  },
+
+  // Reloaded Wins
+  getReloadedWinsSummary: async (params?: ReloadedWinsParams): Promise<ReloadedWinsSummary> => {
+    const response: AxiosResponse<ReloadedWinsSummary> = await apiClient.get('/admin/reports/reloaded-wins/summary', {
+      params,
+    });
+    return response.data;
+  },
+
+  getReloadedWinsDetail: async (params?: ReloadedWinsDetailParams): Promise<ReloadedWinsDetailResponse> => {
+    const response: AxiosResponse<ReloadedWinsDetailResponse> = await apiClient.get('/admin/reports/reloaded-wins/detail', {
+      params,
     });
     return response.data;
   },
