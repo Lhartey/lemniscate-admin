@@ -47,7 +47,7 @@ export default function TransactionFeesPage() {
         page_size: pageSize,
       };
 
-      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal';
+      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
       if (statusFilter) params.status = statusFilter as 'pending' | 'charged' | 'failed' | 'skipped';
       if (startDateFilter) params.start_date = startDateFilter;
       if (endDateFilter) params.end_date = endDateFilter;
@@ -70,7 +70,7 @@ export default function TransactionFeesPage() {
 
       if (startDateFilter) params.start_date = startDateFilter;
       if (endDateFilter) params.end_date = endDateFilter;
-      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal';
+      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
 
       const data = await reportsAPI.getShikaTransactionFeesSummary(params);
       setSummary(data);
@@ -157,6 +157,10 @@ export default function TransactionFeesPage() {
         return `${baseClasses} bg-indigo-100 text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-400`;
       case 'withdrawal':
         return `${baseClasses} bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400`;
+      case 'reload_service_fee':
+        return `${baseClasses} bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400`;
+      case 'inter_wallet_transfer':
+        return `${baseClasses} bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-400`;
       default:
         return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
     }
@@ -387,6 +391,8 @@ export default function TransactionFeesPage() {
               <option value="">All</option>
               <option value="deposit">Deposit</option>
               <option value="withdrawal">Withdrawal</option>
+              <option value="reload_service_fee">Reload Service Fee</option>
+              <option value="inter_wallet_transfer">Inter Wallet Transfer</option>
             </select>
           </div>
           <div>

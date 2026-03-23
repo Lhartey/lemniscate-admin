@@ -2264,7 +2264,7 @@ export const drawAPI = {
 export interface ShikaTransactionFeeItem {
   id: number;
   correlation_id: string;
-  fee_type: 'deposit' | 'withdrawal';
+  fee_type: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
   original_transaction_id: string;
   original_amount: string;
   fee_percentage: string;
@@ -2290,7 +2290,7 @@ export interface ShikaTransactionFeesReport {
 }
 
 export interface ShikaTransactionFeesParams {
-  fee_type?: 'deposit' | 'withdrawal' | null;
+  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | null;
   status?: 'pending' | 'charged' | 'failed' | 'skipped' | null;
   start_date?: string | null;
   end_date?: string | null;
@@ -2323,7 +2323,7 @@ export interface ShikaTransactionFeesSummary {
 export interface ShikaTransactionFeesSummaryParams {
   start_date?: string | null;
   end_date?: string | null;
-  fee_type?: 'deposit' | 'withdrawal' | null;
+  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | null;
 }
 
 // Reloaded Wins types
