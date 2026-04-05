@@ -2264,7 +2264,7 @@ export const drawAPI = {
 export interface ShikaTransactionFeeItem {
   id: number;
   correlation_id: string;
-  fee_type: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
+  fee_type: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | 'vat';
   original_transaction_id: string;
   original_amount: string;
   fee_percentage: string;
@@ -2290,7 +2290,7 @@ export interface ShikaTransactionFeesReport {
 }
 
 export interface ShikaTransactionFeesParams {
-  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | null;
+  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | 'vat' | null;
   status?: 'pending' | 'charged' | 'failed' | 'skipped' | null;
   start_date?: string | null;
   end_date?: string | null;
@@ -2314,16 +2314,22 @@ export interface ShikaTransactionFeesSummary {
   period_end: string | null;
   deposit_fees: ShikaTransactionFeeTypeBreakdown;
   withdrawal_fees: ShikaTransactionFeeTypeBreakdown;
+  reload_service_fees: ShikaTransactionFeeTypeBreakdown;
+  inter_wallet_transfer_fees: ShikaTransactionFeeTypeBreakdown;
+  vat_fees: ShikaTransactionFeeTypeBreakdown;
   grand_total_fees_charged: string;
   current_deposit_fee_percentage: string;
   current_withdrawal_fee_percentage: string;
+  current_inter_wallet_fee_percentage: string;
+  current_shika_creators_charge_percentage: string;
+  current_vat_percentage: string;
   generated_at: string;
 }
 
 export interface ShikaTransactionFeesSummaryParams {
   start_date?: string | null;
   end_date?: string | null;
-  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | null;
+  fee_type?: 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | 'vat' | null;
 }
 
 // Reloaded Wins types

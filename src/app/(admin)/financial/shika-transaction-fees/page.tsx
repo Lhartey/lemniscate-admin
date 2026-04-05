@@ -47,7 +47,7 @@ export default function TransactionFeesPage() {
         page_size: pageSize,
       };
 
-      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
+      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | 'vat';
       if (statusFilter) params.status = statusFilter as 'pending' | 'charged' | 'failed' | 'skipped';
       if (startDateFilter) params.start_date = startDateFilter;
       if (endDateFilter) params.end_date = endDateFilter;
@@ -70,7 +70,7 @@ export default function TransactionFeesPage() {
 
       if (startDateFilter) params.start_date = startDateFilter;
       if (endDateFilter) params.end_date = endDateFilter;
-      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer';
+      if (feeTypeFilter) params.fee_type = feeTypeFilter as 'deposit' | 'withdrawal' | 'reload_service_fee' | 'inter_wallet_transfer' | 'vat';
 
       const data = await reportsAPI.getShikaTransactionFeesSummary(params);
       setSummary(data);
@@ -161,6 +161,8 @@ export default function TransactionFeesPage() {
         return `${baseClasses} bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400`;
       case 'inter_wallet_transfer':
         return `${baseClasses} bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-400`;
+      case 'vat':
+        return `${baseClasses} bg-rose-100 text-rose-800 dark:bg-rose-900/20 dark:text-rose-400`;
       default:
         return `${baseClasses} bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400`;
     }
@@ -239,7 +241,7 @@ export default function TransactionFeesPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Transaction Fees Report</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Ledger of Shika Creators transaction fee attempts for deposits and withdrawals
+            Ledger of Shika Creators transaction fee attempts for deposits, withdrawals, and VAT
           </p>
         </div>
         <div className="mt-4 sm:mt-0 flex items-center space-x-3">
@@ -259,7 +261,7 @@ export default function TransactionFeesPage() {
         </div>
       ) : summary ? (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
               <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Grand Total Fees Charged</div>
               <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
@@ -284,10 +286,16 @@ export default function TransactionFeesPage() {
                 {formatPercentage(summary.current_withdrawal_fee_percentage)}
               </div>
             </div>
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+              <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Current VAT Rate</div>
+              <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
+                {formatPercentage(summary.current_vat_percentage)}
+              </div>
+            </div>
           </div>
 
           {/* Breakdown Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Deposit Breakdown */}
             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Deposit Fees</h3>
@@ -373,6 +381,49 @@ export default function TransactionFeesPage() {
                 </div>
               </div>
             </div>
+
+            {/* VAT Breakdown */}
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">VAT Fees</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Total Count</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                    {summary.vat_fees.count.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Original Volume</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                    {formatCurrency(summary.vat_fees.total_original_amount)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Fees Collected</span>
+                  <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                    {formatCurrency(summary.vat_fees.total_fee_charged)}
+                  </span>
+                </div>
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-3 grid grid-cols-4 gap-2 text-center">
+                  <div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Charged</div>
+                    <div className="text-sm font-medium text-green-600">{summary.vat_fees.charged_count}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Failed</div>
+                    <div className="text-sm font-medium text-red-600">{summary.vat_fees.failed_count}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Skipped</div>
+                    <div className="text-sm font-medium text-yellow-600">{summary.vat_fees.skipped_count}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Pending</div>
+                    <div className="text-sm font-medium text-blue-600">{summary.vat_fees.pending_count}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </>
       ) : null}
@@ -393,6 +444,7 @@ export default function TransactionFeesPage() {
               <option value="withdrawal">Withdrawal</option>
               <option value="reload_service_fee">Reload Service Fee</option>
               <option value="inter_wallet_transfer">Inter Wallet Transfer</option>
+              <option value="vat">VAT</option>
             </select>
           </div>
           <div>
