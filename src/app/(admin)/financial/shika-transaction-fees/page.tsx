@@ -191,6 +191,7 @@ export default function TransactionFeesPage() {
         { header: 'Original Amount', key: 'original_amount_formatted', width: 18 },
         { header: 'Fee %', key: 'fee_percentage', width: 10 },
         { header: 'Fee Amount', key: 'fee_amount_formatted', width: 15 },
+        { header: 'Net Amount', key: 'net_amount_formatted', width: 15 },
         { header: 'Status', key: 'status', width: 12 },
         { header: 'Attempts', key: 'attempts', width: 10 },
         { header: 'Charged At', key: 'charged_at_formatted', width: 20 },
@@ -201,6 +202,7 @@ export default function TransactionFeesPage() {
         ...item,
         original_amount_formatted: formatCurrency(item.original_amount),
         fee_amount_formatted: formatCurrency(item.fee_amount),
+        net_amount_formatted: formatCurrency(item.net_amount),
         charged_at_formatted: formatDate(item.charged_at),
         created_at_formatted: formatDate(item.created_at),
       }));
@@ -740,7 +742,7 @@ export default function TransactionFeesPage() {
             </div>
 
             {/* Amount Summary */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4 border border-gray-200 dark:border-gray-700">
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Original Amount</p>
                 <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">{formatCurrency(selectedItem.original_amount)}</p>
@@ -748,6 +750,10 @@ export default function TransactionFeesPage() {
               <div className="rounded-xl bg-green-50 dark:bg-green-900/20 p-4 border border-green-200 dark:border-green-800/40">
                 <p className="text-xs font-medium text-green-600 dark:text-green-400 uppercase tracking-wide">Fee Charged</p>
                 <p className="text-lg font-bold text-green-700 dark:text-green-300 mt-1">{formatCurrency(selectedItem.fee_amount)}</p>
+              </div>
+              <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-4 border border-blue-200 dark:border-blue-800/40">
+                <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Net Amount</p>
+                <p className="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1">{formatCurrency(selectedItem.net_amount)}</p>
               </div>
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4 border border-gray-200 dark:border-gray-700 col-span-2 sm:col-span-1">
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Fee Rate</p>

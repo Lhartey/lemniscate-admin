@@ -2269,6 +2269,7 @@ export interface ShikaTransactionFeeItem {
   original_amount: string;
   fee_percentage: string;
   fee_amount: string;
+  net_amount: string | null;
   status: 'pending' | 'charged' | 'failed' | 'skipped';
   attempts: number;
   last_error: string | null;
