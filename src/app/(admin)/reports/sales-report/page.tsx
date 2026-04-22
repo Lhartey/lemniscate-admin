@@ -86,6 +86,7 @@ export default function SalesReportPage() {
   const [productRetailerId, setProductRetailerId] = useState<number | null>(null);
   const [productRegionId, setProductRegionId] = useState<number | undefined>(undefined);
   const [productMarketIds, setProductMarketIds] = useState<number[]>([]);
+  const [productGranularity, setProductGranularity] = useState<'ticket' | 'bet_line'>('ticket');
 
   // Filter states - Sales per Day
   const [dayStartDate, setDayStartDate] = useState<string>('');
@@ -94,6 +95,7 @@ export default function SalesReportPage() {
   const [dayRetailerId, setDayRetailerId] = useState<number | null>(null);
   const [dayRegionId, setDayRegionId] = useState<number | undefined>(undefined);
   const [dayMarketIds, setDayMarketIds] = useState<number[]>([]);
+  const [dayGranularity, setDayGranularity] = useState<'ticket' | 'bet_line'>('ticket');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -212,6 +214,7 @@ export default function SalesReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        granularity: productGranularity,
       };
 
       const data = await reportsAPI.getSalesPerProduct(params);
@@ -232,6 +235,7 @@ export default function SalesReportPage() {
     productRetailerId,
     productRegionId,
     productMarketIds,
+    productGranularity,
   ]);
 
   // Fetch Sales per Day report
@@ -254,6 +258,7 @@ export default function SalesReportPage() {
         retailer_id: dayRetailerId ?? undefined,
         region_id: dayRegionId || undefined,
         market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+        granularity: dayGranularity,
       };
 
       const data = await reportsAPI.getSalesPerDay(params);
@@ -273,6 +278,7 @@ export default function SalesReportPage() {
     dayRetailerId,
     dayRegionId,
     dayMarketIds,
+    dayGranularity,
   ]);
 
   // Fetch Sales per Product Summary only
@@ -288,6 +294,7 @@ export default function SalesReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        granularity: productGranularity,
       };
 
       const data = await reportsAPI.getSalesPerProductSummary(params);
@@ -306,6 +313,7 @@ export default function SalesReportPage() {
     productRetailerId,
     productRegionId,
     productMarketIds,
+    productGranularity,
   ]);
 
   // Fetch Sales per Day Summary only
@@ -324,6 +332,7 @@ export default function SalesReportPage() {
         retailer_id: dayRetailerId ?? undefined,
         region_id: dayRegionId || undefined,
         market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+        granularity: dayGranularity,
       };
 
       const data = await reportsAPI.getSalesPerDaySummary(params);
@@ -341,6 +350,7 @@ export default function SalesReportPage() {
     dayRetailerId,
     dayRegionId,
     dayMarketIds,
+    dayGranularity,
   ]);
 
   // Load initial data
@@ -385,6 +395,7 @@ export default function SalesReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        granularity: productGranularity,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -405,6 +416,7 @@ export default function SalesReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        granularity: productGranularity,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -425,6 +437,7 @@ export default function SalesReportPage() {
         retailer_id: productRetailerId ?? undefined,
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
+        granularity: productGranularity,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -446,6 +459,7 @@ export default function SalesReportPage() {
         retailer_id: dayRetailerId ?? undefined,
         region_id: dayRegionId || undefined,
         market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+        granularity: dayGranularity,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -466,6 +480,7 @@ export default function SalesReportPage() {
         retailer_id: dayRetailerId ?? undefined,
         region_id: dayRegionId || undefined,
         market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+        granularity: dayGranularity,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -486,6 +501,7 @@ export default function SalesReportPage() {
         retailer_id: dayRetailerId ?? undefined,
         region_id: dayRegionId || undefined,
         market_ids: dayMarketIds.length > 0 ? dayMarketIds : undefined,
+        granularity: dayGranularity,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -706,9 +722,40 @@ export default function SalesReportPage() {
 
       {/* Filter Section */}
       <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-          {activeView === 'product' ? 'Filter by Product' : 'Filter by Day'}
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white">
+            {activeView === 'product' ? 'Filter by Product' : 'Filter by Day'}
+          </h3>
+
+          {/* Granularity Toggle */}
+          <div className="flex items-center space-x-2">
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">View by:</span>
+            <div className="inline-flex rounded-md shadow-sm" role="group">
+              <button
+                type="button"
+                onClick={() => activeView === 'product' ? setProductGranularity('ticket') : setDayGranularity('ticket')}
+                className={`px-4 py-2 text-sm font-medium border rounded-l-lg transition-colors ${
+                  (activeView === 'product' ? productGranularity : dayGranularity) === 'ticket'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600'
+                }`}
+              >
+                Per Ticket
+              </button>
+              <button
+                type="button"
+                onClick={() => activeView === 'product' ? setProductGranularity('bet_line') : setDayGranularity('bet_line')}
+                className={`px-4 py-2 text-sm font-medium border rounded-r-lg transition-colors ${
+                  (activeView === 'product' ? productGranularity : dayGranularity) === 'bet_line'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-600'
+                }`}
+              >
+                Per Bet
+              </button>
+            </div>
+          </div>
+        </div>
 
         {activeView === 'product' ? (
           // Sales per Product Filters

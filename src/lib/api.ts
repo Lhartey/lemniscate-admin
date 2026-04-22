@@ -1246,6 +1246,7 @@ export interface SalesPerProductParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  granularity?: 'ticket' | 'bet_line' | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1258,6 +1259,7 @@ export interface SalesPerDayParams extends PaginationParams {
   retailer_id?: number | null;
   region_id?: number | null;
   market_ids?: number[] | null;
+  granularity?: 'ticket' | 'bet_line' | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -2303,6 +2305,7 @@ export interface ShikaTransactionFeesParams {
 export interface ShikaTransactionFeeTypeBreakdown {
   count: number;
   total_original_amount: string;
+  total_net_amount: string;
   total_fee_charged: string;
   charged_count: number;
   failed_count: number;

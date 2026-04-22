@@ -129,6 +129,14 @@ export default function TransactionFeesPage() {
     return `GHS ${parseFloat(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
+  // Special formatter for VAT fees that preserves all decimal places
+  const formatVATCurrency = (value: string | null | undefined) => {
+    if (!value) return 'GHS 0.00';
+    const numValue = parseFloat(value);
+    // Keep up to 6 decimal places for VAT fees, removing trailing zeros
+    return `GHS ${numValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
+  };
+
   const formatPercentage = (value: string | null | undefined) => {
     if (!value) return '0%';
     return `${parseFloat(value)}%`;
@@ -397,13 +405,19 @@ export default function TransactionFeesPage() {
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-500 dark:text-gray-400">Original Volume</span>
                   <span className="text-sm font-medium text-gray-900 dark:text-white">
-                    {formatCurrency(summary.vat_fees.total_original_amount)}
+                    {formatVATCurrency(summary.vat_fees.total_original_amount)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Net Amount</span>
+                  <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                    {formatVATCurrency(summary.vat_fees.total_net_amount)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-sm text-gray-500 dark:text-gray-400">Fees Collected</span>
                   <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                    {formatCurrency(summary.vat_fees.total_fee_charged)}
+                    {formatVATCurrency(summary.vat_fees.total_fee_charged)}
                   </span>
                 </div>
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-3 grid grid-cols-4 gap-2 text-center">
@@ -642,12 +656,12 @@ export default function TransactionFeesPage() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900 dark:text-white">
-                      {formatCurrency(item.original_amount)}
+                      {item.fee_type === 'vat' ? formatVATCurrency(item.original_amount) : formatCurrency(item.original_amount)}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900 dark:text-white">
-                      {formatCurrency(item.fee_amount)}
+                      {item.fee_type === 'vat' ? formatVATCurrency(item.fee_amount) : formatCurrency(item.fee_amount)}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -745,15 +759,21 @@ export default function TransactionFeesPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4 border border-gray-200 dark:border-gray-700">
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Original Amount</p>
-                <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">{formatCurrency(selectedItem.original_amount)}</p>
+                <p className="text-lg font-bold text-gray-900 dark:text-white mt-1">
+                  {selectedItem.fee_type === 'vat' ? formatVATCurrency(selectedItem.original_amount) : formatCurrency(selectedItem.original_amount)}
+                </p>
               </div>
               <div className="rounded-xl bg-green-50 dark:bg-green-900/20 p-4 border border-green-200 dark:border-green-800/40">
                 <p className="text-xs font-medium text-green-600 dark:text-green-400 uppercase tracking-wide">Fee Charged</p>
-                <p className="text-lg font-bold text-green-700 dark:text-green-300 mt-1">{formatCurrency(selectedItem.fee_amount)}</p>
+                <p className="text-lg font-bold text-green-700 dark:text-green-300 mt-1">
+                  {selectedItem.fee_type === 'vat' ? formatVATCurrency(selectedItem.fee_amount) : formatCurrency(selectedItem.fee_amount)}
+                </p>
               </div>
               <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-4 border border-blue-200 dark:border-blue-800/40">
                 <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Net Amount</p>
-                <p className="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1">{formatCurrency(selectedItem.net_amount)}</p>
+                <p className="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1">
+                  {selectedItem.fee_type === 'vat' ? formatVATCurrency(selectedItem.net_amount) : formatCurrency(selectedItem.net_amount)}
+                </p>
               </div>
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-4 border border-gray-200 dark:border-gray-700 col-span-2 sm:col-span-1">
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Fee Rate</p>
