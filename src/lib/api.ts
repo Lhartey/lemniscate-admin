@@ -1050,6 +1050,7 @@ export interface WinReportItem {
   draw_name: string;
   event_number: string;
   ticket_number_masked: string;
+  ticket_public_id: string;
   staked_numbers?: string;
   lmc_id: string;
   retailer_id: string;

@@ -16,10 +16,12 @@ import {
   searchAPI,
   Region,
   Market,
+  ticketAPI,
 } from '@/lib/api';
 import DatePicker from '@/components/form/date-picker';
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
+import { Modal } from '@/components/ui/modal';
 import toast from 'react-hot-toast';
 
 type ReportView = 'product' | 'period';
@@ -103,6 +105,16 @@ export default function WinReportPage() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(100);
+
+  // Ban/Unban modal states
+  const [showBanModal, setShowBanModal] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<WinReportItem | null>(null);
+  const [banReason, setBanReason] = useState('');
+  const [banLoading, setBanLoading] = useState(false);
+
+  // Unban modal states  
+  const [showUnbanModal, setShowUnbanModal] = useState(false);
+  const [unbanLoading, setUnbanLoading] = useState(false);
 
   // Fetch game templates and configurations
   const fetchTemplatesAndConfigurations = useCallback(async () => {
@@ -498,6 +510,59 @@ export default function WinReportPage() {
       setErrorMessage('Failed to export PDF report. Please try again.');
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  // Ban ticket functionality
+  const handleBanTicket = async () => {
+    if (!selectedTicket) return;
+    if (!banReason.trim() || banReason.trim().length < 10) {
+      toast.error('Please enter a reason (at least 10 characters)');
+      return;
+    }
+
+    try {
+      setBanLoading(true);
+      const result = await ticketAPI.banTicket(selectedTicket.ticket_public_id, { reason: banReason.trim() });
+      toast.success(result.message || 'Ticket banned successfully');
+      setShowBanModal(false);
+      setSelectedTicket(null);
+      setBanReason('');
+      
+      // Refresh the current report
+      if (activeView === 'product') {
+        fetchWinsPerProduct();
+      } else {
+        fetchWinsPerPeriod();
+      }
+    } catch (error) {
+      toast.error(handleAPIError(error));
+    } finally {
+      setBanLoading(false);
+    }
+  };
+
+  // Unban ticket functionality
+  const handleUnbanTicket = async () => {
+    if (!selectedTicket) return;
+
+    try {
+      setUnbanLoading(true);
+      const result = await ticketAPI.unbanTicket(selectedTicket.ticket_public_id);
+      toast.success(result.message || 'Ticket unbanned successfully');
+      setShowUnbanModal(false);
+      setSelectedTicket(null);
+      
+      // Refresh the current report
+      if (activeView === 'product') {
+        fetchWinsPerProduct();
+      } else {
+        fetchWinsPerPeriod();
+      }
+    } catch (error) {
+      toast.error(handleAPIError(error));
+    } finally {
+      setUnbanLoading(false);
     }
   };
 
@@ -1435,6 +1500,9 @@ export default function WinReportPage() {
                 >
                   Sales Date
                 </SortableTableHeader>
+                <SortableTableHeader>
+                  Actions
+                </SortableTableHeader>
               </tr>
             </thead>
             <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -1505,6 +1573,28 @@ export default function WinReportPage() {
                         {new Date(item.sales_date_time).toLocaleTimeString()}
                       </div>
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => {
+                            setSelectedTicket(item);
+                            setShowBanModal(true);
+                          }}
+                          className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 transition-colors duration-200"
+                        >
+                          Ban
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedTicket(item);
+                            setShowUnbanModal(true);
+                          }}
+                          className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors duration-200"
+                        >
+                          Unban
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -1566,6 +1656,108 @@ export default function WinReportPage() {
           </div>
         )}
       </div>
+
+      {/* Ban Modal */}
+      <Modal isOpen={showBanModal} onClose={() => setShowBanModal(false)} showCloseButton>
+        <div className="p-6">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Ban Winning Ticket</h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+            Place a ban on this winning ticket for investigation. This prevents it from being processed or claimed.
+          </p>
+          
+          {selectedTicket && (
+            <div className="bg-gray-50 dark:bg-gray-700 rounded-md p-4 mb-6">
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="text-gray-500 dark:text-gray-400">Ticket Number:</div>
+                <div className="text-gray-900 dark:text-white font-medium">{selectedTicket.ticket_number_masked}</div>
+                <div className="text-gray-500 dark:text-gray-400">Amount Won:</div>
+                <div className="text-gray-900 dark:text-white">GHS {Number(selectedTicket.total_amount_won).toLocaleString()}</div>
+                <div className="text-gray-500 dark:text-gray-400">Win Status:</div>
+                <div className="text-gray-900 dark:text-white">{selectedTicket.win_status}</div>
+              </div>
+            </div>
+          )}
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Reason <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                placeholder="Enter reason for banning (min 10 characters)"
+                rows={3}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              />
+            </div>
+          </div>
+          
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              onClick={() => {
+                setShowBanModal(false);
+                setSelectedTicket(null);
+                setBanReason('');
+              }}
+              className="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500 transition-colors duration-200"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleBanTicket}
+              disabled={banLoading}
+              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 transition-colors duration-200"
+            >
+              {banLoading ? 'Banning...' : 'Ban Ticket'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Unban Modal */}
+      <Modal isOpen={showUnbanModal} onClose={() => setShowUnbanModal(false)} showCloseButton>
+        <div className="p-6">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Unban Winning Ticket</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+            Are you sure you want to unban this winning ticket? It will be returned to an active state.
+          </p>
+          
+          {selectedTicket && (
+            <div className="bg-gray-50 dark:bg-gray-700 rounded-md p-4 mb-6">
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="text-gray-500 dark:text-gray-400">Ticket Number:</div>
+                <div className="text-gray-900 dark:text-white font-medium">{selectedTicket.ticket_number_masked}</div>
+                <div className="text-gray-500 dark:text-gray-400">Amount Won:</div>
+                <div className="text-gray-900 dark:text-white">GHS {Number(selectedTicket.total_amount_won).toLocaleString()}</div>
+                <div className="text-gray-500 dark:text-gray-400">Win Status:</div>
+                <div className="text-gray-900 dark:text-white">{selectedTicket.win_status}</div>
+                <div className="text-gray-500 dark:text-gray-400">Game Type:</div>
+                <div className="text-gray-900 dark:text-white">{selectedTicket.game_type}</div>
+              </div>
+            </div>
+          )}
+          
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => {
+                setShowUnbanModal(false);
+                setSelectedTicket(null);
+              }}
+              className="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500 transition-colors duration-200"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleUnbanTicket}
+              disabled={unbanLoading}
+              className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 transition-colors duration-200"
+            >
+              {unbanLoading ? 'Unbanning...' : 'Confirm Unban'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
