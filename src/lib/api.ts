@@ -1060,6 +1060,8 @@ export interface WinReportItem {
   total_amount_won: string;
   win_status: string;
   payment_method?: string; // mobile_money, pos, cash_payout, cheque, or N/A
+  ban_status: boolean; 
+  ban_reason?: string; 
 }
 
 export interface WinsPerProductOverallSummary {
@@ -1158,6 +1160,7 @@ export interface WinsPerProductParams extends PaginationParams {
   region_id?: number | null;
   market_ids?: number[] | null;
   payment_method?: string | null;
+  granularity?: 'ticket' | 'bet_line' | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1173,6 +1176,7 @@ export interface WinsPerPeriodParams extends PaginationParams {
   region_id?: number | null;
   market_ids?: number[] | null;
   payment_method?: string | null;
+  granularity?: 'ticket' | 'bet_line' | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;

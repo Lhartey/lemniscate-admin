@@ -106,6 +106,9 @@ export default function WinReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(100);
 
+  // Granularity toggle state
+  const [granularity, setGranularity] = useState<'ticket' | 'bet_line'>('ticket');
+
   // Ban/Unban modal states
   const [showBanModal, setShowBanModal] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<WinReportItem | null>(null);
@@ -245,6 +248,7 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
+        granularity: granularity,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
@@ -271,6 +275,7 @@ export default function WinReportPage() {
     productRegionId,
     productMarketIds,
     productPaymentMethod,
+    granularity,
   ]);
 
   // Fetch Wins per Period report
@@ -302,6 +307,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
+        granularity: granularity,
       };
 
       const data = await reportsAPI.getWinsPerPeriod(params);
@@ -324,6 +330,7 @@ export default function WinReportPage() {
     periodRegionId,
     periodMarketIds,
     periodPaymentMethod,
+    granularity,
   ]);
 
   // Load initial data
@@ -370,6 +377,7 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -396,6 +404,7 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -422,6 +431,7 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -450,6 +460,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('CSV Export error:', error);
@@ -477,6 +488,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('XLSX Export error:', error);
@@ -504,6 +516,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
+        granularity: granularity,
       });
     } catch (error) {
       console.error('PDF Export error:', error);
@@ -592,6 +605,37 @@ export default function WinReportPage() {
   // Sorting
   const { sortedData: sortedItems, sortConfig, requestSort } = useSortableData<WinReportItem>(currentItems);
 
+  // Helper function to render ban/unban buttons based on ticket status
+  const renderTicketActionButton = (item: WinReportItem) => {
+    // Check if ticket is banned - ban_status is boolean
+    const isBanned = item.ban_status === true;
+    
+    if (isBanned) {
+      return (
+        <button
+          onClick={() => {
+            setSelectedTicket(item);
+            setShowUnbanModal(true);
+          }}
+          className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors duration-200"
+        >
+          Unban
+        </button>
+      );
+    } else {
+      return (
+        <button
+          onClick={() => {
+            setSelectedTicket(item);
+            setShowBanModal(true);
+          }}
+          className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 transition-colors duration-200"
+        >
+          Ban
+        </button>
+      );
+    }
+  };
   return (
     <div className="space-y-6 max-w-full overflow-hidden">
       {/* Header */}
@@ -684,6 +728,42 @@ export default function WinReportPage() {
           >
             Wins per Period
           </button>
+        </div>
+        
+        {/* Granularity Toggle */}
+        <div className="mt-6 flex items-center space-x-4">
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">View by:</span>
+          <div className="flex rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
+            <button
+              onClick={() => {
+                setGranularity('ticket');
+                setCurrentPage(1); // Reset pagination when changing granularity
+              }}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
+                granularity === 'ticket'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+              }`}
+            >
+              Per Ticket
+            </button>
+            <button
+              onClick={() => {
+                setGranularity('bet_line');
+                setCurrentPage(1); // Reset pagination when changing granularity
+              }}
+              className={`px-4 py-2 text-sm font-medium border-l border-gray-200 dark:border-gray-600 transition-colors ${
+                granularity === 'bet_line'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+              }`}
+            >
+              Per Bet
+            </button>
+          </div>
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {granularity === 'ticket' ? 'Shows one row per ticket' : 'Shows one row per individual bet line'}
+          </span>
         </div>
       </div>
 
@@ -1575,24 +1655,7 @@ export default function WinReportPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex space-x-2">
-                        <button
-                          onClick={() => {
-                            setSelectedTicket(item);
-                            setShowBanModal(true);
-                          }}
-                          className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 transition-colors duration-200"
-                        >
-                          Ban
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedTicket(item);
-                            setShowUnbanModal(true);
-                          }}
-                          className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors duration-200"
-                        >
-                          Unban
-                        </button>
+                        {renderTicketActionButton(item)}
                       </div>
                     </td>
                   </tr>
