@@ -1509,6 +1509,38 @@ export default function WinReportPage() {
                   Staked Numbers
                 </SortableTableHeader>
                 <SortableTableHeader
+                  sortKey="bet_type"
+                  currentSortKey={sortConfig?.key || null}
+                  sortDirection={sortConfig?.direction || null}
+                  onSort={requestSort}
+                  sortable={true}
+                >
+                  Bet Type
+                </SortableTableHeader>
+                {granularity === 'bet_line' && (
+                  <SortableTableHeader
+                    sortKey="line_winning_amount"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Line Win
+                  </SortableTableHeader>
+                )}
+                
+                {granularity === 'bet_line' && (
+                  <SortableTableHeader
+                    sortKey="matched_numbers"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Matched
+                  </SortableTableHeader>
+                )}
+                <SortableTableHeader
                   sortKey="lmc_id"
                   currentSortKey={sortConfig?.key || null}
                   sortDirection={sortConfig?.direction || null}
@@ -1610,6 +1642,25 @@ export default function WinReportPage() {
                         {item.staked_numbers || 'N/A'}
                       </div>
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {item.bet_type || 'N/A'}
+                      </div>
+                    </td>
+                    {granularity === 'bet_line' && (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-green-600 dark:text-green-400">
+                          {item.line_winning_amount ? `GHS ${Number(item.line_winning_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
+                        </div>
+                      </td>
+                    )}
+                    {granularity === 'bet_line' && (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {item.matched_numbers || 'N/A'}
+                        </div>
+                      </td>
+                    )}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {item.lmc_id}

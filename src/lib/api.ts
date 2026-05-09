@@ -1052,6 +1052,9 @@ export interface WinReportItem {
   ticket_number_masked: string;
   ticket_public_id: string;
   staked_numbers?: string;
+  bet_type?: string;
+  line_winning_amount?: string | null;
+  matched_numbers?: string | null;
   lmc_id: string;
   retailer_id: string;
   sales_region: string;
