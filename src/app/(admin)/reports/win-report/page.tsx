@@ -225,7 +225,7 @@ export default function WinReportPage() {
   }, [retailerSearchTerm, showRetailerDropdown, productLmcId, periodLmcId, activeView, searchRetailers]);
 
   // Fetch Wins per Product report
-  const fetchWinsPerProduct = useCallback(async () => {
+  const fetchWinsPerProduct = useCallback(async (overrideGranularity?: 'ticket' | 'bet_line') => {
     try {
       setLoading(true);
       setErrorMessage('');
@@ -248,7 +248,7 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
-        granularity: granularity,
+        granularity: overrideGranularity ?? granularity,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
@@ -279,7 +279,7 @@ export default function WinReportPage() {
   ]);
 
   // Fetch Wins per Period report
-  const fetchWinsPerPeriod = useCallback(async () => {
+  const fetchWinsPerPeriod = useCallback(async (overrideGranularity?: 'ticket' | 'bet_line') => {
     if (!periodStartDate || !periodEndDate) {
       setErrorMessage('Start Date and End Date are required for Wins per Period report');
       return;
@@ -307,7 +307,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
-        granularity: granularity,
+        granularity: overrideGranularity ?? granularity,
       };
 
       const data = await reportsAPI.getWinsPerPeriod(params);
@@ -738,6 +738,12 @@ export default function WinReportPage() {
               onClick={() => {
                 setGranularity('ticket');
                 setCurrentPage(1); // Reset pagination when changing granularity
+                // Reload report for the new granularity
+                if (activeView === 'product') {
+                  fetchWinsPerProduct('ticket');
+                } else {
+                  fetchWinsPerPeriod('ticket');
+                }
               }}
               className={`px-4 py-2 text-sm font-medium transition-colors ${
                 granularity === 'ticket'
@@ -751,6 +757,12 @@ export default function WinReportPage() {
               onClick={() => {
                 setGranularity('bet_line');
                 setCurrentPage(1); // Reset pagination when changing granularity
+                // Reload report for the new granularity
+                if (activeView === 'product') {
+                  fetchWinsPerProduct('bet_line');
+                } else {
+                  fetchWinsPerPeriod('bet_line');
+                }
               }}
               className={`px-4 py-2 text-sm font-medium border-l border-gray-200 dark:border-gray-600 transition-colors ${
                 granularity === 'bet_line'
