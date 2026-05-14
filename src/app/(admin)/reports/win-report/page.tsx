@@ -108,6 +108,7 @@ export default function WinReportPage() {
 
   // Granularity toggle state
   const [granularity, setGranularity] = useState<'ticket' | 'bet_line'>('ticket');
+  
 
   // Ban/Unban modal states
   const [showBanModal, setShowBanModal] = useState(false);
@@ -248,14 +249,11 @@ export default function WinReportPage() {
         region_id: productRegionId || undefined,
         market_ids: productMarketIds.length > 0 ? productMarketIds : undefined,
         payment_method: productPaymentMethod || undefined,
-        granularity: overrideGranularity ?? granularity,
+  granularity: overrideGranularity ?? granularity,
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
       console.log('Wins Per Product Data:', data);
-      console.log('First item:', data.items?.[0]);
-      console.log('First item keys:', data.items?.[0] ? Object.keys(data.items[0]) : []);
-      console.log('Summary first item:', data.summary?.[0]);
       setProductReport(data);
     } catch (error) {
       console.error('Error fetching wins per product report:', error);
@@ -276,6 +274,7 @@ export default function WinReportPage() {
     productMarketIds,
     productPaymentMethod,
     granularity,
+    
   ]);
 
   // Fetch Wins per Period report
@@ -307,7 +306,7 @@ export default function WinReportPage() {
         region_id: periodRegionId || undefined,
         market_ids: periodMarketIds.length > 0 ? periodMarketIds : undefined,
         payment_method: periodPaymentMethod || undefined,
-        granularity: overrideGranularity ?? granularity,
+  granularity: overrideGranularity ?? granularity,
       };
 
       const data = await reportsAPI.getWinsPerPeriod(params);
@@ -331,6 +330,7 @@ export default function WinReportPage() {
     periodMarketIds,
     periodPaymentMethod,
     granularity,
+    
   ]);
 
   // Load initial data
@@ -536,7 +536,9 @@ export default function WinReportPage() {
 
     try {
       setBanLoading(true);
-      const result = await ticketAPI.banTicket(selectedTicket.ticket_public_id, { reason: banReason.trim() });
+      // prefer public id, fallback to masked or numeric ticket fields
+      const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as any).ticket_number_full || (selectedTicket as any).ticket_number || '';
+      const result = await ticketAPI.banTicket(ticketIdForApi, { reason: banReason.trim(), ticket_number: selectedTicket.ticket_number_masked || ticketIdForApi });
       toast.success(result.message || 'Ticket banned successfully');
       setShowBanModal(false);
       setSelectedTicket(null);
@@ -561,7 +563,8 @@ export default function WinReportPage() {
 
     try {
       setUnbanLoading(true);
-      const result = await ticketAPI.unbanTicket(selectedTicket.ticket_public_id);
+      const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as any).ticket_number_full || (selectedTicket as any).ticket_number || '';
+      const result = await ticketAPI.unbanTicket(ticketIdForApi);
       toast.success(result.message || 'Ticket unbanned successfully');
       setShowUnbanModal(false);
       setSelectedTicket(null);
@@ -1529,7 +1532,7 @@ export default function WinReportPage() {
                 >
                   Bet Type
                 </SortableTableHeader>
-                {granularity === 'bet_line' && (
+                {granularity === 'bet_line' ? (
                   <>
                     <SortableTableHeader
                       sortKey="unit_price"
@@ -1559,7 +1562,17 @@ export default function WinReportPage() {
                       Winning Numbers
                     </SortableTableHeader>
                   </>
-                )}
+                ) : granularity === 'ticket' ? (
+                  <SortableTableHeader
+                    sortKey="winning_numbers"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Winning Numbers
+                  </SortableTableHeader>
+                ) : null}
                 <SortableTableHeader
                   sortKey="lmc_id"
                   currentSortKey={sortConfig?.key || null}
@@ -1679,7 +1692,7 @@ export default function WinReportPage() {
                         {item.bet_type || 'N/A'}
                       </div>
                     </td>
-                    {granularity === 'bet_line' && (
+                    {granularity === 'bet_line' ? (
                       <>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -1697,7 +1710,13 @@ export default function WinReportPage() {
                           </div>
                         </td>
                       </>
-                    )}
+                    ) : granularity === 'ticket' ? (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-900 dark:text-white">
+                          {item.winning_numbers || 'N/A'}
+                        </div>
+                      </td>
+                    ) : null}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
                         {item.lmc_id}

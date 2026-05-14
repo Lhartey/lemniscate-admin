@@ -502,6 +502,7 @@ export interface UserActivityParams {
 
 export interface TicketBanPayload {
   reason: string;
+  ticket_number?: string | null;
 }
 
 export interface TicketActionResponse {
@@ -1166,6 +1167,8 @@ export interface WinsPerProductParams extends PaginationParams {
   market_ids?: number[] | null;
   payment_method?: string | null;
   granularity?: 'ticket' | 'bet_line' | null;
+  /** Filter to only include banned tickets when true. */
+  is_banned?: boolean | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
@@ -1182,6 +1185,8 @@ export interface WinsPerPeriodParams extends PaginationParams {
   market_ids?: number[] | null;
   payment_method?: string | null;
   granularity?: 'ticket' | 'bet_line' | null;
+  /** Filter to only include banned tickets when true. */
+  is_banned?: boolean | null;
   export_csv?: boolean;
   export_xlsx?: boolean;
   export_pdf?: boolean;
