@@ -1055,6 +1055,8 @@ export interface WinReportItem {
   bet_type?: string;
   line_winning_amount?: string | null;
   matched_numbers?: string | null;
+  unit_price?: string | null;
+  winning_numbers?: string | null;
   lmc_id: string;
   retailer_id: string;
   sales_region: string;

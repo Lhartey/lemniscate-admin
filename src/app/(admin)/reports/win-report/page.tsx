@@ -1530,27 +1530,35 @@ export default function WinReportPage() {
                   Bet Type
                 </SortableTableHeader>
                 {granularity === 'bet_line' && (
-                  <SortableTableHeader
-                    sortKey="line_winning_amount"
-                    currentSortKey={sortConfig?.key || null}
-                    sortDirection={sortConfig?.direction || null}
-                    onSort={requestSort}
-                    sortable={true}
-                  >
-                    Line Win
-                  </SortableTableHeader>
-                )}
-                
-                {granularity === 'bet_line' && (
-                  <SortableTableHeader
-                    sortKey="matched_numbers"
-                    currentSortKey={sortConfig?.key || null}
-                    sortDirection={sortConfig?.direction || null}
-                    onSort={requestSort}
-                    sortable={true}
-                  >
-                    Matched
-                  </SortableTableHeader>
+                  <>
+                    <SortableTableHeader
+                      sortKey="unit_price"
+                      currentSortKey={sortConfig?.key || null}
+                      sortDirection={sortConfig?.direction || null}
+                      onSort={requestSort}
+                      sortable={true}
+                    >
+                      Unit Price
+                    </SortableTableHeader>
+                    <SortableTableHeader
+                      sortKey="matched_numbers"
+                      currentSortKey={sortConfig?.key || null}
+                      sortDirection={sortConfig?.direction || null}
+                      onSort={requestSort}
+                      sortable={true}
+                    >
+                      Matched
+                    </SortableTableHeader>
+                    <SortableTableHeader
+                      sortKey="winning_numbers"
+                      currentSortKey={sortConfig?.key || null}
+                      sortDirection={sortConfig?.direction || null}
+                      onSort={requestSort}
+                      sortable={true}
+                    >
+                      Winning Numbers
+                    </SortableTableHeader>
+                  </>
                 )}
                 <SortableTableHeader
                   sortKey="lmc_id"
@@ -1588,15 +1596,27 @@ export default function WinReportPage() {
                 >
                   Sales Amount
                 </SortableTableHeader>
-                <SortableTableHeader
-                  sortKey="total_amount_won"
-                  currentSortKey={sortConfig?.key || null}
-                  sortDirection={sortConfig?.direction || null}
-                  onSort={requestSort}
-                  sortable={true}
-                >
-                  Amount Won
-                </SortableTableHeader>
+                {granularity === 'ticket' ? (
+                  <SortableTableHeader
+                    sortKey="total_amount_won"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Amount Won
+                  </SortableTableHeader>
+                ) : granularity === 'bet_line' ? (
+                  <SortableTableHeader
+                    sortKey="line_winning_amount"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Line Win
+                  </SortableTableHeader>
+                ) : null}
                 <SortableTableHeader
                   sortKey="win_status"
                   currentSortKey={sortConfig?.key || null}
@@ -1660,18 +1680,23 @@ export default function WinReportPage() {
                       </div>
                     </td>
                     {granularity === 'bet_line' && (
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-green-600 dark:text-green-400">
-                          {item.line_winning_amount ? `GHS ${Number(item.line_winning_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
-                        </div>
-                      </td>
-                    )}
-                    {granularity === 'bet_line' && (
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900 dark:text-white">
-                          {item.matched_numbers || 'N/A'}
-                        </div>
-                      </td>
+                      <>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            {item.unit_price ? `GHS ${Number(item.unit_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900 dark:text-white">
+                            {item.matched_numbers || 'N/A'}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900 dark:text-white">
+                            {item.winning_numbers || 'N/A'}
+                          </div>
+                        </td>
+                      </>
                     )}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900 dark:text-white">
@@ -1693,11 +1718,19 @@ export default function WinReportPage() {
                         GHS {Number(item.ticket_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-green-600 dark:text-green-400">
-                        GHS {Number(item.total_amount_won).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </td>
+                    {granularity === 'ticket' ? (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-green-600 dark:text-green-400">
+                          GHS {Number(item.total_amount_won).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </div>
+                      </td>
+                    ) : granularity === 'bet_line' ? (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-green-600 dark:text-green-400">
+                          {item.line_winning_amount ? `GHS ${Number(item.line_winning_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
+                        </div>
+                      </td>
+                    ) : null}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={getWinStatusBadge(item.win_status)}>
                         {item.win_status}
