@@ -1535,15 +1535,6 @@ export default function WinReportPage() {
                 {granularity === 'bet_line' ? (
                   <>
                     <SortableTableHeader
-                      sortKey="unit_price"
-                      currentSortKey={sortConfig?.key || null}
-                      sortDirection={sortConfig?.direction || null}
-                      onSort={requestSort}
-                      sortable={true}
-                    >
-                      Unit Price
-                    </SortableTableHeader>
-                    <SortableTableHeader
                       sortKey="matched_numbers"
                       currentSortKey={sortConfig?.key || null}
                       sortDirection={sortConfig?.direction || null}
@@ -1600,6 +1591,17 @@ export default function WinReportPage() {
                 >
                   Region
                 </SortableTableHeader>
+                {granularity === 'bet_line' && (
+                  <SortableTableHeader
+                    sortKey="unit_price"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Unit Price
+                  </SortableTableHeader>
+                )}
                 <SortableTableHeader
                   sortKey="ticket_sales_amount"
                   currentSortKey={sortConfig?.key || null}
@@ -1696,11 +1698,6 @@ export default function WinReportPage() {
                       <>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="text-sm font-medium text-gray-900 dark:text-white">
-                            {item.unit_price ? `GHS ${Number(item.unit_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900 dark:text-white">
                             {item.matched_numbers || 'N/A'}
                           </div>
                         </td>
@@ -1737,6 +1734,13 @@ export default function WinReportPage() {
                         GHS {Number(item.ticket_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </td>
+                    {granularity === 'bet_line' && (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {item.unit_price ? `GHS ${Number(item.unit_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
+                        </div>
+                      </td>
+                    )}
                     {granularity === 'ticket' ? (
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-green-600 dark:text-green-400">
