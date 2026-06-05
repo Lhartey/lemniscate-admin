@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
-import { generateMenuFromPrivileges } from "../config/privilegeMenuMapping";
+import { generateMenuFromPrivileges, privilegeMenuMapping } from "../config/privilegeMenuMapping";
 import {
   ChevronDownIcon,
   HorizontaLDots,
@@ -33,8 +33,27 @@ const AppSidebar: React.FC = () => {
     }
 
     // Generate menu items from user's privileges
-    if (user.privileges && user.privileges.length > 0) {
-      const privilegeMenuItems = generateMenuFromPrivileges(user.privileges);
+    // If the user is a super_admin (or has no explicit privileges), show the full menu
+  const rawRole = typeof user.role === 'object' && user.role !== null ? (user.role as any).name : (user.role as string | undefined);
+  // Normalize role name into a compact lowercase string to handle variations like
+  // 'Super Admin', 'super-admin', 'super_admin', or 'SuperAdmin'
+  const roleName = rawRole ? String(rawRole).toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
+  let privilegesToUse = user.privileges;
+  if ((!privilegesToUse || privilegesToUse.length === 0) && roleName && roleName.includes('super') && roleName.includes('admin')) {
+      // Build a full privileges list from the privilegeMenuMapping so super admins see everything
+      // Construct objects matching the `Privilege` shape used across the app
+      privilegesToUse = Object.keys(privilegeMenuMapping).map((key, idx) => ({
+        id: idx + 1,
+        key,
+        display_name: (privilegeMenuMapping as any)[key].name || key,
+        description: null,
+        frontend_route: (privilegeMenuMapping as any)[key].path || null,
+        permissions: [],
+      } as any));
+    }
+
+    if (privilegesToUse && privilegesToUse.length > 0) {
+      const privilegeMenuItems = generateMenuFromPrivileges(privilegesToUse);
 
       // Convert MenuItem[] to NavItem[] format
       const convertedItems: NavItem[] = privilegeMenuItems.map(item => ({

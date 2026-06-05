@@ -1364,6 +1364,78 @@ export interface UnclaimedDetailedParams extends PaginationParams {
   export_pdf?: boolean;
 }
 
+// Bonus Tiers (Deposit Bonus Tiers) - Admin
+export interface BonusTier {
+  id: number;
+  name: string;
+  min_deposit: string;
+  max_deposit: string | null;
+  bonus_percentage: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ListBonusTiersParams {
+  skip?: number;
+  limit?: number;
+  is_active?: boolean | null;
+}
+
+// Admin Bonuses - Payout management
+export interface BonusPayoutResult {
+  processed_count: number;
+  failed_count: number;
+  total_paid: string;
+}
+
+export interface BonusRecord {
+  id: number;
+  earned_at: string;
+  amount: string;
+  payout_status: 'pending' | 'paid' | 'failed' | 'overridden';
+  paid_at?: string | null;
+  momo_number?: string | null;
+  wallet_provider?: string | null;
+  gateway_reference?: string | null;
+  failure_reason?: string | null;
+  admin_note?: string | null;
+}
+
+export interface RetailerBonusesSummaryItem {
+  retailer_user_id: number;
+  retailer_public_id: string;
+  retailer_name: string;
+  momo_number: string | null;
+  total_earned: string;
+  total_paid: string;
+  total_pending: string;
+  total_failed: string;
+}
+
+export interface RetailerBonusesSummary {
+  total: number;
+  items: RetailerBonusesSummaryItem[];
+}
+
+export interface RetailerBonusesDrilldown {
+  total: number;
+  items: BonusRecord[];
+}
+
+export interface RetailerBonusesParams extends PaginationParams {
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+// System settings (super-admin)
+export interface SystemSettings {
+  id?: number;
+  key: string;
+  value: any;
+}
+
+
 // Collection Report Types
 export interface LmcWiseCollectionItem {
   lmc_id: string;
@@ -1840,6 +1912,40 @@ export const gameAPI = {
         config_id: configId,
         end_date: endDate,
       },
+    });
+    return response.data;
+  },
+};
+
+// Bonus Management API (Admin)
+export const bonusAPI = {
+  // Bonus tiers (deposit bonus tiers)
+  listBonusTiers: async (params?: ListBonusTiersParams): Promise<BonusTier[]> => {
+    const response: AxiosResponse<BonusTier[]> = await apiClient.get('/admin/bonus-tiers/', { params });
+    return response.data;
+  },
+
+  updateBonusTier: async (tierId: number, payload: Partial<BonusTier>): Promise<BonusTier> => {
+    const response: AxiosResponse<BonusTier> = await apiClient.put(`/admin/bonus-tiers/${tierId}`, payload);
+    return response.data;
+  },
+
+  // Trigger payout job
+  triggerPayoutJob: async (): Promise<BonusPayoutResult> => {
+    const response: AxiosResponse<BonusPayoutResult> = await apiClient.post('/admin/bonuses/trigger-payout-job');
+    return response.data;
+  },
+
+  // Retry a failed bonus
+  retryBonus: async (bonusId: number): Promise<BonusRecord> => {
+    const response: AxiosResponse<BonusRecord> = await apiClient.post(`/admin/bonuses/${bonusId}/retry`);
+    return response.data;
+  },
+
+  // Override / Close a record with admin note (passed as query param admin_note)
+  overrideBonus: async (bonusId: number, adminNote: string): Promise<BonusRecord> => {
+    const response: AxiosResponse<BonusRecord> = await apiClient.post(`/admin/bonuses/${bonusId}/override`, null, {
+      params: { admin_note: adminNote },
     });
     return response.data;
   },
@@ -2453,6 +2559,22 @@ export const reportsAPI = {
     window.URL.revokeObjectURL(url);
   },
 
+  // Retailer bonuses summary report
+  getRetailerBonusesSummary: async (params?: RetailerBonusesParams): Promise<RetailerBonusesSummary> => {
+    const response: AxiosResponse<RetailerBonusesSummary> = await apiClient.get('/admin/reports/retailer-bonuses', {
+      params,
+    });
+    return response.data;
+  },
+
+  // Retailer bonuses drilldown
+  getRetailerBonusesDrilldown: async (retailerUserId: number, params?: RetailerBonusesParams): Promise<RetailerBonusesDrilldown> => {
+    const response: AxiosResponse<RetailerBonusesDrilldown> = await apiClient.get(`/admin/reports/retailer-bonuses/${retailerUserId}`, {
+      params,
+    });
+    return response.data;
+  },
+  
   // Export live game sales as XLSX
   exportLiveGameSalesXLSX: async (): Promise<void> => {
     const response = await apiClient.get('/admin/reports/live-game-sales', {
@@ -2658,6 +2780,17 @@ export const reportsAPI = {
     const response: AxiosResponse<CompanyReport> = await apiClient.get('/admin/reports/company-report', {
       params,
     });
+    return response.data;
+  },
+
+  // Bonus tiers
+  listBonusTiers: async (): Promise<any[]> => {
+    const response: AxiosResponse<any[]> = await apiClient.get('/api/admin/bonus-tiers/');
+    return response.data;
+  },
+
+  updateBonusTier: async (tierId: number | string, payload: any): Promise<any> => {
+    const response: AxiosResponse<any> = await apiClient.put(`/api/admin/bonus-tiers/${tierId}`, payload);
     return response.data;
   },
 
@@ -3635,6 +3768,8 @@ export interface SystemSettings {
   winning_ticket_expiration_days: number;
   password_reset_token_lifetime_hours: number;
   retailer_activity_days_threshold: number;
+  lmc_commission?: number; // General commission applied to LMCs (percentage)
+  retailer_bonus?: number; // Bonus percentage applied to retailers
 }
 
 export interface UpdateSystemSettingsPayload {
@@ -3643,6 +3778,8 @@ export interface UpdateSystemSettingsPayload {
   winning_ticket_expiration_days?: number;
   password_reset_token_lifetime_hours?: number;
   retailer_activity_days_threshold?: number;
+  lmc_commission?: number;
+  retailer_bonus?: number;
 }
 
 // Access Control API Types

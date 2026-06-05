@@ -15,6 +15,8 @@ const SystemSettingsPage: React.FC = () => {
     winning_ticket_expiration_days: 0,
     password_reset_token_lifetime_hours: 0,
     retailer_activity_days_threshold: 0,
+    lmc_commission: 0,
+    retailer_bonus: 0,
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(true);
@@ -38,6 +40,8 @@ const SystemSettingsPage: React.FC = () => {
         winning_ticket_expiration_days: currentSettings.winning_ticket_expiration_days,
         password_reset_token_lifetime_hours: currentSettings.password_reset_token_lifetime_hours,
         retailer_activity_days_threshold: currentSettings.retailer_activity_days_threshold,
+        lmc_commission: currentSettings.lmc_commission ?? 0,
+        retailer_bonus: currentSettings.retailer_bonus ?? 0,
       });
     } catch (err) {
       setError(handleAPIError(err));
@@ -95,6 +99,13 @@ const SystemSettingsPage: React.FC = () => {
 
     if (formData.retailer_activity_days_threshold === undefined || formData.retailer_activity_days_threshold < 1) {
       errors.retailer_activity_days_threshold = "Retailer activity days threshold must be at least 1";
+    }
+
+    if (formData.lmc_commission === undefined || formData.lmc_commission < 0) {
+      errors.lmc_commission = "LMC commission must be a non-negative percentage";
+    }
+    if (formData.retailer_bonus === undefined || formData.retailer_bonus < 0) {
+      errors.retailer_bonus = "Retailer bonus must be a non-negative percentage";
     }
 
     setValidationErrors(errors);
@@ -291,6 +302,52 @@ const SystemSettingsPage: React.FC = () => {
               </p>
             </div>
 
+            {/* LMC Commission */}
+            <div>
+              <Label htmlFor="lmc_commission">
+                LMC Commission (%)
+              </Label>
+              <Input
+                type="number"
+                id="lmc_commission"
+                name="lmc_commission"
+                placeholder="0"
+                defaultValue={formData.lmc_commission}
+                onChange={handleInputChange}
+                min="0"
+                step={0.01}
+                error={!!validationErrors.lmc_commission}
+                hint={validationErrors.lmc_commission}
+                className="mt-1"
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                General commission percentage applied to LMCs (e.g., 5 for 5%).
+              </p>
+            </div>
+
+            {/* Retailer Bonus */}
+            <div>
+              <Label htmlFor="retailer_bonus">
+                Retailer Bonus (%)
+              </Label>
+              <Input
+                type="number"
+                id="retailer_bonus"
+                name="retailer_bonus"
+                placeholder="0"
+                defaultValue={formData.retailer_bonus}
+                onChange={handleInputChange}
+                min="0"
+                step={0.01}
+                error={!!validationErrors.retailer_bonus}
+                hint={validationErrors.retailer_bonus}
+                className="mt-1"
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Bonus percentage applied to retailers (e.g., 2.5 for 2.5%).
+              </p>
+            </div>
+
             {/* Submit Button */}
             <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-gray-700">
               <button
@@ -385,6 +442,26 @@ const SystemSettingsPage: React.FC = () => {
                 {settings.general_kiosk_password ? "Configured" : "Not Set"}
               </dd>
             </div>
+            {settings.lmc_commission !== undefined && (
+              <div>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                  LMC Commission
+                </dt>
+                <dd className="mt-1 text-sm text-gray-900 dark:text-white">
+                  {settings.lmc_commission}%
+                </dd>
+              </div>
+            )}
+            {settings.retailer_bonus !== undefined && (
+              <div>
+                <dt className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Retailer Bonus
+                </dt>
+                <dd className="mt-1 text-sm text-gray-900 dark:text-white">
+                  {settings.retailer_bonus}%
+                </dd>
+              </div>
+            )}
           </div>
         </div>
       )}
