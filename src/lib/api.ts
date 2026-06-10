@@ -2755,7 +2755,7 @@ export const reportsAPI = {
   },
 
   getLMCCommissionPayouts: async (params?: DateRangeParams & PaginationParams & { export_csv?: boolean; export_xlsx?: boolean }): Promise<LMCCommissionPayoutReport> => {
-    const response: AxiosResponse<LMCCommissionPayoutReport> = await apiClient.get('/admin/reports/-commissions', {
+    const response: AxiosResponse<LMCCommissionPayoutReport> = await apiClient.get('/admin/reports/lmc-commissions', {
       params,
     });
     return response.data;

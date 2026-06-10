@@ -71,7 +71,12 @@ export default function BonusPayoutsPage() {
       const intervalDays = ((settings as unknown as Record<string, unknown>)['bonus_payout_interval_days'] as number | null) ?? null;
 
       // Step 2: get pending bonus summary
-      const summary = await reportsAPI.getRetailerBonusesSummary({ skip: 0, limit: 1000 });
+      // Use a reasonable limit and include current date filters if they exist
+      const params: Record<string, string | number> = { skip: 0, limit: 500 };
+      if (startDate) params.start_date = startDate;
+      if (endDate) params.end_date = endDate;
+
+      const summary = await reportsAPI.getRetailerBonusesSummary(params);
       const retailersWithPending = (summary.items || []).filter((it: RetailerBonusesSummaryItem) => parseFloat(it.total_pending || '0') > 0);
 
       if (!retailersWithPending.length) {
