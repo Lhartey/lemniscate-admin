@@ -31,7 +31,7 @@ export default function CollectionReportPage() {
 
   // Loading states
   const [loading, setLoading] = useState(false);
-  const [loadingLmcs, setLoadingLmcs] = useState(false);
+  const [_loadingLmcs, setLoadingLmcs] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   // Search states

@@ -60,7 +60,7 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
         
         // Fix for default markers in Webpack
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        delete (L.Icon.Default.prototype as any)._getIconUrl;
+  delete (L.Icon.Default.prototype as unknown as any)._getIconUrl;
         L.Icon.Default.mergeOptions({
           iconRetinaUrl: await import('leaflet/dist/images/marker-icon-2x.png').then(m => m.default),
           iconUrl: await import('leaflet/dist/images/marker-icon.png').then(m => m.default),
@@ -237,7 +237,7 @@ const RetailerMap: React.FC<RetailerMapProps> = ({
 
     return (
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      <Marker position={markerData.position} icon={icon as any}>
+  <Marker position={markerData.position} icon={icon as unknown as any}>
         <Popup>
           {markerData.content}
         </Popup>

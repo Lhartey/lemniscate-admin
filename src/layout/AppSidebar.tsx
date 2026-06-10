@@ -18,6 +18,9 @@ type NavItem = {
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
+// Minimal privilege shape used for sidebar runtime checks / injection
+type PrivilegeLike = { id: number; key: string; display_name: string; description: string | null; frontend_route: string | null; permissions: unknown[] };
+
 const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
@@ -34,7 +37,7 @@ const AppSidebar: React.FC = () => {
 
     // Generate menu items from user's privileges
     // If the user is a super_admin (or has no explicit privileges), show the full menu
-  const rawRole = typeof user.role === 'object' && user.role !== null ? (user.role as any).name : (user.role as string | undefined);
+  const rawRole = typeof user.role === 'object' && user.role !== null ? (user.role as unknown as { name?: string }).name : (user.role as string | undefined);
   // Normalize role name into a compact lowercase string to handle variations like
   // 'Super Admin', 'super-admin', 'super_admin', or 'SuperAdmin'
   const roleName = rawRole ? String(rawRole).toLowerCase().replace(/[^a-z0-9]/g, '') : undefined;
@@ -45,14 +48,34 @@ const AppSidebar: React.FC = () => {
       privilegesToUse = Object.keys(privilegeMenuMapping).map((key, idx) => ({
         id: idx + 1,
         key,
-        display_name: (privilegeMenuMapping as any)[key].name || key,
+  display_name: (privilegeMenuMapping as unknown as Record<string, { name?: string; path?: string }>)[key].name || key,
         description: null,
-        frontend_route: (privilegeMenuMapping as any)[key].path || null,
+  frontend_route: (privilegeMenuMapping as unknown as Record<string, { name?: string; path?: string }>)[key].path || null,
         permissions: [],
-      } as any));
+  })) as unknown as typeof user.privileges;
     }
 
     if (privilegesToUse && privilegesToUse.length > 0) {
+      // Debug: print role and privilege keys so it's easy to see why menu items may be hidden
+      try {
+        // eslint-disable-next-line no-console
+        console.debug('[AppSidebar] roleName:', roleName, 'privilege keys:', (privilegesToUse || []).map(p => p.key));
+      } catch {}
+
+      // Developer override: if NEXT_PUBLIC_FORCE_SHOW_BONUS is 'true', add the financial_bonus privilege locally
+      // This is a dev/test helper only and requires restarting the dev server with the env var set.
+      if (process.env.NEXT_PUBLIC_FORCE_SHOW_BONUS === 'true') {
+        try {
+          if (!privilegesToUse.some((p: PrivilegeLike) => p.key === 'financial_bonus')) {
+            (privilegesToUse as unknown as PrivilegeLike[]).push({ id: 999999, key: 'financial_bonus', display_name: 'Bonus Payout', description: null, frontend_route: '/financial/bonus', permissions: [] });
+            // eslint-disable-next-line no-console
+            console.debug('[AppSidebar] NEXT_PUBLIC_FORCE_SHOW_BONUS enabled — injected financial_bonus into privileges');
+          }
+        } catch {
+          // ignore
+        }
+      }
+
       const privilegeMenuItems = generateMenuFromPrivileges(privilegesToUse);
 
       // Convert MenuItem[] to NavItem[] format

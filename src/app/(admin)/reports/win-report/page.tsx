@@ -63,8 +63,8 @@ export default function WinReportPage() {
   const [loading, setLoading] = useState(false);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
-  const [loadingLmcs, setLoadingLmcs] = useState(false);
-  const [loadingRetailers, setLoadingRetailers] = useState(false);
+  const [_loadingLmcs, setLoadingLmcs] = useState(false);
+  const [_loadingRetailers, setLoadingRetailers] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Search states
@@ -253,7 +253,6 @@ export default function WinReportPage() {
       };
 
       const data = await reportsAPI.getWinsPerProduct(params);
-      console.log('Wins Per Product Data:', data);
       setProductReport(data);
     } catch (error) {
       console.error('Error fetching wins per product report:', error);
@@ -537,7 +536,7 @@ export default function WinReportPage() {
     try {
       setBanLoading(true);
       // prefer public id, fallback to masked or numeric ticket fields
-      const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as any).ticket_number_full || (selectedTicket as any).ticket_number || '';
+  const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as unknown as Record<string, string | undefined>)['ticket_number_full'] || (selectedTicket as unknown as Record<string, string | undefined>)['ticket_number'] || '';
       const result = await ticketAPI.banTicket(ticketIdForApi, { reason: banReason.trim(), ticket_number: selectedTicket.ticket_number_masked || ticketIdForApi });
       toast.success(result.message || 'Ticket banned successfully');
       setShowBanModal(false);
@@ -563,7 +562,7 @@ export default function WinReportPage() {
 
     try {
       setUnbanLoading(true);
-      const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as any).ticket_number_full || (selectedTicket as any).ticket_number || '';
+      const ticketIdForApi = selectedTicket.ticket_public_id || selectedTicket.ticket_number_masked || (selectedTicket as unknown as Record<string, string | undefined>)['ticket_number_full'] || (selectedTicket as unknown as Record<string, string | undefined>)['ticket_number'] || '';
       const result = await ticketAPI.unbanTicket(ticketIdForApi);
       toast.success(result.message || 'Ticket unbanned successfully');
       setShowUnbanModal(false);

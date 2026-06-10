@@ -12,18 +12,18 @@ import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 // User role colors and badges
-const normalizeRole = (role: any): string => {
+const normalizeRole = (role: unknown): string => {
   if (!role) return '';
   // role can be a string, an object like { name: 'super_admin' }, or an array
   if (Array.isArray(role)) {
-    const first = role[0];
-    return typeof first === 'string' ? first : first?.name || '';
+    const first = role[0] as unknown;
+    return typeof first === 'string' ? first : (first as { name?: string })?.name || '';
   }
-  if (typeof role === 'object') return role.name || '';
+  if (typeof role === 'object' && role !== null) return (role as { name?: string }).name || '';
   return String(role);
 };
 
-const getRoleBadge = (role: any) => {
+const getRoleBadge = (role: unknown) => {
   const r = normalizeRole(role);
   const roleConfig = {
     'super_admin': { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Super Admin' },

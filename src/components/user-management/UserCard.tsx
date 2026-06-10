@@ -16,13 +16,23 @@ interface UserCardProps {
 
 const UserCard: React.FC<UserCardProps> = ({ user, onStatusToggle, onBan, onTopup, onApproved, showApprovalActions = true }) => {
   const getRoleBadge = (role: string) => {
-    const normalizeRole = (r: any): string => {
+    const normalizeRole = (r: unknown): string => {
       if (!r) return '';
+
       if (Array.isArray(r)) {
         const first = r[0];
-        return typeof first === 'string' ? first : first?.name || '';
+        if (typeof first === 'string') return first;
+        if (first && typeof first === 'object' && 'name' in first) {
+          return (first as { name?: string }).name || '';
+        }
+        return '';
       }
-      if (typeof r === 'object') return r.name || '';
+
+      if (typeof r === 'object' && r !== null) {
+        if ('name' in r) return (r as { name?: string }).name || '';
+        return '';
+      }
+
       return String(r);
     };
     const normalized = normalizeRole(role);

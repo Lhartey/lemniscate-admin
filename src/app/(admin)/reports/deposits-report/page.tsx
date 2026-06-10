@@ -25,8 +25,8 @@ export default function DepositsReportPage() {
 
   // Loading states
   const [loading, setLoading] = useState(false);
-  const [loadingLmcs, setLoadingLmcs] = useState(false);
-  const [loadingRetailers, setLoadingRetailers] = useState(false);
+  const [_loadingLmcs, setLoadingLmcs] = useState(false);
+  const [_loadingRetailers, setLoadingRetailers] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   // Search states

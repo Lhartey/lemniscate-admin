@@ -503,12 +503,34 @@ export const generateMenuFromPrivileges = (
         categorizedPrivileges[category].push(menuItem);
         seenPaths.add(itemPath);
       }
+      // If the privilege is cash-payouts, also expose the bonus menu item so they share the same privilege
+      if (privilege.key === 'financial_cash-payouts' || privilege.key === 'financial_cash_payouts') {
+        const bonusItem = privilegeMenuMapping['financial_bonus'];
+        if (bonusItem) {
+          const bonusPath = bonusItem.path || bonusItem.privilegeKey;
+          if (!seenPaths.has(bonusPath)) {
+            categorizedPrivileges[category].push(bonusItem);
+            seenPaths.add(bonusPath);
+          }
+        }
+      }
     } else {
       // Standalone privileges (like dashboard, system_settings)
       const itemPath = menuItem.path || menuItem.privilegeKey;
       if (!seenPaths.has(itemPath)) {
         standalonePrivileges.push(menuItem);
         seenPaths.add(itemPath);
+      }
+      // Also handle case where a cash-payouts standalone privilege should expose bonus
+      if (privilege.key === 'financial_cash-payouts' || privilege.key === 'financial_cash_payouts') {
+        const bonusItem = privilegeMenuMapping['financial_bonus'];
+        if (bonusItem) {
+          const bonusPath = bonusItem.path || bonusItem.privilegeKey;
+          if (!seenPaths.has(bonusPath)) {
+            standalonePrivileges.push(bonusItem);
+            seenPaths.add(bonusPath);
+          }
+        }
       }
     }
   }

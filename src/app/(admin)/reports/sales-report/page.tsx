@@ -60,10 +60,10 @@ export default function SalesReportPage() {
 
   // Loading states
   const [loading, setLoading] = useState(false);
-  const [loadingSummary, setLoadingSummary] = useState(false);
+  const [_loadingSummary, setLoadingSummary] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
-  const [loadingLmcs, setLoadingLmcs] = useState(false);
-  const [loadingRetailers, setLoadingRetailers] = useState(false);
+  const [_loadingLmcs, setLoadingLmcs] = useState(false);
+  const [_loadingRetailers, setLoadingRetailers] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingSummary, setIsExportingSummary] = useState(false);
 

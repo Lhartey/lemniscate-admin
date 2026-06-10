@@ -1432,7 +1432,7 @@ export interface RetailerBonusesParams extends PaginationParams {
 export interface SystemSettings {
   id?: number;
   key: string;
-  value: any;
+  value: unknown;
 }
 
 
@@ -2755,7 +2755,7 @@ export const reportsAPI = {
   },
 
   getLMCCommissionPayouts: async (params?: DateRangeParams & PaginationParams & { export_csv?: boolean; export_xlsx?: boolean }): Promise<LMCCommissionPayoutReport> => {
-    const response: AxiosResponse<LMCCommissionPayoutReport> = await apiClient.get('/admin/reports/lmc-commissions', {
+    const response: AxiosResponse<LMCCommissionPayoutReport> = await apiClient.get('/admin/reports/-commissions', {
       params,
     });
     return response.data;
@@ -2784,13 +2784,13 @@ export const reportsAPI = {
   },
 
   // Bonus tiers
-  listBonusTiers: async (): Promise<any[]> => {
-    const response: AxiosResponse<any[]> = await apiClient.get('/api/admin/bonus-tiers/');
+  listBonusTiers: async (): Promise<BonusTier[]> => {
+    const response: AxiosResponse<BonusTier[]> = await apiClient.get('/api/admin/bonus-tiers/');
     return response.data;
   },
 
-  updateBonusTier: async (tierId: number | string, payload: any): Promise<any> => {
-    const response: AxiosResponse<any> = await apiClient.put(`/api/admin/bonus-tiers/${tierId}`, payload);
+  updateBonusTier: async (tierId: number | string, payload: Partial<BonusTier>): Promise<BonusTier> => {
+    const response: AxiosResponse<BonusTier> = await apiClient.put(`/api/admin/bonus-tiers/${tierId}`, payload);
     return response.data;
   },
 
@@ -3770,6 +3770,15 @@ export interface SystemSettings {
   retailer_activity_days_threshold: number;
   lmc_commission?: number; // General commission applied to LMCs (percentage)
   retailer_bonus?: number; // Bonus percentage applied to retailers
+  // Bonus payout configuration
+  bonus_payment_method?: 'wallet' | 'momo';
+  // For MoMo payments, schedule can be 'instant' (triggered immediately when admin runs job),
+  // 'daily', 'weekly', 'monthly', or 'custom' (custom number of days stored in momo_payout_interval_days)
+  momo_payout_schedule?: 'instant' | 'daily' | 'weekly' | 'monthly' | 'custom';
+  // If schedule is 'custom', this contains the number of days; otherwise may be null
+  momo_payout_interval_days?: number | null;
+  // On MoMo failure: 'notify' (leave failed for manual review), 'retry' (retry on next job), 'fallback_wallet' (credit wallet)
+  momo_failure_handling?: 'notify' | 'retry' | 'fallback_wallet';
 }
 
 export interface UpdateSystemSettingsPayload {
@@ -3780,6 +3789,10 @@ export interface UpdateSystemSettingsPayload {
   retailer_activity_days_threshold?: number;
   lmc_commission?: number;
   retailer_bonus?: number;
+  bonus_payment_method?: 'wallet' | 'momo';
+  momo_payout_schedule?: 'instant' | 'daily' | 'weekly' | 'monthly' | 'custom';
+  momo_payout_interval_days?: number | null;
+  momo_failure_handling?: 'notify' | 'retry' | 'fallback_wallet';
 }
 
 // Access Control API Types

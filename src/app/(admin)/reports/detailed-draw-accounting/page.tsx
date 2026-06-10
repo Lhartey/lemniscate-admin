@@ -161,7 +161,7 @@ export default function DetailedDrawAccountingPage() {
   const totalTickets = report?.total || 0;
   const totalAmountStaked = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.amount_staked), 0) || 0;
   const totalWinningAmount = report?.items.reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
-  const totalClaimedAmount = report?.items
+  const _totalClaimedAmount = report?.items
     .filter((item: DetailedDrawAccountingItem) => item.claim_status?.toLowerCase() === 'claimed')
     .reduce((sum: number, item: DetailedDrawAccountingItem) => sum + Number(item.winning_amount), 0) || 0;
 
@@ -209,7 +209,7 @@ export default function DetailedDrawAccountingPage() {
     return acc;
   }, {}) || {};
 
-  const retailerSummaries = Object.values(ticketsByRetailer);
+  const _retailerSummaries = Object.values(ticketsByRetailer);
 
   // Handle CSV export
   const handleCSVExport = async () => {

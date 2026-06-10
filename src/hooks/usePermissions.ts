@@ -181,7 +181,7 @@ export const usePermissions = () => {
 
     // Fallback: deny access
     return false;
-  }, [privileges, hasPrivilege]);
+  }, [hasPrivilege]);
 
   const hasAnyPermission = useCallback((permissionNames: string[]): boolean => {
     return permissionNames.some(name => hasPermission(name));

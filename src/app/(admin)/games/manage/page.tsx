@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -65,9 +66,6 @@ const ManageGames: React.FC = () => {
         gameAPI.listGames(params),
         gameConfigurationAPI.listConfigurations()
       ]);
-      console.log('Fetched configurations in manage games:', configurationsData);
-      console.log('Available configs (no active game):', configurationsData.filter(c => !c.has_active_game).map(c => c.name));
-      console.log('Blocked configs (has active game):', configurationsData.filter(c => c.has_active_game).map(c => c.name));
       setGames(gamesData);
       setConfigurations(configurationsData);
 

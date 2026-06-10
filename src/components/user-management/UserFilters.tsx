@@ -19,7 +19,7 @@ const UserFilters: React.FC<UserFiltersProps> = ({ filters, onFilterChange, onSe
   };
 
   // Filter markets based on selected region
-  const filteredMarkets = filters.region_id
+  const _filteredMarkets = filters.region_id
     ? markets.filter(market => market.region_id === filters.region_id)
     : markets;
 

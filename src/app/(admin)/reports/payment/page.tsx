@@ -31,8 +31,8 @@ export default function PaymentReportsPage() {
   // Loading states
   const [loading, setLoading] = useState(false);
   const [loadingConfigurations, setLoadingConfigurations] = useState(false);
-  const [loadingLmcs, setLoadingLmcs] = useState(false);
-  const [loadingRetailers, setLoadingRetailers] = useState(false);
+  const [_loadingLmcs, setLoadingLmcs] = useState(false);
+  const [_loadingRetailers, setLoadingRetailers] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Search states

@@ -25,8 +25,6 @@ const GameConfigurations: React.FC = () => {
     try {
       setLoading(true);
       const configurationsData = await gameConfigurationAPI.listConfigurations();
-      console.log('Fetched configurations:', configurationsData);
-      console.log('Configs with active games:', configurationsData.filter(c => c.has_active_game).map(c => ({ id: c.id, name: c.name, has_active_game: c.has_active_game })));
       setConfigurations(configurationsData);
       setError('');
     } catch (err) {

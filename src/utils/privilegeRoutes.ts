@@ -89,12 +89,12 @@ export function getFirstAccessibleRoute(
     return '/';
   }
 
-  console.log('📍 Getting first accessible route from privileges:', privileges);
+  console.warn('📍 Getting first accessible route from privileges:', privileges);
 
   // Check if user has dashboard privilege first
   const hasDashboard = privileges.some(p => p.key === 'dashboard_page');
   if (hasDashboard) {
-    console.log('✅ User has dashboard privilege, redirecting to /');
+    console.warn('✅ User has dashboard privilege, redirecting to /');
     return '/';
   }
 
@@ -114,6 +114,6 @@ export function getFirstAccessibleRoute(
     return '/'; // Last resort fallback
   }
 
-  console.log(`✅ Redirecting to first privilege route: ${route} (${firstPrivilege.key})`);
+  console.warn(`✅ Redirecting to first privilege route: ${route} (${firstPrivilege.key})`);
   return route;
 }

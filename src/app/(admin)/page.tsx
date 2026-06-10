@@ -41,7 +41,7 @@ export default function Dashboard() {
   const [userRegistrations, setUserRegistrations] = useState<UserRegistrationAnalytics[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueAnalytics[]>([]);
   const [gamePerformance, setGamePerformance] = useState<GamePerformanceAnalytics[]>([]);
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [_recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
   const [winningTicketsList, setWinningTicketsList] = useState<WinReportItem[]>([]);
   const [retailers, setRetailers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +179,7 @@ export default function Dashboard() {
     }).format(numValue);
   };
 
-  const formatDate = (dateString: string) => {
+  const _formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -188,7 +188,7 @@ export default function Dashboard() {
     });
   };
 
-  const getActionIcon = (action: string) => {
+  const _getActionIcon = (action: string) => {
     if (action.includes('create') || action.includes('add')) {
       return (
         <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">

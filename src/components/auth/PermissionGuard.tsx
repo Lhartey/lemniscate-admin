@@ -27,7 +27,7 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
 
     const routeToCheck = requiredRoute || pathname;
 
-    console.log(`PermissionGuard checking route: ${routeToCheck}`);
+    console.warn(`PermissionGuard checking route: ${routeToCheck}`);
 
     if (!hasRouteAccess(routeToCheck)) {
       // Smart fallback: use specified fallback or find first accessible route based on privileges
@@ -36,13 +36,13 @@ export const PermissionGuard: React.FC<PermissionGuardProps> = ({
       if (!redirectTo) {
         // Use the user's privileges to determine where to redirect
         redirectTo = getFirstAccessibleRoute(user?.privileges);
-        console.log(`PermissionGuard: Using first accessible route from privileges: ${redirectTo}`);
+        console.warn(`PermissionGuard: Using first accessible route from privileges: ${redirectTo}`);
       }
 
-      console.log(`PermissionGuard: Access denied to ${routeToCheck}, redirecting to ${redirectTo}`);
+      console.warn(`PermissionGuard: Access denied to ${routeToCheck}, redirecting to ${redirectTo}`);
       router.push(redirectTo);
     } else {
-      console.log(`PermissionGuard: Access granted to ${routeToCheck}`);
+      console.warn(`PermissionGuard: Access granted to ${routeToCheck}`);
     }
   }, [hasRouteAccess, loading, requiredRoute, pathname, router, fallbackPath, user]);
 

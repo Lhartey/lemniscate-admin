@@ -276,11 +276,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         const userData: User = normalizeUser(await response.json());
 
-        console.log('=== USER DATA FROM /api/auth/me ===');
-        console.log('Full user data:', JSON.stringify(userData, null, 2));
-        console.log('Privileges:', userData.privileges);
-        console.log('Number of privileges:', userData.privileges?.length || 0);
-        console.log('=== END USER DATA ===');
+        console.warn('=== USER DATA FROM /api/auth/me ===');
+        console.warn('Full user data:', JSON.stringify(userData, null, 2));
+        console.warn('Privileges:', userData.privileges);
+        console.warn('Number of privileges:', userData.privileges?.length || 0);
+        console.warn('=== END USER DATA ===');
 
         // Check if user is banned
         if (userData.is_banned) {
@@ -346,14 +346,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           router.push("/change-password");
         } else {
           // Determine where to redirect based on privileges
-          console.log('=== REDIRECT LOGIC DEBUG ===');
-          console.log('User role:', userData.role);
-          console.log('User privileges:', userData.privileges);
+          console.warn('=== REDIRECT LOGIC DEBUG ===');
+          console.warn('User role:', userData.role);
+          console.warn('User privileges:', userData.privileges);
 
           const redirectPath = getFirstAccessibleRoute(userData.privileges);
 
-          console.log('Final redirect path:', redirectPath);
-          console.log('=== END REDIRECT DEBUG ===');
+          console.warn('Final redirect path:', redirectPath);
+          console.warn('=== END REDIRECT DEBUG ===');
 
           router.push(redirectPath);
         }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { systemSettingsAPI, handleAPIError, SystemSettings, UpdateSystemSettingsPayload } from "@/lib/api";
+import { systemSettingsAPI, handleAPIError, SystemSettings, UpdateSystemSettingsPayload, bonusAPI, BonusTier } from "@/lib/api";
 import Form from "@/components/form/Form";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
@@ -52,7 +52,7 @@ const SystemSettingsPage: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    
+
     // Clear validation error for this field
     if (validationErrors[name]) {
       setValidationErrors(prev => ({
@@ -61,12 +61,12 @@ const SystemSettingsPage: React.FC = () => {
       }));
     }
 
-    // Handle numeric fields
+    // Handle numeric fields (everything except the kiosk password)
     if (name !== 'general_kiosk_password') {
-      const numericValue = parseFloat(value) || 0;
+      const numericValue = value === "" ? 0 : parseFloat(value);
       setFormData(prev => ({
         ...prev,
-        [name]: numericValue
+        [name]: isNaN(numericValue as number) ? 0 : (numericValue as number)
       }));
     } else {
       setFormData(prev => ({
@@ -114,7 +114,7 @@ const SystemSettingsPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
@@ -124,10 +124,40 @@ const SystemSettingsPage: React.FC = () => {
       setError("");
       setSuccess("");
 
-      const updatedSettings = await systemSettingsAPI.updateSystemSettings(formData);
+      // Attempt to update the retailer deposit bonus tier on the separate bonus backend
+      try {
+        const tiers = await bonusAPI.listBonusTiers();
+        // The bonus tiers returned by your backend may not include a name field.
+        // Prefer a tier with 'retailer' in the name, otherwise fall back to the first tier.
+        let retailerTier = tiers.find((t: BonusTier) => t.name && String(t.name).toLowerCase().includes('retailer'));
+        if (!retailerTier && tiers.length > 0) {
+          retailerTier = tiers[0];
+        }
+
+        const bonusPayload = { bonus_percentage: formData.retailer_bonus };
+
+        if (retailerTier) {
+          try {
+            await bonusAPI.updateBonusTier(retailerTier.id, bonusPayload as unknown as Partial<BonusTier>);
+          } catch (fetchErr) {
+            console.warn('Failed to PUT bonus to second-backend:', fetchErr);
+            setError(prev => prev ? prev + ' | Failed to update bonus tier on bonus backend.' : 'Failed to update bonus tier on bonus backend.');
+          }
+        } else {
+          // No retailer tier found; cannot update bonus tier
+        }
+      } catch (tierErr) {
+        console.warn('Failed to fetch bonus tiers:', tierErr);
+        setError(prev => prev ? prev + ' | Failed to update bonus tier.' : 'Failed to update bonus tier.');
+      }
+
+      // Remove retailer_bonus from the settings payload so it's not sent to the system settings endpoint
+      const { retailer_bonus: _retailer_bonus, ...settingsPayload } = formData;
+
+      const updatedSettings = await systemSettingsAPI.updateSystemSettings(settingsPayload as UpdateSystemSettingsPayload);
       setSettings(updatedSettings);
       setSuccess("System settings updated successfully!");
-      
+
       // Clear success message after 5 seconds
       setTimeout(() => {
         setSuccess("");
@@ -325,7 +355,6 @@ const SystemSettingsPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Retailer Bonus */}
             <div>
               <Label htmlFor="retailer_bonus">
                 Retailer Bonus (%)
@@ -344,7 +373,7 @@ const SystemSettingsPage: React.FC = () => {
                 className="mt-1"
               />
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Bonus percentage applied to retailers (e.g., 2.5 for 2.5%).
+                Percentage applied to retailer deposits as bonus (e.g., 5 for 5%).
               </p>
             </div>
 

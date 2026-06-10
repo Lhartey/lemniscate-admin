@@ -169,7 +169,7 @@ export default function UserDetailPage() {
     }
   }, [user, activeTab, fetchTransactions, fetchActivity, fetchRetailers]);
 
-  const handleStatusToggle = async () => {
+  const _handleStatusToggle = async () => {
     if (!user) return;
     
     try {
@@ -406,17 +406,17 @@ export default function UserDetailPage() {
     }).format(amount);
   };
 
-  const normalizeRole = (role: any): string => {
+  const normalizeRole = (role: unknown): string => {
     if (!role) return '';
     if (Array.isArray(role)) {
-      const first = role[0];
-      return typeof first === 'string' ? first : first?.name || '';
+      const first = role[0] as unknown;
+      return typeof first === 'string' ? first : (first as { name?: string })?.name || '';
     }
-    if (typeof role === 'object') return role.name || '';
+    if (typeof role === 'object' && role !== null) return (role as { name?: string }).name || '';
     return String(role);
   };
 
-  const getRoleBadge = (role: any) => {
+  const getRoleBadge = (role: unknown) => {
     const roleConfig = {
       'super_admin': { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Super Admin' },
       'admin': { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Admin' },

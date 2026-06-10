@@ -110,7 +110,6 @@ export default function CashPayoutsPage() {
       setTicketLoading(true);
       setTicketError(null);
       const url = `${process.env.NEXT_PUBLIC_API_URL}/public/tickets/check/${ticketNumber.trim()}`;
-      console.log('Calling ticket lookup with URL:', url);
       const response = await axios.get(url);
       
       const ticket = response.data;

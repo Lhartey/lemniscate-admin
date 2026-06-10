@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { bonusAPI, reportsAPI, handleAPIError, BonusPayoutResult, RetailerBonusesSummary } from '@/lib/api';
+import { bonusAPI, reportsAPI, systemSettingsAPI, handleAPIError, RetailerBonusesSummary, RetailerBonusesDrilldown, RetailerBonusesSummaryItem, BonusRecord } from '@/lib/api';
 import DatePicker from "@/components/form/date-picker";
 import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 import { Modal } from '@/components/ui/modal';
-import { BonusTier } from '@/lib/api';
 import { useEffect } from 'react';
 
 export default function BonusPayoutsPage() {
@@ -17,10 +16,23 @@ export default function BonusPayoutsPage() {
   // Bonus Report state
   const [reportLoading, setReportLoading] = useState(false);
   const [reportData, setReportData] = useState<RetailerBonusesSummary | null>(null);
+  // Drilldown (per-retailer) state
+  const [drilldownLoading, setDrilldownLoading] = useState(false);
+  const [drilldownData, setDrilldownData] = useState<RetailerBonusesDrilldown | null>(null);
+  const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
+  const [selectedRetailerId, setSelectedRetailerId] = useState<number | null>(null);
+  const [drilldownPage, setDrilldownPage] = useState(0);
+  const [drilldownPageSize] = useState(50);
+  const [overrideModalOpen, setOverrideModalOpen] = useState(false);
+  const [overrideTargetId, setOverrideTargetId] = useState<number | null>(null);
+  const [overrideNote, setOverrideNote] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize] = useState(50);
+  // Trigger button eligibility
+  const [triggerEnabled, setTriggerEnabled] = useState(false);
+  const [triggerTooltip, setTriggerTooltip] = useState<string | null>(null);
 
   // Sorting hook
   const { sortedData: sortedReportItems, sortConfig, requestSort } = useSortableData(
@@ -45,6 +57,90 @@ export default function BonusPayoutsPage() {
       setLoading(false);
     }
   };
+
+  // Evaluate whether trigger button should be enabled based on system settings and report data
+  const evaluateTriggerEligibility = async () => {
+    try {
+      // default to disabled until checks complete
+      setTriggerEnabled(false);
+      setTriggerTooltip(null);
+
+      // Step 1: get system settings
+      const settings = await systemSettingsAPI.getSystemSettings();
+      // expecting settings.bonus_payout_interval_days to be either null or a number
+      const intervalDays = ((settings as unknown as Record<string, unknown>)['bonus_payout_interval_days'] as number | null) ?? null;
+
+      // Step 2: get pending bonus summary
+      const summary = await reportsAPI.getRetailerBonusesSummary({ skip: 0, limit: 1000 });
+      const retailersWithPending = (summary.items || []).filter((it: RetailerBonusesSummaryItem) => parseFloat(it.total_pending || '0') > 0);
+
+      if (!retailersWithPending.length) {
+        setTriggerEnabled(false);
+        setTriggerTooltip('No pending bonuses found');
+        return;
+      }
+
+      if (intervalDays === null || intervalDays === undefined) {
+        // simple rule: show when any pending > 0
+        setTriggerEnabled(true);
+        setTriggerTooltip(null);
+        return;
+      }
+
+      // With an interval N, find if any pending record is older than N days
+      const now = new Date();
+      const threshold = new Date(now.getTime() - (intervalDays as number) * 24 * 60 * 60 * 1000);
+
+      // For each retailer with pending, fetch drilldown and check oldest pending earned_at
+      for (const r of retailersWithPending) {
+        try {
+          const drill = await reportsAPI.getRetailerBonusesDrilldown(r.retailer_user_id, { skip: 0, limit: 1000 });
+          const pendingRecords = (drill.items || []).filter((x: BonusRecord) => x.payout_status === 'pending');
+          if (pendingRecords.length) {
+            const oldest = pendingRecords.reduce((acc: string, cur: BonusRecord) => acc && new Date(acc) < new Date(cur.earned_at) ? acc : cur.earned_at, pendingRecords[0].earned_at);
+            if (new Date(oldest) <= threshold) {
+              setTriggerEnabled(true);
+              setTriggerTooltip(null);
+              return;
+            }
+          }
+        } catch (_e) {
+          console.warn('Failed to fetch drilldown for eligibility check', r.retailer_user_id, _e);
+        }
+      }
+
+      // No eligible records yet; compute next payout date from the oldest pending record across retailers
+      let oldestAcross: string | null = null;
+      for (const r of retailersWithPending) {
+        try {
+          const drill = await reportsAPI.getRetailerBonusesDrilldown(r.retailer_user_id, { skip: 0, limit: 1000 });
+          const pendingRecords = (drill.items || []).filter((x: BonusRecord) => x.payout_status === 'pending');
+          for (const p of pendingRecords) {
+            if (!oldestAcross || new Date(p.earned_at) < new Date(oldestAcross)) oldestAcross = p.earned_at;
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (oldestAcross) {
+        const nextDate = new Date(new Date(oldestAcross).getTime() + (intervalDays as number) * 24 * 60 * 60 * 1000);
+        setTriggerTooltip(`No bonuses are due yet — next payout available ${nextDate.toLocaleDateString()}`);
+      } else {
+        setTriggerTooltip('No bonuses eligible for payout yet');
+      }
+      setTriggerEnabled(false);
+    } catch (err) {
+      console.error('Failed to evaluate trigger eligibility', err);
+      setTriggerEnabled(false);
+      setTriggerTooltip('Unable to determine payout eligibility');
+    }
+  };
+
+  // Re-evaluate whenever date filters change or on mount
+  useEffect(() => {
+    evaluateTriggerEligibility();
+    // evaluateTriggerEligibility is intentionally excluded from deps to avoid infinite loop
+  }, [startDate, endDate]);
 
   const formatCurrency = (amount: number | string | null | undefined) => {
     const numAmount = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
@@ -72,6 +168,72 @@ export default function BonusPayoutsPage() {
       setErrorMessage(handleAPIError(error));
     } finally {
       setReportLoading(false);
+    }
+  };
+
+  // Drilldown functions
+  const openDrilldown = async (retailerUserId: number, page = 0) => {
+    setSelectedRetailerId(retailerUserId);
+    setIsDrilldownOpen(true);
+    setDrilldownPage(page);
+    await fetchDrilldown(retailerUserId, page);
+  };
+
+  const fetchDrilldown = async (retailerUserId: number, page = 0) => {
+    try {
+      setDrilldownLoading(true);
+      setErrorMessage('');
+
+      const params: Record<string, string | number> = {
+        skip: page * drilldownPageSize,
+        limit: drilldownPageSize,
+      };
+      if (startDate) params.start_date = startDate;
+      if (endDate) params.end_date = endDate;
+
+      const result = await reportsAPI.getRetailerBonusesDrilldown(retailerUserId, params);
+      setDrilldownData(result);
+      setDrilldownPage(page);
+    } catch (error) {
+      console.error('Error fetching drilldown:', error);
+      setErrorMessage(handleAPIError(error));
+    } finally {
+      setDrilldownLoading(false);
+    }
+  };
+
+  const handleRetry = async (bonusId: number) => {
+    try {
+      setLoading(true);
+      await bonusAPI.retryBonus(bonusId);
+      // refresh drilldown list
+      if (selectedRetailerId) await fetchDrilldown(selectedRetailerId, drilldownPage);
+      setSuccessMessage('Retry requested successfully');
+    } catch (err) {
+      setErrorMessage(handleAPIError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openOverride = (bonusId: number) => {
+    setOverrideTargetId(bonusId);
+    setOverrideNote('');
+    setOverrideModalOpen(true);
+  };
+
+  const submitOverride = async () => {
+    if (!overrideTargetId) return;
+    try {
+      setLoading(true);
+      await bonusAPI.overrideBonus(overrideTargetId, overrideNote || 'Overridden by admin');
+      setOverrideModalOpen(false);
+      if (selectedRetailerId) await fetchDrilldown(selectedRetailerId, drilldownPage);
+      setSuccessMessage('Record overridden');
+    } catch (err) {
+      setErrorMessage(handleAPIError(err));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -106,87 +268,7 @@ export default function BonusPayoutsPage() {
     setReportData(null);
   };
 
-  // Bonus Tiers state
-  const [tiers, setTiers] = useState<BonusTier[]>([]);
-  const [tiersLoading, setTiersLoading] = useState(false);
-  const [selectedTier, setSelectedTier] = useState<BonusTier | null>(null);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-
-  const fetchTiers = async () => {
-    try {
-      setTiersLoading(true);
-      const data = await bonusAPI.listBonusTiers();
-      setTiers(data || []);
-    } catch (error) {
-      console.error('Error fetching bonus tiers:', error);
-      setErrorMessage(handleAPIError(error));
-    } finally {
-      setTiersLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchTiers();
-  }, []);
-
-  const openEdit = (tier: BonusTier) => {
-    setSelectedTier(tier);
-    setIsEditOpen(true);
-  };
-
-
-  const handleUpdateTier = async (updates: Partial<BonusTier>) => {
-    if (!selectedTier) return;
-    try {
-      setLoading(true);
-      const updated = await bonusAPI.updateBonusTier(selectedTier.id, updates);
-      setTiers((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-      setSuccessMessage('Bonus tier updated successfully');
-      setIsEditOpen(false);
-      setSelectedTier(null);
-    } catch (error) {
-      console.error('Error updating bonus tier:', error);
-      setErrorMessage(handleAPIError(error));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Edit form state
-  const [editName, setEditName] = useState('');
-  const [editMinDeposit, setEditMinDeposit] = useState('');
-  const [editMaxDeposit, setEditMaxDeposit] = useState('');
-  const [editPercentage, setEditPercentage] = useState<number | ''>('');
-  const [editIsActive, setEditIsActive] = useState(true);
-
-  useEffect(() => {
-    if (selectedTier) {
-      setEditName(selectedTier.name || '');
-      setEditMinDeposit(selectedTier.min_deposit || '');
-      setEditMaxDeposit(selectedTier.max_deposit || '');
-      setEditPercentage(selectedTier.bonus_percentage ?? '');
-      setEditIsActive(Boolean(selectedTier.is_active));
-    } else {
-      setEditName('');
-      setEditMinDeposit('');
-      setEditMaxDeposit('');
-      setEditPercentage('');
-      setEditIsActive(true);
-    }
-  }, [selectedTier]);
-
-  const submitEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTier) return;
-    const payload: Partial<BonusTier> = {
-      name: editName,
-      min_deposit: String(editMinDeposit),
-      max_deposit: editMaxDeposit === '' ? null : String(editMaxDeposit),
-      bonus_percentage: typeof editPercentage === 'number' ? editPercentage : parseFloat(String(editPercentage || 0)),
-      is_active: Boolean(editIsActive),
-    };
-    await handleUpdateTier(payload);
-  };
+  // Deposit bonus tiers management removed per admin UX changes
 
   return (
     <div className="space-y-6">
@@ -265,7 +347,8 @@ export default function BonusPayoutsPage() {
             <div className="mt-6">
               <button
                 onClick={triggerPayout}
-                disabled={loading}
+                disabled={loading || !triggerEnabled}
+                title={triggerTooltip ?? undefined}
                 className="w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
               >
                 {loading ? (
@@ -432,8 +515,8 @@ export default function BonusPayoutsPage() {
                     </tr>
                   </thead>
                   <TableBody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    {sortedReportItems.map((item: any) => (
-                        <tr key={item.retailer_user_id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+        {sortedReportItems.map((item: RetailerBonusesSummaryItem) => (
+          <tr key={item.retailer_user_id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" onClick={() => openDrilldown(item.retailer_user_id)}>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div>
                               <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -498,7 +581,7 @@ export default function BonusPayoutsPage() {
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No report generated</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Set date filters and click "Generate Report" to view bonus data.
+                  Set date filters and click &quot;Generate Report&quot; to view bonus data.
                 </p>
               </div>
             )}
@@ -507,99 +590,90 @@ export default function BonusPayoutsPage() {
       </div>
 
 
-        {/* Bonus Tiers Management */}
-        <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl p-6">
+        {/* Deposit bonus tiers management removed */}
+
+      {/* Drilldown Modal */}
+      <Modal isOpen={isDrilldownOpen} onClose={() => { setIsDrilldownOpen(false); setDrilldownData(null); setSelectedRetailerId(null); }} className="max-w-4xl">
+        <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Deposit Bonus Tiers</h2>
+            <h3 className="text-lg font-bold">Retailer Records {selectedRetailerId ? `- ${selectedRetailerId}` : ''}</h3>
             <div className="flex items-center gap-2">
-              <button
-                onClick={fetchTiers}
-                disabled={tiersLoading}
-                className="px-4 py-2 text-sm bg-gray-200 dark:bg-gray-700 rounded-lg"
-              >
-                {tiersLoading ? 'Loading...' : 'Refresh'}
-              </button>
+              <button onClick={() => setIsDrilldownOpen(false)} className="px-3 py-1 bg-gray-200 rounded">Close</button>
             </div>
           </div>
 
-          {tiers.length === 0 ? (
-            <div className="text-sm text-gray-500">No bonus tiers configured.</div>
-          ) : (
+          {drilldownLoading ? (
+            <div className="py-8 text-center">Loading...</div>
+          ) : drilldownData && drilldownData.items.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-900/50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Min Deposit</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Max Deposit</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Bonus %</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Active</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">ID</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Earned At</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500">Amount</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Status</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Paid At</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">MoMo</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {tiers.map((tier) => (
-                    <tr key={tier.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{tier.name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">{tier.min_deposit}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">{tier.max_deposit ?? '—'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">{tier.bonus_percentage}%</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">{tier.is_active ? <span className="text-sm text-green-600">Yes</span> : <span className="text-sm text-red-600">No</span>}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
-                        <button
-                          onClick={() => openEdit(tier)}
-                          className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg"
-                        >
-                          Edit
-                        </button>
+                  {drilldownData.items.map((rec: BonusRecord) => (
+                    <tr key={rec.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                      <td className="px-4 py-2 text-sm text-gray-900">{rec.id}</td>
+                      <td className="px-4 py-2 text-sm text-gray-700">{new Date(rec.earned_at).toLocaleString()}</td>
+                      <td className="px-4 py-2 text-sm text-right font-semibold text-green-600">{formatCurrency(rec.amount)}</td>
+                      <td className="px-4 py-2 text-sm">
+                        {rec.payout_status === 'pending' && <span className="px-2 py-1 rounded text-yellow-800 bg-yellow-100">Pending</span>}
+                        {rec.payout_status === 'paid' && <span className="px-2 py-1 rounded text-green-800 bg-green-100">Paid</span>}
+                        {rec.payout_status === 'failed' && <span className="px-2 py-1 rounded text-red-800 bg-red-100">Failed</span>}
+                        {rec.payout_status === 'overridden' && <span className="px-2 py-1 rounded text-gray-800 bg-gray-100">Overridden</span>}
+                      </td>
+                      <td className="px-4 py-2 text-sm text-gray-700">{rec.paid_at ? new Date(rec.paid_at).toLocaleString() : '—'}</td>
+                      <td className="px-4 py-2 text-sm text-gray-700">{rec.momo_number || '—'}</td>
+                      <td className="px-4 py-2 text-sm text-right">
+                        {rec.payout_status === 'failed' ? (
+                          <div className="flex justify-end gap-2">
+                            <button onClick={() => handleRetry(rec.id)} className="px-3 py-1 bg-blue-600 text-white rounded">Retry</button>
+                            <button onClick={() => openOverride(rec.id)} className="px-3 py-1 bg-gray-200 rounded">Override</button>
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+
+              {/* Drilldown pagination */}
+              <div className="flex items-center justify-between mt-4">
+                <div className="text-sm text-gray-700">Showing {drilldownPage * drilldownPageSize + 1} to {Math.min((drilldownPage + 1) * drilldownPageSize, drilldownData.total)} of {drilldownData.total} records</div>
+                <div className="flex gap-2">
+                  <button onClick={() => fetchDrilldown(selectedRetailerId as number, drilldownPage - 1)} disabled={drilldownPage === 0 || drilldownLoading} className="px-3 py-1 bg-gray-200 rounded">Previous</button>
+                  <button onClick={() => fetchDrilldown(selectedRetailerId as number, drilldownPage + 1)} disabled={(drilldownPage + 1) * drilldownPageSize >= (drilldownData.total || 0) || drilldownLoading} className="px-3 py-1 bg-gray-200 rounded">Next</button>
+                </div>
+              </div>
             </div>
+          ) : (
+            <div className="py-8 text-center">No records found for this retailer in the selected range.</div>
           )}
         </div>
+      </Modal>
 
-        {/* Edit Tier Modal */}
-        <Modal isOpen={isEditOpen} onClose={() => { setIsEditOpen(false); setSelectedTier(null); }} className="max-w-lg">
-          <form onSubmit={submitEdit} className="p-6 space-y-4">
-            <h3 className="text-lg font-bold">Edit Bonus Tier</h3>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Name</label>
-              <input value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1 w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800" />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Min Deposit</label>
-                <input value={editMinDeposit} onChange={(e) => setEditMinDeposit(e.target.value)} className="mt-1 w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Max Deposit</label>
-                <input value={editMaxDeposit} onChange={(e) => setEditMaxDeposit(e.target.value)} className="mt-1 w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800" placeholder="Leave blank for no max" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Bonus Percentage</label>
-                <input type="number" value={editPercentage as any} onChange={(e) => setEditPercentage(e.target.value === '' ? '' : Number(e.target.value))} className="mt-1 w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800" />
-              </div>
-              <div className="flex items-center gap-3">
-                <input id="active" type="checkbox" checked={editIsActive} onChange={(e) => setEditIsActive(e.target.checked)} />
-                <label htmlFor="active" className="text-sm">Active</label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => { setIsEditOpen(false); setSelectedTier(null); }} className="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg">Cancel</button>
-              <button type="submit" disabled={loading} className="px-4 py-2 bg-blue-600 text-white rounded-lg">{loading ? 'Saving...' : 'Save'}</button>
-            </div>
-          </form>
-        </Modal>
+      {/* Override Modal */}
+      <Modal isOpen={overrideModalOpen} onClose={() => setOverrideModalOpen(false)} className="max-w-lg">
+        <div className="p-6">
+          <h3 className="text-lg font-bold mb-2">Override Bonus Record</h3>
+          <p className="text-sm text-gray-600 mb-4">Provide a note explaining why this record is being overridden (optional).</p>
+          <textarea value={overrideNote} onChange={(e) => setOverrideNote(e.target.value)} className="w-full p-3 border rounded mb-4" rows={4} />
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setOverrideModalOpen(false)} className="px-4 py-2 bg-gray-200 rounded">Cancel</button>
+            <button onClick={submitOverride} className="px-4 py-2 bg-blue-600 text-white rounded">Submit Override</button>
+          </div>
+        </div>
+      </Modal>
 
       </div>
   );
 }
+

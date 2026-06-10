@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   reportsAPI,
   ReloadedWinsSummary,
-  ReloadedWinsDetailItem,
   ReloadedWinsDetailResponse,
   handleAPIError,
 } from '@/lib/api';
