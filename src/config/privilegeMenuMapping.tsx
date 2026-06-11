@@ -137,7 +137,7 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
   },
   financial_bonus: {
     privilegeKey: "financial_bonus",
-    name: "Bonus",
+    name: "Bonus Payouts",
     icon: <PieChartIcon />,
     path: "/financial/bonus",
     order: 14.5,

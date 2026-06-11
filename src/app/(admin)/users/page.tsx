@@ -12,7 +12,17 @@ import { useSortableData } from '@/hooks/useSortableData';
 import { SortableTable, SortableTableHeader, TableBody } from '@/components/ui/table/sortable-table';
 
 // User role colors and badges
-const normalizeRole = (role: unknown): string => {
+const normalizeRole = (role: unknown, user?: User): string => {
+  if (!role && user?.role_id) {
+    // Map role_id to string if role name is missing
+    const roleMap: Record<number, string> = {
+      1: 'super_admin',
+      2: 'admin',
+      4: 'lmc',
+      5: 'retailer',
+    };
+    return roleMap[user.role_id] || '';
+  }
   if (!role) return '';
   // role can be a string, an object like { name: 'super_admin' }, or an array
   if (Array.isArray(role)) {
@@ -23,8 +33,8 @@ const normalizeRole = (role: unknown): string => {
   return String(role);
 };
 
-const getRoleBadge = (role: unknown) => {
-  const r = normalizeRole(role);
+const getRoleBadge = (user: User) => {
+  const r = normalizeRole(user.role, user);
   const roleConfig = {
     'super_admin': { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Super Admin' },
     'admin': { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Admin' },
@@ -368,7 +378,7 @@ export default function UserManagementPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        {getRoleBadge(user.role)}
+                        {getRoleBadge(user)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {getStatusBadge(user)}
