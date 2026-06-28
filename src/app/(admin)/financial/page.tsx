@@ -13,7 +13,7 @@ export default function FinancialManagementPage() {
             Financial Management
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Manage user wallets, commission payouts, and cash disbursements
+            Manage user wallets, LMC commission payouts, retailer commission payouts, and cash disbursements
           </p>
         </div>
       </div>
@@ -50,7 +50,7 @@ export default function FinancialManagementPage() {
           </div>
         </Link>
 
-        {/* Commission Payouts Card */}
+        {/* LMC Commission Payouts Card */}
         <Link href="/financial/payouts" className="group">
           <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-transparent group-hover:border-blue-200 dark:group-hover:border-blue-700 transition-colors duration-200">
             <div className="p-6">
@@ -64,10 +64,10 @@ export default function FinancialManagementPage() {
                 </div>
                 <div className="ml-4 flex-1">
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-200">
-                    Commission Payouts
+                    LMC Commission Payouts
                   </h3>
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Process pending commissions for LMCs and Retailers
+                    Process pending LMC commission payouts
                   </p>
                 </div>
                 <div className="ml-4">
@@ -140,7 +140,7 @@ export default function FinancialManagementPage() {
           </div>
         </Link>
 
-        {/* Bonus Card */}
+        {/* Retailer Commission Payouts Card */}
         <Link href="/financial/bonus" className="group">
           <div className="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-transparent group-hover:border-teal-200 dark:group-hover:border-teal-700 transition-colors duration-200">
             <div className="p-6">
@@ -154,10 +154,10 @@ export default function FinancialManagementPage() {
                 </div>
                 <div className="ml-4 flex-1">
                   <h3 className="text-lg font-medium text-gray-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors duration-200">
-                    Bonus
+                    Retailer Commission Payouts
                   </h3>
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Manage deposit bonus tiers and trigger retailer bonuses
+                    Manage and trigger retailer commission payouts
                   </p>
                 </div>
                 <div className="ml-4">
@@ -185,7 +185,7 @@ export default function FinancialManagementPage() {
             </h3>
             <div className="mt-2 text-sm text-blue-700 dark:text-blue-400 space-y-2">
               <p>
-                The Financial Management system provides tools for managing user wallets, processing commission payouts, and handling cash disbursements:
+                The Financial Management system provides tools for managing user wallets, processing LMC and retailer commission payouts, and handling cash disbursements:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 mt-4">
                 <div>
@@ -199,10 +199,10 @@ export default function FinancialManagementPage() {
                   </ul>
                 </div>
                 <div>
-                  <h4 className="font-medium text-blue-800 dark:text-blue-300">Commission Payout Features:</h4>
+                  <h4 className="font-medium text-blue-800 dark:text-blue-300">LMC Commission Payout Features:</h4>
                   <ul className="list-disc list-inside mt-1 space-y-1">
                     <li>Process all pending commissions at once</li>
-                    <li>Support both LMC and Retailer payouts</li>
+                    <li>Support LMC commission payouts</li>
                     <li>Automatic aggregation per user</li>
                     <li>Complete audit trail of all transactions</li>
                     <li>Real-time payout results and summaries</li>

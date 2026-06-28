@@ -130,14 +130,14 @@ export const privilegeMenuMapping: Record<string, MenuItem> = {
   },
   financial_payouts: {
     privilegeKey: "financial_payouts",
-    name: "Commission Payouts",
+    name: "LMC Commission Payouts",
     icon: <PieChartIcon />,
     path: "/financial/payouts",
     order: 14,
   },
   financial_bonus: {
     privilegeKey: "financial_bonus",
-    name: "Bonus Payouts",
+    name: "Retailer Commission Payouts",
     icon: <PieChartIcon />,
     path: "/financial/bonus",
     order: 14.5,

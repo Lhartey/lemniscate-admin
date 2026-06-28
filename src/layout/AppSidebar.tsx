@@ -67,7 +67,7 @@ const AppSidebar: React.FC = () => {
       if (process.env.NEXT_PUBLIC_FORCE_SHOW_BONUS === 'true') {
         try {
           if (!privilegesToUse.some((p: PrivilegeLike) => p.key === 'financial_bonus')) {
-            (privilegesToUse as unknown as PrivilegeLike[]).push({ id: 999999, key: 'financial_bonus', display_name: 'Bonus Payout', description: null, frontend_route: '/financial/bonus', permissions: [] });
+            (privilegesToUse as unknown as PrivilegeLike[]).push({ id: 999999, key: 'financial_bonus', display_name: 'Retailer Commission Payout', description: null, frontend_route: '/financial/bonus', permissions: [] });
             // eslint-disable-next-line no-console
             console.debug('[AppSidebar] NEXT_PUBLIC_FORCE_SHOW_BONUS enabled — injected financial_bonus into privileges');
           }

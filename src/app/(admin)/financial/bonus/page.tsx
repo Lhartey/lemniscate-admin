@@ -49,7 +49,7 @@ export default function BonusPayoutsPage() {
 
       const result = await bonusAPI.triggerPayoutJob();
       const processed = result.processed_count || 0;
-      setSuccessMessage(`Bonus payout completed! Processed ${processed} records, failed ${result.failed_count || 0}.`);
+      setSuccessMessage(`Retailer commission payout completed! Processed ${processed} records, failed ${result.failed_count || 0}.`);
     } catch (error) {
       console.error('Error triggering bonus payout:', error);
       setErrorMessage(handleAPIError(error));
@@ -280,7 +280,7 @@ export default function BonusPayoutsPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Bonus Payouts & Reports
+          Retailer Commission Payouts & Reports
         </h1>
       </div>
 
@@ -333,7 +333,7 @@ export default function BonusPayoutsPage() {
         <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-              Trigger Bonus Payout
+              Trigger Retailer Commission Payout
             </h2>
           </div>
 
@@ -341,10 +341,10 @@ export default function BonusPayoutsPage() {
             <div className="text-center">
   
               <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">
-                Bonus Payout Job
+                Retailer Commission Payout Job
               </h3>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Process eligible pending MoMo bonus records and disburse payments.
+                Process eligible pending retailer commission records and disburse payments.
               </p>
             </div>
 
@@ -366,7 +366,7 @@ export default function BonusPayoutsPage() {
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zM14 6a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h8zM6 8a2 2 0 012 2v2a2 2 0 01-2 2 2 2 0 01-2-2v-2a2 2 0 012-2z" />
                     </svg>
-                    Trigger Bonus Payout
+                    Trigger Retailer Commission Payout
                   </>
                 )}
               </button>
@@ -378,7 +378,7 @@ export default function BonusPayoutsPage() {
         <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl xl:col-span-3 lg:col-span-2">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-              Retailer Bonus Summary Report
+              Retailer Commission Summary Report
             </h2>
           </div>
 
@@ -468,7 +468,7 @@ export default function BonusPayoutsPage() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                        Total Bonuses
+                        Total Retailer Commissions
                       </p>
                       <p className="text-2xl font-bold text-green-600">
                         {formatCurrency(reportData.items.reduce((sum, item) => sum + parseFloat(item.total_earned || '0'), 0))}
@@ -586,7 +586,7 @@ export default function BonusPayoutsPage() {
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No report generated</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Set date filters and click &quot;Generate Report&quot; to view bonus data.
+                  Set date filters and click &quot;Generate Report&quot; to view retailer commission data.
                 </p>
               </div>
             )}
@@ -681,4 +681,3 @@ export default function BonusPayoutsPage() {
       </div>
   );
 }
-

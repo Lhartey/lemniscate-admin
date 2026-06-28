@@ -38,7 +38,7 @@ export default function CommissionPayoutsPage() {
       setLastPayout(result);
       const payoutsCount = result.payouts?.length || 0;
       setSuccessMessage(
-        `Commission payout completed! Processed ${payoutsCount} payouts, ` +
+        `LMC commission payout completed! Processed ${payoutsCount} payouts, ` +
         `paid to ${result.paid_to_retailer ? 'retailers' : 'LMCs'}.`
       );
     } catch (error) {
@@ -119,7 +119,7 @@ export default function CommissionPayoutsPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Commission Payouts & Reports
+          LMC Commission Payouts & Reports
         </h1>
       </div>
 
@@ -172,7 +172,7 @@ export default function CommissionPayoutsPage() {
         <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-              Trigger Commission Payout
+              Trigger LMC Commission Payout
             </h2>
           </div>
 
@@ -180,7 +180,7 @@ export default function CommissionPayoutsPage() {
             <div className="text-center">
   
               <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">
-                Commission Payout Job
+                LMC Commission Payout Job
               </h3>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Process all pending commissions for settled tickets and credit user wallets.
@@ -204,7 +204,7 @@ export default function CommissionPayoutsPage() {
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                       <path d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zM14 6a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h8zM6 8a2 2 0 012 2v2a2 2 0 01-2 2 2 2 0 01-2-2v-2a2 2 0 012-2z" />
                     </svg>
-                    Trigger Commission Payout
+                    Trigger LMC Commission Payout
                   </>
                 )}
               </button>
@@ -284,7 +284,7 @@ export default function CommissionPayoutsPage() {
                 </svg>
                 <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No recent payouts</h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Trigger a commission payout to see results here.
+                  Trigger an LMC commission payout to see results here.
                 </p>
               </div>
             )}

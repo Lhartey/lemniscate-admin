@@ -21,7 +21,8 @@ const AVAILABLE_ROUTES = [
   { path: "/users/lmc", label: "User Management > LMC Management" },
   // Financial Management
   { path: "/financial/topup", label: "Financial Management > Top-Up Wallet" },
-  { path: "/financial/payouts", label: "Financial Management > Commission Payouts" },
+  { path: "/financial/payouts", label: "Financial Management > LMC Commission Payouts" },
+  { path: "/financial/bonus", label: "Financial Management > Retailer Commission Payouts" },
   // Broadcast Messages
   { path: "/broadcasts/send", label: "Broadcast Messages > Send Broadcast" },
   { path: "/broadcasts/view", label: "Broadcast Messages > View Messages" },
