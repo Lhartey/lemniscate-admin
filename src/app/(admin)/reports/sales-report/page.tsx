@@ -616,6 +616,8 @@ export default function SalesReportPage() {
 
   // Pagination
   const currentReport = activeView === 'product' ? productReport : dayReport;
+  // Granularity backing the table currently on screen — Unit Price only exists per bet line.
+  const activeGranularity = activeView === 'product' ? productGranularity : dayGranularity;
   const totalItems = currentReport?.total || 0;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
@@ -1436,6 +1438,17 @@ export default function SalesReportPage() {
                 >
                   Ticket Count
                 </SortableTableHeader>
+                {activeGranularity === 'bet_line' && (
+                  <SortableTableHeader
+                    sortKey="unit_price"
+                    currentSortKey={sortConfig?.key || null}
+                    sortDirection={sortConfig?.direction || null}
+                    onSort={requestSort}
+                    sortable={true}
+                  >
+                    Unit Price
+                  </SortableTableHeader>
+                )}
                 <SortableTableHeader
                   sortKey="total_ticket_amount"
                   currentSortKey={sortConfig?.key || null}
@@ -1513,6 +1526,14 @@ export default function SalesReportPage() {
                         {item.number_of_bets}
                       </div>
                     </td>
+                    {/* Order must match the headers above: Unit Price, then Ticket Amount. */}
+                    {activeGranularity === 'bet_line' && (
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">
+                          {item.unit_price ? `GHS ${Number(item.unit_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'N/A'}
+                        </div>
+                      </td>
+                    )}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
                         GHS {Number(item.total_ticket_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

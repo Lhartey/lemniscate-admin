@@ -1728,11 +1728,7 @@ export default function WinReportPage() {
                         {item.sales_region}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">
-                        GHS {Number(item.ticket_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                    </td>
+                    {/* Order must match the headers above: Unit Price, then Sales Amount. */}
                     {granularity === 'bet_line' && (
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -1740,6 +1736,11 @@ export default function WinReportPage() {
                         </div>
                       </td>
                     )}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        GHS {Number(item.ticket_sales_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </div>
+                    </td>
                     {granularity === 'ticket' ? (
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-green-600 dark:text-green-400">

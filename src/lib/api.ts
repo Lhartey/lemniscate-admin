@@ -1223,6 +1223,7 @@ export interface SalesReportItem {
   stake_numbers: string;
   stake_type: string;
   number_of_bets: number;
+  unit_price?: string | null;  // Bet_line mode: stake per combination; Ticket mode: null
   total_ticket_amount: string;
   sales_date_time: string;
   draw_time: string;
