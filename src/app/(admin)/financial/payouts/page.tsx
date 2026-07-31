@@ -418,6 +418,15 @@ export default function CommissionPayoutsPage() {
                         Contact Info
                       </SortableTableHeader>
                       <SortableTableHeader
+                        sortKey="total_deposits"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        Total Deposits
+                      </SortableTableHeader>
+                      <SortableTableHeader
                         sortKey="total_commission"
                         currentSortKey={sortConfig?.key || null}
                         sortDirection={sortConfig?.direction || null}
@@ -458,6 +467,11 @@ export default function CommissionPayoutsPage() {
                               <div className="text-sm text-gray-500 dark:text-gray-400">
                                 Bank: {item.bank_account_number}
                               </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                              {formatCurrency(item.total_deposits)}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">

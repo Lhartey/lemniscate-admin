@@ -31,9 +31,12 @@ export default function LMCManagementPage() {
     lmc_contact_number: '',
     market_id: 0,
     address: '',
-    ghana_card_number: '',
+    id_type: 'ghana_card',
+    id_number: '',
     bank_name: '',
     bank_account_number: '',
+    bank_branch: '',
+    bank_sort_code: '',
     momo_number: '',
     momo_wallet_provider: '',
     full_name: '',
@@ -50,11 +53,15 @@ export default function LMCManagementPage() {
     address: '',
     latitude: 0,
     longitude: 0,
-    ghana_card_number: '',
+    id_type: 'ghana_card',
+    id_number: '',
     assigned_machine_number: '',
     bank_name: '',
     bank_account_number: '',
+    bank_branch: '',
+    bank_sort_code: '',
     momo_number: '',
+    momo_wallet_provider: '',
     file_attachments: '',
     device_serial_number: '',
   });
@@ -72,7 +79,6 @@ export default function LMCManagementPage() {
 
   // Password visibility
   const [showLMCPassword, setShowLMCPassword] = useState(false);
-  const [showRetailerPassword, setShowRetailerPassword] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Payment method selection
@@ -142,7 +148,7 @@ export default function LMCManagementPage() {
     if (!createForm.lmc_contact_number.trim()) errors.lmc_contact_number = 'LMC contact number is required';
     if (!createForm.market_id || createForm.market_id === 0) errors.market_id = 'Market is required';
     if (!createForm.address.trim()) errors.address = 'Address is required';
-    if (!createForm.ghana_card_number.trim()) errors.ghana_card_number = 'Ghana Card number is required';
+    // ID (id_type/id_number) is optional for LMCs.
     // Financial information is optional - users can provide either bank or mobile money details
     if (!createForm.full_name.trim()) errors.full_name = 'Full name is required';
 
@@ -182,14 +188,25 @@ export default function LMCManagementPage() {
     // Required field validation
     // Email is optional, but if provided, it must be valid
     if (!retailerForm.phone_number.trim()) errors.phone_number = 'Phone number is required';
-    if (!retailerForm.password.trim()) errors.password = 'Password is required';
     if (!retailerForm.full_name.trim()) errors.full_name = 'Full name is required';
     if (!retailerForm.retailer_contact_number.trim()) errors.retailer_contact_number = 'Retailer contact number is required';
     if (!retailerForm.market_id || retailerForm.market_id === 0) errors.market_id = 'Market is required';
     if (!retailerForm.address.trim()) errors.address = 'Address is required';
-    // Ghana Card number is now optional
-    if (!retailerForm.device_serial_number.trim()) errors.device_serial_number = 'Device serial number is required';
-    // Financial information is optional for retailers
+    // Retailers are created unclaimed: no admin password, and the device binds on first-login claim.
+
+    // At least one payout channel is required (bank OR mobile money).
+    const hasBank = !!retailerForm.bank_name.trim() && !!retailerForm.bank_account_number.trim();
+    const hasMomo = !!retailerForm.momo_number.trim() && !!retailerForm.momo_wallet_provider.trim();
+    if (!hasBank && !hasMomo) {
+      errors.payout_channel = 'Provide at least one payout channel: a bank account (name + number) or mobile money (number + provider).';
+    }
+    // If a momo number is given, its provider is required (and vice versa).
+    if (retailerForm.momo_number.trim() && !retailerForm.momo_wallet_provider.trim()) {
+      errors.momo_wallet_provider = 'Select the mobile money provider.';
+    }
+    if (retailerForm.momo_wallet_provider.trim() && !retailerForm.momo_number.trim()) {
+      errors.momo_number = 'Enter the mobile money number.';
+    }
 
     // Email validation
     if (retailerForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(retailerForm.email)) {
@@ -199,11 +216,6 @@ export default function LMCManagementPage() {
     // Phone number validation (basic)
     if (retailerForm.phone_number && retailerForm.phone_number.length < 10) {
       errors.phone_number = 'Phone number must be at least 10 digits';
-    }
-
-    // Password validation
-    if (retailerForm.password && retailerForm.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters';
     }
 
     setRetailerFormErrors(errors);
@@ -229,7 +241,8 @@ export default function LMCManagementPage() {
         lmc_contact_number: '',
         market_id: 0,
         address: '',
-        ghana_card_number: '',
+        id_type: 'ghana_card',
+        id_number: '',
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
@@ -353,7 +366,8 @@ export default function LMCManagementPage() {
         lmc_contact_number: '',
         market_id: 0,
         address: '',
-        ghana_card_number: '',
+        id_type: 'ghana_card',
+        id_number: '',
         bank_name: '',
         bank_account_number: '',
         momo_number: '',
@@ -398,11 +412,15 @@ export default function LMCManagementPage() {
         address: '',
         latitude: 0,
         longitude: 0,
-        ghana_card_number: '',
+        id_type: 'ghana_card',
+        id_number: '',
         assigned_machine_number: '',
         bank_name: '',
         bank_account_number: '',
+        bank_branch: '',
+        bank_sort_code: '',
         momo_number: '',
+        momo_wallet_provider: '',
         file_attachments: '',
         device_serial_number: '',
       });
@@ -431,7 +449,8 @@ export default function LMCManagementPage() {
       lmc_contact_number: '',
       market_id: 0,
       address: '',
-      ghana_card_number: '',
+      id_type: 'ghana_card',
+      id_number: '',
       bank_name: '',
       bank_account_number: '',
       momo_number: '',
@@ -990,23 +1009,39 @@ export default function LMCManagementPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="ghana_card_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
-                          Ghana Card Number <span className="text-red-500">*</span>
+                        <label htmlFor="id_type" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          ID Type
+                        </label>
+                        <div className="mt-2">
+                          <select
+                            id="id_type"
+                            name="id_type"
+                            value={createForm.id_type}
+                            onChange={(e) => handleInputChange('id_type', e.target.value)}
+                            className="block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400"
+                          >
+                            <option value="ghana_card">Ghana Card</option>
+                            <option value="drivers_license">Driver&apos;s License</option>
+                            <option value="voter_id">Voter ID</option>
+                            <option value="passport">Passport</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="id_number" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">
+                          ID Number
                         </label>
                         <div className="mt-2">
                           <input
-                            id="ghana_card_number"
-                            name="ghana_card_number"
+                            id="id_number"
+                            name="id_number"
                             type="text"
-                            value={createForm.ghana_card_number}
-                            onChange={(e) => handleInputChange('ghana_card_number', e.target.value)}
-                            className={`block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ${
-                              formErrors.ghana_card_number ? 'ring-red-300' : 'ring-gray-300'
-                            } placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400`}
+                            value={createForm.id_number}
+                            onChange={(e) => handleInputChange('id_number', e.target.value)}
+                            placeholder="Enter ID number"
+                            className="block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400"
                           />
-                          {formErrors.ghana_card_number && (
-                            <p className="mt-1 text-sm text-red-600">{formErrors.ghana_card_number}</p>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -1102,6 +1137,20 @@ export default function LMCManagementPage() {
                             {formErrors.bank_account_number && (
                               <p className="mt-1 text-sm text-red-600">{formErrors.bank_account_number}</p>
                             )}
+                          </div>
+                        </div>
+                        {/* Bank Branch */}
+                        <div>
+                          <label htmlFor="bank_branch" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">Bank Branch</label>
+                          <div className="mt-2">
+                            <input id="bank_branch" name="bank_branch" type="text" value={createForm.bank_branch || ''} onChange={(e) => handleInputChange('bank_branch', e.target.value)} placeholder="Enter bank branch" className="block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400" />
+                          </div>
+                        </div>
+                        {/* Bank Sort Code */}
+                        <div>
+                          <label htmlFor="bank_sort_code" className="block text-sm font-medium leading-6 text-gray-900 dark:text-white">Bank Sort Code</label>
+                          <div className="mt-2">
+                            <input id="bank_sort_code" name="bank_sort_code" type="text" value={createForm.bank_sort_code || ''} onChange={(e) => handleInputChange('bank_sort_code', e.target.value)} placeholder="Enter bank sort code" className="block w-full rounded-md border-0 py-1.5 px-3 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6 dark:bg-gray-700 dark:text-white dark:ring-gray-600 dark:placeholder:text-gray-400" />
                           </div>
                         </div>
                       </div>
@@ -1265,41 +1314,14 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                  Password <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={showRetailerPassword ? "text" : "password"}
-                    value={retailerForm.password}
-                    onChange={(e) => handleRetailerInputChange('password', e.target.value)}
-                    className={`w-full px-3 py-2 pr-10 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                      retailerFormErrors.password ? 'border-red-500' : 'border-gray-300'
-                    }`}
-                    placeholder="Enter password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowRetailerPassword(!showRetailerPassword)}
-                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                  >
-                    {showRetailerPassword ? (
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                      </svg>
-                    ) : (
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
+              {/* Password — retailers are created unclaimed; they set their own password on first-login claim */}
+              <div className="sm:col-span-2">
+                <div className="rounded-md bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-2">
+                  <p className="text-xs text-blue-700 dark:text-blue-300">
+                    No password is set here. The retailer claims their account on first login (using their public ID),
+                    sets their own password, and binds their device at that point.
+                  </p>
                 </div>
-                {retailerFormErrors.password && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.password}</p>
-                )}
               </div>
 
               {/* Full Name */}
@@ -1362,29 +1384,41 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
-              {/* Ghana Card Number */}
+              {/* ID Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Ghana Card Number
+                  ID Type
+                </label>
+                <select
+                  value={retailerForm.id_type}
+                  onChange={(e) => handleRetailerInputChange('id_type', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                >
+                  <option value="ghana_card">Ghana Card</option>
+                  <option value="drivers_license">Driver&apos;s License</option>
+                  <option value="voter_id">Voter ID</option>
+                  <option value="passport">Passport</option>
+                </select>
+              </div>
+
+              {/* ID Number */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  ID Number
                 </label>
                 <input
                   type="text"
-                  value={retailerForm.ghana_card_number}
-                  onChange={(e) => handleRetailerInputChange('ghana_card_number', e.target.value)}
-                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
-                    retailerFormErrors.ghana_card_number ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="Enter Ghana Card number"
+                  value={retailerForm.id_number}
+                  onChange={(e) => handleRetailerInputChange('id_number', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  placeholder="Enter ID number"
                 />
-                {retailerFormErrors.ghana_card_number && (
-                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.ghana_card_number}</p>
-                )}
               </div>
 
-              {/* Device Serial Number */}
+              {/* Device Serial Number (optional — binds at claim if left blank) */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Device Serial Number <span className="text-red-500">*</span>
+                  Device Serial Number <span className="text-gray-400 text-xs">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -1393,7 +1427,7 @@ export default function LMCManagementPage() {
                   className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
                     retailerFormErrors.device_serial_number ? 'border-red-500' : 'border-gray-300'
                   }`}
-                  placeholder="Enter device serial number"
+                  placeholder="Pre-assign a device, or leave blank to bind at claim"
                 />
                 {retailerFormErrors.device_serial_number && (
                   <p className="mt-1 text-xs text-red-600">{retailerFormErrors.device_serial_number}</p>
@@ -1438,6 +1472,34 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
+              {/* Bank Branch */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Bank Branch
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.bank_branch}
+                  onChange={(e) => handleRetailerInputChange('bank_branch', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  placeholder="Enter bank branch"
+                />
+              </div>
+
+              {/* Bank Sort Code */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Bank Sort Code
+                </label>
+                <input
+                  type="text"
+                  value={retailerForm.bank_sort_code}
+                  onChange={(e) => handleRetailerInputChange('bank_sort_code', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  placeholder="Enter bank sort code"
+                />
+              </div>
+
               {/* Mobile Money Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -1457,7 +1519,34 @@ export default function LMCManagementPage() {
                 )}
               </div>
 
+              {/* Mobile Money Provider */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Mobile Money Provider
+                </label>
+                <select
+                  value={retailerForm.momo_wallet_provider}
+                  onChange={(e) => handleRetailerInputChange('momo_wallet_provider', e.target.value)}
+                  className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${
+                    retailerFormErrors.momo_wallet_provider ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                >
+                  <option value="">Select provider</option>
+                  <option value="MTN">MTN</option>
+                  <option value="AIRTELTIGO">AirtelTigo</option>
+                  <option value="TELECEL">Telecel</option>
+                </select>
+                {retailerFormErrors.momo_wallet_provider && (
+                  <p className="mt-1 text-xs text-red-600">{retailerFormErrors.momo_wallet_provider}</p>
+                )}
+              </div>
+
             </div>
+
+            {/* Payout channel requirement */}
+            {retailerFormErrors.payout_channel && (
+              <p className="text-xs text-red-600">{retailerFormErrors.payout_channel}</p>
+            )}
 
             {/* Address (full width) */}
             <div>

@@ -1,0 +1,20 @@
+title = "Lotto platform gitleaks config"
+
+[extend]
+useDefault = true   # all the built-in secret rules (AWS, GCP, private keys, tokens, ...)
+
+[allowlist]
+description = "Ignore template/example files and lockfiles (no real secrets)."
+paths = [
+  '''.*\.example\..*''',            # *.example.* templates
+  '''.*secret\.example\.ya?ml''',   # the SealedSecrets templates
+  '''.*\.env\.example''',
+  '''package-lock\.json''',
+]
+# Obvious non-secret placeholders used in templates/tests.
+regexes = [
+  '''CHANGE_ME[_A-Z]*''',
+  '''APP_PASSWORD''',
+  '''testpassword123''',
+  '''your[-_]?strong[-_]?and[-_]?long''',
+]

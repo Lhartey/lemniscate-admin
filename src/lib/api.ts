@@ -394,20 +394,24 @@ export interface AssignRetailerToLMCPayload {
 export interface CreateRetailerForLMCPayload {
   email: string;
   phone_number: string;
-  password: string;
+  password?: string;  // Optional: retailers are created unclaimed and set their own password on first-login claim
   full_name: string;
   retailer_contact_number: string;
   market_id: number;  // Changed from region string to market_id
   address: string;
   latitude: number;
   longitude: number;
-  ghana_card_number: string;
+  id_type: string;  // ghana_card, drivers_license, voter_id, passport
+  id_number: string;
   assigned_machine_number: string;
   bank_name: string;
   bank_account_number: string;
+  bank_branch: string;
+  bank_sort_code: string;
   momo_number: string;
+  momo_wallet_provider: string;  // MTN, AIRTELTIGO, TELECEL
   file_attachments: string;
-  device_serial_number: string;
+  device_serial_number?: string;  // Optional: bound at claim if omitted
 }
 
 export interface GrantLMCRolePayload {
@@ -975,6 +979,7 @@ export interface LMCCommissionPayoutItem {
   business_name: string;
   momo_number: string;
   bank_account_number: string;
+  total_deposits?: number | string;  // Retailer deposits that generated this commission
   total_commission: number;
   payout_status: string;
 }
@@ -1401,6 +1406,10 @@ export interface BonusRecord {
   gateway_reference?: string | null;
   failure_reason?: string | null;
   admin_note?: string | null;
+  // The deposit that produced this bonus
+  deposit_amount?: string | null;
+  deposit_reference?: string | null;
+  deposit_date?: string | null;
 }
 
 export interface RetailerBonusesSummaryItem {
@@ -1408,6 +1417,7 @@ export interface RetailerBonusesSummaryItem {
   retailer_public_id: string;
   retailer_name: string;
   momo_number: string | null;
+  total_deposits?: string;  // Retailer's own deposits that generated the bonus
   total_earned: string;
   total_paid: string;
   total_pending: string;
@@ -1655,9 +1665,12 @@ export interface CreateLMCPayload {
   lmc_contact_number: string;
   market_id: number;  // Changed from region string to market_id
   address: string;
-  ghana_card_number: string;
+  id_type: string;  // ghana_card, drivers_license, voter_id, passport
+  id_number: string;
   bank_name: string;
   bank_account_number: string;
+  bank_branch?: string;
+  bank_sort_code?: string;
   momo_number: string;
   momo_wallet_provider: string;
   full_name: string;
@@ -2315,6 +2328,86 @@ export const financialAPI = {
   // Cash Payouts - Process payment (partial or full)
   processCashPayoutPayment: async (id: number, payload: CashPayoutPaymentRequest): Promise<CashPayout> => {
     const response: AxiosResponse<CashPayout> = await apiClient.post(`/admin/cash-payouts/${id}/pay-partial`, payload);
+    return response.data;
+  },
+};
+
+// --- Monthly Commission Payslips (Phase 3) ---
+export interface CommissionPayslip {
+  id: number;
+  recipient_user_id: number;
+  recipient_type: 'lmc' | 'retailer';
+  period_year: number;
+  period_month: number;
+  gross_commission: string;
+  total_fees: string;
+  fee_breakdown?: string | null;
+  carry_forward_in: string;
+  net_payable: string;
+  carry_forward_out: string;
+  destination: 'wallet' | 'external_gateway';
+  status: 'draft' | 'processing' | 'paid' | 'failed';
+  paid_at?: string | null;
+  region_id?: number | null;
+  momo_number?: string | null;
+  bank_name?: string | null;
+  created_at?: string | null;
+}
+
+export interface CommissionFee {
+  id: number;
+  name: string;
+  fee_type: 'flat' | 'percentage';
+  value: string;
+  applies_to: 'lmc' | 'retailer' | 'both';
+  is_active: boolean;
+  description?: string | null;
+}
+
+export interface ProcessMonthResult {
+  year: number;
+  month: number;
+  payslips_created: number;
+  settled_to_wallet: number;
+  awaiting_momo_disbursement: number;
+  skipped_existing: number;
+}
+
+export const payslipAPI = {
+  processMonth: async (year: number, month: number): Promise<ProcessMonthResult> => {
+    const response = await apiClient.post('/admin/commission/process-month', { year, month });
+    return response.data;
+  },
+  listPayslips: async (params?: { year?: number; month?: number; recipient_type?: string; region_id?: number; status?: string }): Promise<CommissionPayslip[]> => {
+    const response = await apiClient.get('/admin/commission/payslips', { params: params || {} });
+    return response.data;
+  },
+  statement: async (params: { year: number; month: number; region_id?: number; recipient_type?: string }): Promise<CommissionPayslip[]> => {
+    const response = await apiClient.get('/admin/commission/statement', { params });
+    return response.data;
+  },
+  negatives: async (params?: { year?: number; month?: number; region_id?: number }): Promise<CommissionPayslip[]> => {
+    const response = await apiClient.get('/admin/commission/negatives', { params: params || {} });
+    return response.data;
+  },
+  payPayslip: async (payslipId: number): Promise<{ queued: boolean; payslip_id: number }> => {
+    const response = await apiClient.post(`/admin/commission/payslips/${payslipId}/pay`);
+    return response.data;
+  },
+  payMonth: async (year: number, month: number): Promise<{ queued: number; year: number; month: number }> => {
+    const response = await apiClient.post('/admin/commission/pay-month', { year, month });
+    return response.data;
+  },
+  listFees: async (): Promise<CommissionFee[]> => {
+    const response = await apiClient.get('/admin/commission/fees');
+    return response.data;
+  },
+  createFee: async (payload: Omit<CommissionFee, 'id'>): Promise<CommissionFee> => {
+    const response = await apiClient.post('/admin/commission/fees', payload);
+    return response.data;
+  },
+  updateFee: async (id: number, payload: Partial<Omit<CommissionFee, 'id'>>): Promise<CommissionFee> => {
+    const response = await apiClient.put(`/admin/commission/fees/${id}`, payload);
     return response.data;
   },
 };

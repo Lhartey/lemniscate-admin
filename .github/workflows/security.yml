@@ -1,0 +1,21 @@
+name: Security — secret scan
+
+# Enforces the same gitleaks scan as the local pre-commit hook, so a secret can't be merged even if a
+# contributor skipped `pre-commit install`. Fails the check (blocks merge) if any secret is found.
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  gitleaks:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so gitleaks can scan all commits in the push/PR
+      - name: Run gitleaks
+        run: |
+          VER=8.18.4
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1

@@ -500,6 +500,15 @@ export default function BonusPayoutsPage() {
                         Contact
                       </SortableTableHeader>
                       <SortableTableHeader
+                        sortKey="total_deposits"
+                        currentSortKey={sortConfig?.key || null}
+                        sortDirection={sortConfig?.direction || null}
+                        onSort={requestSort}
+                        sortable={true}
+                      >
+                        Total Deposits
+                      </SortableTableHeader>
+                      <SortableTableHeader
                         sortKey="total_earned"
                         currentSortKey={sortConfig?.key || null}
                         sortDirection={sortConfig?.direction || null}
@@ -537,6 +546,11 @@ export default function BonusPayoutsPage() {
                               <div className="text-sm text-gray-900 dark:text-white">
                                 MoMo: {item.momo_number}
                               </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                              {formatCurrency(item.total_deposits)}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -617,6 +631,7 @@ export default function BonusPayoutsPage() {
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">ID</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Earned At</th>
                     <th className="px-4 py-2 text-right text-xs font-medium text-gray-500">Amount</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Contributing Deposit</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Status</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Paid At</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">MoMo</th>
@@ -629,6 +644,14 @@ export default function BonusPayoutsPage() {
                       <td className="px-4 py-2 text-sm text-gray-900">{rec.id}</td>
                       <td className="px-4 py-2 text-sm text-gray-700">{new Date(rec.earned_at).toLocaleString()}</td>
                       <td className="px-4 py-2 text-sm text-right font-semibold text-green-600">{formatCurrency(rec.amount)}</td>
+                      <td className="px-4 py-2 text-sm text-gray-700">
+                        {rec.deposit_amount != null ? (
+                          <div>
+                            <div className="font-semibold text-gray-900 dark:text-white">{formatCurrency(rec.deposit_amount)}</div>
+                            <div className="text-xs text-gray-500">{rec.deposit_reference || '—'}{rec.deposit_date ? ` · ${new Date(rec.deposit_date).toLocaleDateString()}` : ''}</div>
+                          </div>
+                        ) : '—'}
+                      </td>
                       <td className="px-4 py-2 text-sm">
                         {rec.payout_status === 'pending' && <span className="px-2 py-1 rounded text-yellow-800 bg-yellow-100">Pending</span>}
                         {rec.payout_status === 'paid' && <span className="px-2 py-1 rounded text-green-800 bg-green-100">Paid</span>}
