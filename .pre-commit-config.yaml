@@ -3,6 +3,8 @@
 # Then gitleaks runs on every `git commit` and BLOCKS the commit if a secret is detected — so it can never
 # be pushed until fixed. CI (.github/workflows/security.yml) enforces the same server-side for anyone who
 # skipped the install.
+# Never scan build/vendor output.
+exclude: '^(node_modules|\.next|dist|build|out|coverage)/'
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.18.4
