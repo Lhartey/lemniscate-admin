@@ -13,6 +13,7 @@ paths = [
 ]
 # Obvious non-secret placeholders used in templates/tests.
 regexes = [
+  '''AIzaSyBB1NKAQPg8S8_pozh0f_fd64ct9_Xl0ME''',   # client-side Google Maps key (restricted+rotated in GCP)
   '''CHANGE_ME[_A-Z]*''',
   '''APP_PASSWORD''',
   '''testpassword123''',
