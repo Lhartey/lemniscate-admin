@@ -15,7 +15,7 @@ const EditTemplate: React.FC = () => {
   const router = useRouter();
   const params = useParams();
   const templateId = parseInt(params.id as string);
-  
+
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,13 +25,14 @@ const EditTemplate: React.FC = () => {
   // Available payout types
   const PAYOUT_TYPES = [
     { value: 'direct_1', label: 'Direct 1' },
-    { value: 'direct_2', label: 'Direct 2' }, 
+    { value: 'direct_2', label: 'Direct 2' },
     { value: 'direct_3', label: 'Direct 3' },
     { value: 'direct_4', label: 'Direct 4' },
     { value: 'direct_5', label: 'Direct 5' },
     { value: 'perm_2', label: 'Perm 2' },
     { value: 'perm_3', label: 'Perm 3' },
-    { value: 'banker', label: 'Banker' }
+    { value: 'banker', label: 'Banker' },
+    { value: 'against', label: 'Against' }
   ];
 
   const [formData, setFormData] = useState<CreateGameTemplatePayload>({
@@ -60,7 +61,7 @@ const EditTemplate: React.FC = () => {
         setInitialLoading(true);
         const templateData = await templateAPI.getTemplate(templateId);
         setTemplate(templateData);
-        
+
         // Convert template data to form data
         setFormData({
           name: templateData.name,
@@ -79,7 +80,7 @@ const EditTemplate: React.FC = () => {
           payout_multiplier: config.payout_multiplier
         }));
         setPayoutEntries(entries.length > 0 ? entries : [{ bet_type: 'direct_1', payout_multiplier: 40 }]);
-        
+
         setError('');
       } catch (err) {
         setError(handleAPIError(err));
@@ -95,7 +96,7 @@ const EditTemplate: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
+
     if (name === 'ticket_price' || name === 'winning_numbers_count' || name === 'number_range') {
       setFormData(prev => ({
         ...prev,
@@ -118,14 +119,14 @@ const EditTemplate: React.FC = () => {
         setError('Please select a valid image file (JPEG, PNG, or WebP)');
         return;
       }
-      
+
       // Validate file size (e.g., max 5MB)
       const maxSize = 5 * 1024 * 1024; // 5MB
       if (file.size > maxSize) {
         setError('File size must be less than 5MB');
         return;
       }
-      
+
       setSelectedFile(file);
       setError(''); // Clear any previous errors
     }
@@ -148,7 +149,7 @@ const EditTemplate: React.FC = () => {
         };
       }
     });
-    
+
     setFormData(prev => ({
       ...prev,
       payout_structure: payoutStructure
@@ -158,7 +159,7 @@ const EditTemplate: React.FC = () => {
   const addPayoutEntry = () => {
     const usedTypes = payoutEntries.map(entry => entry.bet_type);
     const availableTypes = PAYOUT_TYPES.filter(type => !usedTypes.includes(type.value));
-    
+
     if (availableTypes.length > 0) {
       setPayoutEntries(prev => [...prev, { bet_type: availableTypes[0].value, payout_multiplier: 0 }]);
     }
@@ -168,7 +169,7 @@ const EditTemplate: React.FC = () => {
     if (payoutEntries.length > 1) {
       const updatedPayouts = payoutEntries.filter((_, i) => i !== index);
       setPayoutEntries(updatedPayouts);
-      
+
       // Update the payout_structure in formData
       const payoutStructure: PayoutStructure = {};
       updatedPayouts.forEach(entry => {
@@ -178,7 +179,7 @@ const EditTemplate: React.FC = () => {
           };
         }
       });
-      
+
       setFormData(prev => ({
         ...prev,
         payout_structure: payoutStructure
@@ -219,12 +220,12 @@ const EditTemplate: React.FC = () => {
     try {
       setLoading(true);
       await templateAPI.updateTemplate(templateId, formData);
-      
+
       // If there's a file selected, upload it
       if (selectedFile) {
         await templateAPI.uploadTemplateImage(templateId, selectedFile);
       }
-      
+
       router.push('/games/templates');
     } catch (err) {
       setError(handleAPIError(err));
@@ -310,7 +311,7 @@ const EditTemplate: React.FC = () => {
         {/* Basic Information */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -403,7 +404,7 @@ const EditTemplate: React.FC = () => {
         {/* Game Configuration */}
         {/* <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Game Configuration</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <label htmlFor="ticket_price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -487,8 +488,8 @@ const EditTemplate: React.FC = () => {
                     {PAYOUT_TYPES.map(type => {
                       const isUsedByOthers = payoutEntries.some((e, i) => i !== index && e.bet_type === type.value);
                       return (
-                        <option 
-                          key={type.value} 
+                        <option
+                          key={type.value}
                           value={type.value}
                           disabled={isUsedByOthers}
                         >
@@ -498,7 +499,7 @@ const EditTemplate: React.FC = () => {
                     })}
                   </select>
                 </div>
-                
+
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Payout Multiplier

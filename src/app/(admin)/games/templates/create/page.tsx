@@ -20,13 +20,14 @@ const CreateTemplate: React.FC = () => {
   // Available payout types
   const PAYOUT_TYPES = [
     { value: 'direct_1', label: 'Direct 1' },
-    { value: 'direct_2', label: 'Direct 2' }, 
+    { value: 'direct_2', label: 'Direct 2' },
     { value: 'direct_3', label: 'Direct 3' },
     { value: 'direct_4', label: 'Direct 4' },
     { value: 'direct_5', label: 'Direct 5' },
     { value: 'perm_2', label: 'Perm 2' },
     { value: 'perm_3', label: 'Perm 3' },
-    { value: 'banker', label: 'Banker' }
+    { value: 'banker', label: 'Banker' },
+    { value: 'against', label: 'Against' }
   ];
 
   const [formData, setFormData] = useState<CreateGameTemplatePayload>({
@@ -50,7 +51,7 @@ const CreateTemplate: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
+
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -66,14 +67,14 @@ const CreateTemplate: React.FC = () => {
         setError('Please select a valid image file (JPEG, PNG, or WebP)');
         return;
       }
-      
+
       // Validate file size (e.g., max 5MB)
       const maxSize = 5 * 1024 * 1024; // 5MB
       if (file.size > maxSize) {
         setError('File size must be less than 5MB');
         return;
       }
-      
+
       setSelectedFile(file);
       setError(''); // Clear any previous errors
     }
@@ -96,7 +97,7 @@ const CreateTemplate: React.FC = () => {
         };
       }
     });
-    
+
     setFormData(prev => ({
       ...prev,
       payout_structure: payoutStructure
@@ -106,7 +107,7 @@ const CreateTemplate: React.FC = () => {
   const addPayoutEntry = () => {
     const usedTypes = payoutEntries.map(entry => entry.bet_type);
     const availableTypes = PAYOUT_TYPES.filter(type => !usedTypes.includes(type.value));
-    
+
     if (availableTypes.length > 0) {
       setPayoutEntries(prev => [...prev, { bet_type: availableTypes[0].value, payout_multiplier: 0 }]);
     }
@@ -116,7 +117,7 @@ const CreateTemplate: React.FC = () => {
     if (payoutEntries.length > 1) {
       const updatedPayouts = payoutEntries.filter((_, i) => i !== index);
       setPayoutEntries(updatedPayouts);
-      
+
       // Update the payout_structure in formData
       const payoutStructure: PayoutStructure = {};
       updatedPayouts.forEach(entry => {
@@ -126,7 +127,7 @@ const CreateTemplate: React.FC = () => {
           };
         }
       });
-      
+
       setFormData(prev => ({
         ...prev,
         payout_structure: payoutStructure
@@ -154,15 +155,15 @@ const CreateTemplate: React.FC = () => {
 
     try {
       setLoading(true);
-      
+
       // First create the template
       const createdTemplate = await templateAPI.createTemplate(formData);
-      
+
       // If there's a file selected, upload it
       if (selectedFile && createdTemplate.id) {
         await templateAPI.uploadTemplateImage(createdTemplate.id, selectedFile);
       }
-      
+
       router.push('/games/templates');
     } catch (err) {
       setError(handleAPIError(err));
@@ -223,7 +224,7 @@ const CreateTemplate: React.FC = () => {
         {/* Basic Information */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -336,8 +337,8 @@ const CreateTemplate: React.FC = () => {
                     {PAYOUT_TYPES.map(type => {
                       const isUsedByOthers = payoutEntries.some((e, i) => i !== index && e.bet_type === type.value);
                       return (
-                        <option 
-                          key={type.value} 
+                        <option
+                          key={type.value}
                           value={type.value}
                           disabled={isUsedByOthers}
                         >
@@ -347,7 +348,7 @@ const CreateTemplate: React.FC = () => {
                     })}
                   </select>
                 </div>
-                
+
                 <div className="flex-1">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Payout Multiplier
